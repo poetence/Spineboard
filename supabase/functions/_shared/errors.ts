@@ -19,7 +19,7 @@ export const APP_ERROR_STATUS = {
 export type AppErrorCode = keyof typeof APP_ERROR_STATUS;
 
 export function isAppErrorCode(value: unknown): value is AppErrorCode {
-  return typeof value === 'string' && Object.hasOwn(APP_ERROR_STATUS, value);
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(APP_ERROR_STATUS, value);
 }
 
 export type FieldIssue = { path: string; message: string };

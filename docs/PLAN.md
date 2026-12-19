@@ -220,19 +220,17 @@ Expected for M1–M5, beyond the core stack: `expo-apple-authentication`, `@reac
 - **Stars vs score**: keep both. Stars are per read, and the 0–10 score is per book from ranking.
 - **Score threshold**: 5 ranked books.
 - **Monetization**: free app / side project with no paid tier, so Google Books' no-charging clause isn't an obstacle. Open Library stays canonical, and Google Books is non-persisted gap-fill.
+- **Hardcover**: not used.
+- **Ranking visibility**: follows account privacy. No separate score toggle for now.
+- **Covers**: hotlink Open Library covers with on-device caching. No copies in Storage yet.
+- **Write path**: all writes go through Edge Functions with Zod (§2.4).
+- **Moderation**: the owner triages reports in the Supabase dashboard. M5 adds an `open_reports` view.
+- **Minimum age**: 13+, confirmed at sign-up.
+- **Web**: public book and profile pages get shareable URLs with Open Graph previews. SEO indexing is deferred until a host is chosen.
+- **Usernames**: 3–20 chars, `[a-z0-9_]`, with a reserved-words list. Changeable once every 30 days.
+- **Ranking unit**: the work, not the edition.
+- **Supabase**: the dev project ref is `wqlhdidksfasiegcolhv`. Local development uses the Supabase CLI in Docker. There's no production project yet.
 
 ## 10. Open questions for you
 
-1. **Stars vs score.** Keep both, with stars per read and the 0–10 score per book from ranking? *(Recommended.)* Or drop stars and let the ranking be the only rating?
-2. **Score threshold.** Hide numeric scores until a user has ranked 10 books? Pick a different N?
-3. **Ranking visibility.** Rankings follow account privacy (public account → public rankings). Do you also want a per-user toggle to hide scores while keeping the list visible?
-4. **Metadata licensing.** OK to use Open Library as canonical and Google Books only as non-persisted search gap-fill? Should I draft a note to Hardcover asking for permission, or leave them out entirely? Also: do you ever plan to charge users? Google Books' terms restrict that without a separate agreement.
-5. **Covers.** Hotlink Open Library covers with client-side caching *(recommended for now)*, or copy them into Supabase Storage (costs storage/egress, and more robust)?
-6. **Write path.** Are you OK with all writes going through Edge Functions (§2.4)? It adds roughly 50–150 ms per write and a bit of code, and it's what makes server-side Zod real.
-7. **Moderation.** Who reviews reports, and how fast? App Store guideline 1.2 for user-generated content expects timely action and a published contact. Is a Supabase dashboard view enough for v1?
-8. **Minimum age.** 13+ (the typical social-app floor, with a birthdate or age confirmation at sign-up), or 16+ to simplify EU rules?
-9. **Web as first-class.** Should public book and profile pages be SEO-indexable (server rendering on a host such as Vercel or Netlify, which is a hosting choice for you), or is web just a signed-in app?
-10. **Usernames.** Rules (3–20 chars, `[a-z0-9_]`?), a reserved list, and can people change them?
-11. **Rank by work or edition?** I've assumed by **work** (you rank *Dune*, not the 2019 paperback). Does that match your intent?
-12. **Supabase projects.** Will you create the dev project (and later prod), or should I set up local-only development until you do? Region preference?
-13. **Language.** English-only UI for v1, with any-language book metadata?
+1. **Languages.** Under discussion: ship English-only at launch on an i18n-ready codebase, or launch with more languages (which ones)?

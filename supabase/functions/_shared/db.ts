@@ -34,3 +34,13 @@ export async function asWriter<T>(
   });
   return result as T;
 }
+
+// The shared book catalog, as the database owner: catalog reads and private.upsert_book only.
+// The catalog is public data that no user owns, so there are no claims to set. Never use this
+// for user data; user writes go through asWriter.
+export type CatalogTx = postgres.TransactionSql;
+
+export async function asCatalog<T>(fn: (tx: CatalogTx) => Promise<T>): Promise<T> {
+  const result = await client().begin(fn);
+  return result as T;
+}

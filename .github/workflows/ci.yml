@@ -61,8 +61,9 @@ jobs:
         run: npx supabase test db
       - name: Edge Functions typecheck, lint, format
         run: npm run check:functions
-      - name: Serve Edge Functions
+      - name: Serve Edge Functions (book providers unreachable, so tests never hit live APIs)
         run: |
+          printf 'OPENLIBRARY_BASE_URL=http://127.0.0.1:9\nGOOGLE_BOOKS_API_KEY=\n' > supabase/functions/.env
           npx supabase functions serve > functions.log 2>&1 &
           for i in $(seq 1 60); do
             code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:54321/functions/v1/update-profile || true)

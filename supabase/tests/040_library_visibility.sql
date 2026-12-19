@@ -13,7 +13,7 @@ insert into public.works (id, title) values
   ('00000000-0000-0000-0000-000000000001', 'Piranesi'),
   ('00000000-0000-0000-0000-000000000002', 'Middlemarch');
 insert into public.editions (id, work_id, isbn_13) values
-  ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-000000000001', '9781526622433');
+  ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-000000000001', '9790000000049'); -- valid but unassigned ISBN
 
 -- Relationships
 insert into public.follows (follower_id, followee_id) values (tests.uid('follower'), tests.uid('priv'));

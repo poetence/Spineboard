@@ -9,7 +9,8 @@
     "tryAgain": "Try again",
     "or": "or",
     "showMore": "More",
-    "showLess": "Less"
+    "showLess": "Less",
+    "done": "Done"
   },
   "auth": {
     "welcome": {
@@ -92,8 +93,11 @@
     "results_other": "{{formatted}} results"
   },
   "log": {
-    "emptyTitle": "Log a read",
-    "emptyBody": "Soon you’ll log what you’re reading here: dates, a rating and a review."
+    "findBook": "Find a book to log",
+    "currentlyReading": "Currently reading",
+    "finish": "Finish",
+    "emptyTitle": "Nothing on the go",
+    "emptyBody": "Start a book from its page, or log one you’ve already read."
   },
   "ranked": {
     "emptyTitle": "Nothing ranked yet",
@@ -104,10 +108,10 @@
     "edit": "Edit profile",
     "settings": "Settings",
     "privateBadge": "Private account",
-    "booksRead_one": "{{count}} book read",
-    "booksRead_other": "{{count}} books read",
-    "booksRanked_one": "{{count}} ranked",
-    "booksRanked_other": "{{count}} ranked",
+    "booksRead_one": "{{formatted}} book read",
+    "booksRead_other": "{{formatted}} books read",
+    "booksRanked_one": "{{formatted}} ranked",
+    "booksRanked_other": "{{formatted}} ranked",
     "editTitle": "Edit profile",
     "displayName": "Name",
     "username": "Username",
@@ -204,5 +208,64 @@
     "clearLabel": "Clear {{label}}",
     "previousMonth": "Previous month",
     "nextMonth": "Next month"
+  },
+  "library": {
+    "shelf": "Shelf",
+    "shelves": {
+      "want_to_read": "Want to read",
+      "reading": "Reading",
+      "read": "Read",
+      "dnf": "Did not finish"
+    },
+    "removeFromShelfHint": "Takes the book off this shelf",
+    "readStatus": {
+      "in_progress": "Reading",
+      "finished": "Finished",
+      "dnf": "Did not finish"
+    },
+    "logRead": "Log a read",
+    "finishReading": "Finish reading",
+    "logTitle": "Log a read",
+    "logIt": "Log it",
+    "status": "Status",
+    "startedOn": "Started",
+    "finishedOn": "Finished",
+    "stoppedOn": "Stopped",
+    "rating": "Rating",
+    "ratingHint": "Tap a star for whole stars, its first half for half stars. Tap again to clear.",
+    "noRating": "No rating",
+    "ratingValue": "{{rating}} out of 5 stars",
+    "review": "Review",
+    "reviewPlaceholder": "What stayed with you? (optional)",
+    "reviewRemaining_one": "{{formatted}} character left",
+    "reviewRemaining_other": "{{formatted}} characters left",
+    "hasSpoilers": "Contains spoilers",
+    "hasSpoilersHint": "Readers will have to tap to see your review.",
+    "isReread": "Re-read",
+    "edition": "Edition",
+    "anyEdition": "Not specified",
+    "changeEdition": "Change",
+    "deleteRead": "Delete this read",
+    "deleteConfirm": "Tap again to delete. This can’t be undone.",
+    "yourReads": "Your reads",
+    "reviews": "Reviews",
+    "edit": "Edit",
+    "editRead": "Edit this read",
+    "reread": "Re-read",
+    "startedLine": "Started {{date}}",
+    "finishedLine": "Finished {{date}}",
+    "stoppedLine": "Stopped {{date}}",
+    "spoilerWarning": "This review contains spoilers.",
+    "spoilerReveal": "Show review",
+    "spoilerHint": "Reveals this review only",
+    "tabs": {
+      "shelves": "Shelves",
+      "diary": "Diary"
+    },
+    "emptyShelf": "No books here yet.",
+    "emptyDiary": "Logged reads will show up here, newest first.",
+    "errors": {
+      "finishedBeforeStart": "The finish date can’t be before the start date."
+    }
   }
 }

@@ -1,0 +1,239 @@
+import type { LogReadInput, ReadStatus, SetShelfInput, ShelfStatus } from '@shared/schemas/library';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { useUserId } from '@/features/auth/auth-provider';
+import { callFunction } from '@/lib/api';
+import type { Tables } from '@/lib/database.types';
+import { supabase } from '@/lib/supabase';
+
+export type ShelfEntry = Tables<'shelf_entries'>;
+export type Read = Tables<'reads'>;
+
+export const libraryKeys = {
+  all: ['library'] as const,
+  shelfEntry: (userId: string | null, workId: string) =>
+    ['library', 'shelf-entry', userId, workId] as const,
+  shelf: (userId: string, status: ShelfStatus) => ['library', 'shelf', userId, status] as const,
+  shelfCounts: (userId: string) => ['library', 'shelf-counts', userId] as const,
+  readsForWork: (userId: string | null, workId: string) =>
+    ['library', 'reads', userId, workId] as const,
+  read: (readId: string) => ['library', 'read', readId] as const,
+  diary: (userId: string) => ['library', 'diary', userId] as const,
+  reviews: (workId: string) => ['library', 'reviews', workId] as const,
+};
+
+// A work as shown in lists: title, cover and primary author.
+export type WorkSummary = {
+  id: string;
+  title: string;
+  default_cover_id: string | null;
+  author: string | null;
+};
+
+const WORK_SUMMARY = 'works(id, title, default_cover_id, work_authors(position, authors(name)))';
+
+type RawWork = {
+  id: string;
+  title: string;
+  default_cover_id: string | null;
+  work_authors: { position: number; authors: { name: string } | null }[];
+};
+
+function toSummary(work: RawWork): WorkSummary {
+  const first = [...work.work_authors].sort((a, b) => a.position - b.position)[0];
+  return {
+    id: work.id,
+    title: work.title,
+    default_cover_id: work.default_cover_id,
+    author: first?.authors?.name ?? null,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Reads (all through RLS: private accounts and blocks are enforced in the database)
+
+export function useMyShelfEntry(workId: string) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: libraryKeys.shelfEntry(userId, workId),
+    enabled: userId !== null,
+    queryFn: async (): Promise<ShelfEntry | null> => {
+      const { data, error } = await supabase
+        .from('shelf_entries')
+        .select('*')
+        .eq('user_id', userId as string)
+        .eq('work_id', workId)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useMyReadsForWork(workId: string) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: libraryKeys.readsForWork(userId, workId),
+    enabled: userId !== null,
+    queryFn: async (): Promise<Read[]> => {
+      const { data, error } = await supabase
+        .from('reads')
+        .select('*')
+        .eq('user_id', userId as string)
+        .eq('work_id', workId)
+        .order('finished_on', { ascending: false, nullsFirst: true })
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useRead(readId: string | undefined) {
+  return useQuery({
+    queryKey: libraryKeys.read(readId ?? ''),
+    enabled: Boolean(readId),
+    queryFn: async (): Promise<Read> => {
+      const { data, error } = await supabase
+        .from('reads')
+        .select('*')
+        .eq('id', readId as string)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export type ShelfItem = { status: ShelfStatus; updated_at: string; work: WorkSummary };
+
+// Most recently changed first. The first 300 per shelf; pagination arrives with M6.
+export function useShelf(userId: string | null, status: ShelfStatus) {
+  return useQuery({
+    queryKey: libraryKeys.shelf(userId ?? '', status),
+    enabled: userId !== null,
+    queryFn: async (): Promise<ShelfItem[]> => {
+      const { data, error } = await supabase
+        .from('shelf_entries')
+        .select(`status, updated_at, ${WORK_SUMMARY}`)
+        .eq('user_id', userId as string)
+        .eq('status', status)
+        .order('updated_at', { ascending: false })
+        .limit(300)
+        .returns<{ status: ShelfStatus; updated_at: string; works: RawWork | null }[]>();
+      if (error) throw error;
+      return data.flatMap((row) =>
+        row.works
+          ? [{ status: row.status, updated_at: row.updated_at, work: toSummary(row.works) }]
+          : [],
+      );
+    },
+  });
+}
+
+export function useShelfCounts(userId: string | null) {
+  return useQuery({
+    queryKey: libraryKeys.shelfCounts(userId ?? ''),
+    enabled: userId !== null,
+    queryFn: async (): Promise<Record<ShelfStatus, number>> => {
+      const { data, error } = await supabase
+        .from('shelf_entries')
+        .select('status')
+        .eq('user_id', userId as string);
+      if (error) throw error;
+      const counts: Record<ShelfStatus, number> = { want_to_read: 0, reading: 0, read: 0, dnf: 0 };
+      for (const row of data) counts[row.status] += 1;
+      return counts;
+    },
+  });
+}
+
+export type DiaryEntry = Read & { work: WorkSummary };
+
+// Logged reads, newest first (undated last). In-progress reads aren't diary entries yet.
+export function useDiary(userId: string | null) {
+  return useQuery({
+    queryKey: libraryKeys.diary(userId ?? ''),
+    enabled: userId !== null,
+    queryFn: async (): Promise<DiaryEntry[]> => {
+      const { data, error } = await supabase
+        .from('reads')
+        .select(`*, ${WORK_SUMMARY}`)
+        .eq('user_id', userId as string)
+        .neq('status', 'in_progress')
+        .order('finished_on', { ascending: false, nullsFirst: false })
+        .order('created_at', { ascending: false })
+        .limit(300)
+        .returns<(Read & { works: RawWork | null })[]>();
+      if (error) throw error;
+      return data.flatMap(({ works, ...read }) =>
+        works ? [{ ...read, work: toSummary(works) }] : [],
+      );
+    },
+  });
+}
+
+export type Review = Read & {
+  profile: { username: string | null; display_name: string | null } | null;
+};
+
+// Other people's reviews of a book that the viewer is allowed to see.
+export function useWorkReviews(workId: string) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: libraryKeys.reviews(workId),
+    queryFn: async (): Promise<Review[]> => {
+      let query = supabase
+        .from('reads')
+        .select('*, profiles(username, display_name)')
+        .eq('work_id', workId)
+        .not('review', 'is', null)
+        .order('created_at', { ascending: false })
+        .limit(30);
+      if (userId) query = query.neq('user_id', userId);
+      const { data, error } = await query.returns<(Read & { profiles: Review['profile'] })[]>();
+      if (error) throw error;
+      return data.map(({ profiles, ...read }) => ({ ...read, profile: profiles }));
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Writes (Edge Functions)
+
+function useInvalidateLibrary() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: libraryKeys.all });
+}
+
+export function useSetShelf() {
+  const invalidate = useInvalidateLibrary();
+  return useMutation({
+    mutationFn: (input: SetShelfInput) =>
+      callFunction<{ shelf: ShelfEntry | null }>('set-shelf', input).then((r) => r.shelf),
+    onSuccess: invalidate,
+  });
+}
+
+export function useLogRead() {
+  const invalidate = useInvalidateLibrary();
+  return useMutation({
+    mutationFn: (input: LogReadInput) =>
+      callFunction<{ read: Read }>('log-read', input).then((r) => r.read),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteRead() {
+  const invalidate = useInvalidateLibrary();
+  return useMutation({
+    mutationFn: (readId: string) => callFunction('delete-read', { readId }),
+    onSuccess: invalidate,
+  });
+}
+
+export function readStatusForShelf(status: ShelfStatus | null | undefined): ReadStatus {
+  if (status === 'reading') return 'in_progress';
+  if (status === 'dnf') return 'dnf';
+  return 'finished';
+}

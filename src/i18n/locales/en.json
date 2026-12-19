@@ -1,0 +1,153 @@
+{
+  "common": {
+    "appName": "Spineboard",
+    "back": "Back",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Saved.",
+    "loading": "Loading…",
+    "tryAgain": "Try again",
+    "or": "or"
+  },
+  "auth": {
+    "welcome": {
+      "tagline": "Every book you’ve read, ranked.",
+      "body": "Log your reads, write reviews, and rank books head-to-head. See what your friends are reading.",
+      "createAccount": "Create an account",
+      "signIn": "I already have an account"
+    },
+    "signIn": {
+      "title": "Welcome back",
+      "submit": "Sign in",
+      "forgot": "Forgot your password?",
+      "noAccount": "New here? Create an account"
+    },
+    "signUp": {
+      "title": "Start your shelf",
+      "submit": "Create account",
+      "haveAccount": "Already have an account? Sign in",
+      "checkEmailTitle": "Check your email",
+      "checkEmailBody": "We sent a confirmation link to {{email}}. Open it on this device to finish signing up."
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "body": "Enter your email and we’ll send you a link to choose a new password.",
+      "submit": "Send reset link",
+      "sentTitle": "Check your email",
+      "sentBody": "If an account exists for {{email}}, a reset link is on its way."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "submit": "Update password",
+      "done": "Password updated."
+    },
+    "fields": {
+      "email": "Email",
+      "password": "Password",
+      "newPassword": "New password",
+      "passwordHint": "At least 8 characters, with letters and numbers."
+    },
+    "continueWith": {
+      "apple": "Continue with Apple",
+      "google": "Continue with Google"
+    },
+    "callback": {
+      "working": "Signing you in…",
+      "failed": "That link didn’t work. It may have expired.",
+      "backToSignIn": "Back to sign in"
+    }
+  },
+  "onboarding": {
+    "title": "Pick a username",
+    "body": "This is how friends find you. You can change it later, once every 30 days.",
+    "username": "Username",
+    "displayName": "Name (optional)",
+    "ageConfirm": "I’m 13 or older",
+    "ageRequired": "You need to be 13 or older to use Spineboard.",
+    "submit": "Start reading",
+    "signOut": "Use a different account"
+  },
+  "tabs": {
+    "home": "Home",
+    "search": "Search",
+    "log": "Log",
+    "ranked": "Ranked",
+    "profile": "Profile"
+  },
+  "home": {
+    "emptyTitle": "Your feed is quiet",
+    "emptyBody": "When people you follow finish, review and rank books, they’ll show up here."
+  },
+  "search": {
+    "emptyTitle": "Find your next book",
+    "emptyBody": "Search by title, author or ISBN is on its way."
+  },
+  "log": {
+    "emptyTitle": "Log a read",
+    "emptyBody": "Soon you’ll log what you’re reading here: dates, a rating and a review."
+  },
+  "ranked": {
+    "emptyTitle": "Nothing ranked yet",
+    "emptyBody_one": "Finish a book and we’ll ask how it compares to the rest. Scores appear after you’ve ranked {{count}} book.",
+    "emptyBody_other": "Finish a book and we’ll ask how it compares to the rest. Scores appear after you’ve ranked {{count}} books."
+  },
+  "profile": {
+    "edit": "Edit profile",
+    "settings": "Settings",
+    "privateBadge": "Private account",
+    "booksRead_one": "{{count}} book read",
+    "booksRead_other": "{{count}} books read",
+    "booksRanked_one": "{{count}} ranked",
+    "booksRanked_other": "{{count}} ranked",
+    "editTitle": "Edit profile",
+    "displayName": "Name",
+    "username": "Username",
+    "usernameHint": "You can change your username once every 30 days.",
+    "bio": "Bio",
+    "bioHint": "Up to {{max}} characters."
+  },
+  "settings": {
+    "title": "Settings",
+    "signedInAs": "Signed in as {{email}}",
+    "privacyHeading": "Privacy",
+    "privateLabel": "Private account",
+    "privateBody": "Only people you approve can see your reads, reviews and rankings.",
+    "languageHeading": "Language",
+    "languageBody": "Spineboard follows your device language.",
+    "accountHeading": "Account",
+    "signOut": "Sign out",
+    "deleteAccount": "Delete account",
+    "deleteBody": "This permanently deletes your account and everything in it: reads, reviews and rankings. It can’t be undone.",
+    "deleteConfirm": "Yes, delete everything",
+    "deleteCancel": "Keep my account"
+  },
+  "errors": {
+    "unauthenticated": "Please sign in again.",
+    "forbidden": "You can’t do that.",
+    "blocked": "You can’t interact with this account.",
+    "not_found": "We couldn’t find that.",
+    "profile_not_found": "We couldn’t find your profile.",
+    "method_not_allowed": "Something went wrong. Please try again.",
+    "invalid_input": "Please check the highlighted fields.",
+    "username_taken": "That username is taken.",
+    "username_reserved": "That username isn’t available.",
+    "username_change_too_soon": "You can change your username once every 30 days.",
+    "internal": "Something went wrong on our side. Please try again.",
+    "network": "Can’t reach Spineboard. Check your connection.",
+    "auth": {
+      "invalid_credentials": "Email or password is incorrect.",
+      "user_already_exists": "An account with this email already exists.",
+      "weak_password": "Choose a stronger password: at least 8 characters, with letters and numbers.",
+      "email_not_confirmed": "Confirm your email first. Check your inbox.",
+      "over_request_rate_limit": "Too many attempts. Wait a minute and try again.",
+      "generic": "Couldn’t sign you in. Please try again."
+    },
+    "fields": {
+      "emailInvalid": "Enter a valid email address.",
+      "passwordWeak": "Use at least 8 characters, with letters and numbers.",
+      "usernameInvalid": "3–20 characters: lowercase letters, numbers and underscores.",
+      "tooLong": "That’s too long.",
+      "required": "Required."
+    }
+  }
+}

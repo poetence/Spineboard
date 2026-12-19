@@ -48,3 +48,5 @@ yarn-error.*
 # Supabase
 supabase/.branches
 supabase/.temp
+supabase/.env
+supabase/functions/.env

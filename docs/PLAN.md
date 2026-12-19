@@ -1,6 +1,6 @@
 # Spineboard plan
 
-Status: **draft for review**. Nothing gets built until this is approved. The open questions are in section 9.
+Status: **approved; M1 complete** (see §11). Decisions are in §9 and open questions in §10.
 
 ## 1. Stack decisions and the few deviations
 
@@ -16,12 +16,12 @@ I'm taking the proposed stack as-is, with three small choices that need your sig
 
 ### 2.1 Clients
 
-An Expo Router app targets iOS, Android and web. Public pages (profiles, book pages, reviews) get shareable URLs from day one. Web uses Expo Router's static/server output, so shared links render with real Open Graph previews (cover image + title). That matters for a cover-forward social app.
+An Expo Router app targets iOS, Android and web. Public pages (profiles, book pages, reviews) get shareable URLs from day one. Web runs as a single-page app for now. In M5 we switch to Expo Router's server output so shared links render real Open Graph previews (cover image + title), which matters for a cover-forward social app.
 
 ### 2.2 Auth
 
 - Supabase Auth with email/password, Apple and Google.
-- Native Apple sign-in uses `expo-apple-authentication` → `signInWithIdToken`. Native Google uses `@react-native-google-signin/google-signin` (the free, open-source API, not their paid "universal" module) → `signInWithIdToken`. Web uses Supabase's OAuth redirect flow.
+- Native Apple sign-in uses `expo-apple-authentication` → `signInWithIdToken`. Google (and Apple on Android/web) uses Supabase's OAuth flow with PKCE: a full-page redirect on web, and an `expo-web-browser` auth session on native. That avoids a native Google Sign-In dependency. Providers only show when listed in `EXPO_PUBLIC_AUTH_PROVIDERS`.
 - Sessions persist in the Supabase JS client with `expo-secure-store`, using the documented large-value workaround (an AES key in SecureStore, the encrypted session in AsyncStorage). Web uses the default localStorage.
 - A `profiles` row is created by a trigger on `auth.users` insert. The user picks a username in onboarding.
 - Account deletion is in-app, as App Store guideline 5.1.1(v) requires. It's an Edge Function that deletes the auth user, and the deletion cascades.
@@ -46,9 +46,8 @@ Flow:
 
 - **Reads**: the client queries Postgres directly through PostgREST, and RLS governs everything.
 - **Writes**: the client calls Edge Functions (`log-read`, `set-shelf`, `rank-insert`, `follow`, `report`, …). Each one verifies the JWT, parses the body with the shared Zod schema, then calls a Postgres function with the user's JWT, so **RLS still applies**.
-- Those Postgres write functions are `SECURITY INVOKER` and granted only to a dedicated `edge_writer` role that the Edge Function client assumes. Direct `insert/update/delete` on user tables is **revoked from `authenticated`**, so the client can't skip the Edge Function and its Zod check.
+- _As built in M1_: the Edge Function opens a direct Postgres transaction, sets the verified claims and `set local role app_writer`, then calls a `SECURITY INVOKER` function in the unexposed `api` schema. RLS write policies are granted to `app_writer` and check `auth.uid()`. Direct `insert/update/delete` is **revoked from `anon` and `authenticated`** (a pgTAP test enforces it), so the client can't skip the Edge Function and its Zod check.
 - DB `CHECK` constraints are the last line of defense (rating range, text lengths, enum values).
-- **Fallback, if the role trick proves awkward in M1**: Edge Functions use the service role, derive `user_id` from the verified JWT only, and pgTAP tests cover each write function. I'll tell you before falling back.
 
 ### 2.5 Feed
 
@@ -159,7 +158,7 @@ All of this is pure TypeScript in `src/ranking/` (`nextPivot`, `applyAnswer`, `i
 
 ## 5. Screens
 
-**Auth and onboarding**: Welcome (cover-wall hero) · Sign in · Sign up · Forgot password · Choose username + avatar · Optional "Import from Goodreads/StoryGraph" prompt (live in M7; hidden until then).
+**Auth and onboarding**: Welcome (cover-wall hero) · Sign in · Sign up · Forgot password · Choose username (avatar upload in M6) · Optional "Import from Goodreads/StoryGraph" prompt (live in M7; hidden until then).
 
 **Tabs**
 
@@ -231,11 +230,11 @@ Each milestone is a working vertical slice with tests. It's built as small commi
 
 - Empty/loading/error states everywhere, accessibility pass (labels, dynamic type, contrast, screen reader on the ranking flow), dark mode, app icon + splash, haptics.
 
-**M7 (later)**: Goodreads/StoryGraph CSV import (high priority for retention: map shelves, ratings, dates and reviews, then offer "rank your imported reads" in batches) · ISBN barcode scan (`expo-camera`) · Lists · likes · comments (v1.5 tables already exist from M1).
+**M7 (later)**: Goodreads/StoryGraph CSV import (high priority for retention: map shelves, ratings, dates and reviews, then offer "rank your imported reads" in batches) · ISBN barcode scan (`expo-camera`) · Lists · likes · comments (v1.5; their tables are added then).
 
 ## 8. Dependencies to approve
 
-Expected for M1–M5, beyond the core stack: `expo-apple-authentication`, `@react-native-google-signin/google-signin` (free tier), `expo-secure-store`, `@react-native-async-storage/async-storage`, `expo-image`, `@expo-google-fonts/fraunces`, `@expo-google-fonts/instrument-sans`, `react-native-reanimated` (ranking motion), `expo-haptics`, `@testing-library/react-native`. I'll ask again before adding anything outside this list.
+Added in M1: `expo-apple-authentication`, `expo-crypto`, `expo-secure-store`, `expo-localization`, `i18next` + `react-i18next` (approved for i18n), `@expo-google-fonts/fraunces`, `@expo-google-fonts/instrument-sans`, `@tanstack/react-query`, `zod`, `@supabase/supabase-js`, plus dev tools (`jest-expo`, `@testing-library/react-native`, `prettier`, `supabase` CLI). Google Sign-In and AsyncStorage were **not** needed. Still expected for M2–M5: `expo-image`, `react-native-reanimated` (ranking motion, already in the Expo template), `expo-haptics`. I'll ask again before adding anything outside this list.
 
 **Costs you'll hit** (I won't sign up for any of them): Apple Developer Program ($99/yr) for iOS builds, the Google Play one-time fee ($25), and possibly EAS Build/Update beyond the free tier. Supabase's free tier pauses inactive projects, which is fine for dev, but production will likely need the Pro plan.
 
@@ -258,3 +257,15 @@ Expected for M1–M5, beyond the core stack: `expo-apple-authentication`, `@reac
 ## 10. Open questions for you
 
 1. **Languages.** Under discussion: ship English-only at launch on an i18n-ready codebase, or launch with more languages (which ones)?
+
+## 11. Milestone log
+
+### M1: Scaffold, auth, profile, CI, schema + RLS (done)
+
+- **App**: Expo SDK 58, Expo Router (`src/app`), TypeScript strict, web/iOS/Android. Theme tokens with the Fraunces + Instrument Sans pairing, light and dark. i18next with typed keys, English only, ready for more languages and RTL.
+- **Auth**: email/password sign-up, sign-in and reset via Supabase Auth, with an Apple/Google code path (needs provider credentials, see below). Route guards cover signed-out, onboarding and app. Native sessions live in the OS keychain/keystore.
+- **Profile**: onboarding (username + 13+ confirmation), profile view, edit, private-account switch, sign out and in-app account deletion.
+- **Database**: the full §3.1–3.4 schema plus `feed_events`, RLS on every table, the `app_writer` write path, and reserved usernames with a 30-day change rule. 59 pgTAP tests.
+- **Edge Functions**: `update-profile` and `delete-account`, with Zod validation and 5 integration tests against the local stack.
+- **Tooling**: GitHub Actions CI (app checks + web bundle; DB/RLS + functions against a local stack), Claude Code hooks (lint on edit, typecheck on stop), and Supabase MCP config (local + hosted dev, read-only).
+- **Not yet done / needs the owner**: Apple and Google provider credentials (Apple Developer account, Google Cloud OAuth client); pushing migrations to the hosted dev project (`npx supabase link` + `npx supabase db push`, which needs the DB password typed by the owner); native iOS/Android runs (M1 was verified on web only); avatar upload (moved to M6).

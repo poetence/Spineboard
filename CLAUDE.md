@@ -25,40 +25,79 @@ The full plan (data model, screens, milestones, open questions) is in `docs/PLAN
 - Jest (jest-expo) + React Native Testing Library for the app. pgTAP (`supabase test db`) for schema and RLS. `deno test` for Edge Functions.
 - Book metadata comes from Open Library (primary) and Google Books (gap-fill), cached in our own DB. See PLAN.md for the licensing caveats.
 
-## Layout (target, created in M1)
+## Layout
 
 ```
-app/                         Expo Router routes (screens only, thin)
-src/features/<feature>/      feature code: components, hooks, queries
-src/components/              shared UI primitives
-src/lib/                     supabase client, query client, theme, utils
+src/app/                     Expo Router routes (screens only, thin)
+  (auth)/                    signed-out screens: welcome, sign-in, sign-up, forgot-password
+  onboarding.tsx             username + 13+ confirmation (signed in, profile incomplete)
+  (app)/                     signed-in app: (tabs)/, profile/edit, settings
+  auth/callback.tsx          PKCE landing route for OAuth, email confirmation, password reset
+src/features/<feature>/      feature code: components, hooks, queries.ts
+src/components/ui/           shared UI primitives (AppText, Button, TextField, Screen, …)
+src/theme/                   design tokens (palette, type scale, spacing) and fonts
+src/i18n/                    i18next setup, locales/<lang>.json, locale-aware formatting
+src/lib/                     supabase client, API helper, query client, env, generated DB types
 src/ranking/                 pure ranking logic (no React, no I/O)
 supabase/migrations/         SQL migrations (the only way to change the schema)
-supabase/functions/          Edge Functions
-supabase/functions/_shared/  code shared with the app, incl. Zod schemas
-supabase/tests/              pgTAP tests (RLS especially)
+supabase/tests/              pgTAP tests (RLS especially); 000_setup.sql holds test helpers
+supabase/functions/          Edge Functions, one folder each, sharing deno.json
+supabase/functions/_shared/  shared server code; schemas/ and errors.ts are also imported by the app (@shared/*)
+.claude/hooks/               lint-on-edit and typecheck-on-stop hooks for Claude Code
 docs/                        PLAN.md and other design docs
 ```
 
+## Local development
+
+1. `npm install`, then `cp .env.example .env.local` and `cp supabase/.env.example supabase/.env`.
+2. `npx supabase start` (Docker), then `npx supabase functions serve` in a second terminal.
+3. `npx expo start --web` (or `npx expo start` for a device). `.env.local` points at the local stack by default; a physical device needs your machine's LAN IP instead of 127.0.0.1.
+
+Local email confirmation is off, so sign-up signs you straight in. Emails (password reset) land in Mailpit at http://127.0.0.1:54324.
+
 ## Commands
 
-These are available once M1 lands. Until then they are the intended names.
+| Task                                          | Command                                                  |
+| --------------------------------------------- | -------------------------------------------------------- |
+| Dev server                                    | `npx expo start` (web: `npx expo start --web`)           |
+| Local Supabase                                | `npx supabase start` / `npx supabase stop`               |
+| Serve Edge Functions locally                  | `npm run functions:serve`                                |
+| Reset local DB (applies migrations + seed)    | `npm run db:reset`                                       |
+| New migration                                 | `npx supabase migration new <name>`                      |
+| Regenerate DB types                           | `npm run db:types`                                       |
+| DB / RLS tests                                | `npm run db:test`                                        |
+| App tests                                     | `npm test`                                               |
+| Edge Function tests (needs the stack + serve) | `npm run test:functions`                                 |
+| Edge Function typecheck, lint, format         | `npm run check:functions`                                |
+| Typecheck                                     | `npm run typecheck`                                      |
+| Lint / format                                 | `npm run lint` / `npm run format`                        |
+| App checks CI runs                            | `npm run check`                                          |
+| Install an Expo package                       | `npx expo install <pkg>` (picks SDK-compatible versions) |
 
-| Task                                       | Command                                        |
-| ------------------------------------------ | ---------------------------------------------- |
-| Install                                    | `npm install`                                  |
-| Dev server                                 | `npx expo start` (web: `npx expo start --web`) |
-| Local Supabase                             | `npx supabase start` / `npx supabase stop`     |
-| Reset local DB (applies migrations + seed) | `npx supabase db reset`                        |
-| New migration                              | `npx supabase migration new <name>`            |
-| DB / RLS tests                             | `npx supabase test db`                         |
-| App tests                                  | `npm test`                                     |
-| Edge Function tests                        | `npm run test:functions`                       |
-| Typecheck                                  | `npm run typecheck`                            |
-| Lint / format                              | `npm run lint` / `npm run format`              |
-| Everything CI runs                         | `npm run check`                                |
+**After every change, run `npm run typecheck`, `npm run lint` and the relevant tests.** If you touch `supabase/`, also run `npm run db:reset && npm run db:test`, and `npm run check:functions && npm run test:functions` for functions. Never call a change done while any of these fail. The Claude Code hooks lint each edited file and typecheck at the end of a turn, but they don't replace running the tests.
 
-**After every change, run `npm run typecheck`, `npm run lint` and the relevant tests.** If you touch `supabase/`, also run `npx supabase db reset && npx supabase test db`. Never call a change done while any of these fail.
+Expo changes quickly between SDKs (we're on SDK 58). Check the versioned docs at https://docs.expo.dev/versions/v58.0.0/ before using an Expo API from memory.
+
+## Write path
+
+Clients only ever **read** tables (through RLS). Every write goes:
+
+app → `callFunction('<name>', body)` (src/lib/api.ts) → Edge Function → `withSupabase({ auth: 'user' })` verifies the JWT → Zod `parseBody` → `asWriter(claims, tx => …)` (supabase/functions/_shared/db.ts) → a transaction with `set local role app_writer` and the caller's claims → a function in the `api` schema.
+
+- `app_writer` has write grants, and RLS write policies are `to app_writer` and check `auth.uid()`, so writes are still row-level checked.
+- `anon`/`authenticated` have no write grants at all (a pgTAP test enforces this).
+- The `api` and `private` schemas aren't exposed by PostgREST. In `api` functions, use `private.uid()`, not `auth.uid()` (app_writer can't use the `auth` schema).
+- DB functions raise `private.raise_app_error('<code>')`. Codes live in `_shared/errors.ts` and each one needs an `errors.<code>` string in `en.json` (a test checks this).
+
+To add a write: Zod schema in `_shared/schemas/`, an `api.*` function plus RLS policies plus grants in a migration, pgTAP tests, an Edge Function, an entry in `supabase/config.jsonc` `functions`, a Deno integration test, and a TanStack mutation in the feature's `queries.ts`.
+
+## Internationalization
+
+- No hard-coded user-facing strings. Add keys to `src/i18n/locales/en.json` and use `t('…')`, which is type-checked. Plurals use i18next `_one`/`_other` keys with `count`.
+- Format dates and numbers with `src/i18n/format.ts` (Intl), never by hand.
+- Layout must work right-to-left. Use `start`/`end` (`marginStart`, `paddingEnd`, `textAlign: 'auto'`), never `left`/`right`, for anything directional.
+- Server errors are codes, never prose. The app translates them.
+- To add a language, see the header of `src/i18n/index.ts`. The locale parity test keeps keys and placeholders in sync.
 
 ## Security rules (decided, not up for debate)
 
@@ -69,12 +108,12 @@ These are available once M1 lands. Until then they are the intended names.
 - No secrets in the client. Only the Supabase URL and anon key go in `EXPO_PUBLIC_*`. Provider API keys and the service role key live only in Edge Function secrets.
 - All writes are validated server-side with Zod (see "Write path" in PLAN.md). Client-side Zod is for UX only and doesn't count as validation.
 - Blocks are enforced in RLS: a blocked user can't see the blocker's content, and the reverse holds too. Mutes are a feed and notification filter only.
-- Point the Supabase MCP and any agent tooling at the **dev** project only, never production.
+- Point the Supabase MCP and any agent tooling at the **dev** project only, never production. `.mcp.json` has `supabase-local` (the local stack) and `supabase-dev` (hosted dev project `wqlhdidksfasiegcolhv`, read-only).
 
 ## Conventions
 
 - TypeScript strict. No `any` without a comment explaining why.
-- Generated DB types live in `src/lib/database.types.ts` (`npx supabase gen types typescript --local`). Regenerate after every migration and commit them together.
+- Generated DB types live in `src/lib/database.types.ts` (`npm run db:types`). Regenerate after every migration and commit them together (CI fails if they drift).
 - Migrations are append-only. Never edit a migration that has been merged.
 - SQL style: snake_case and plural table names, `uuid` primary keys (`gen_random_uuid()`), `timestamptz` with `created_at`/`updated_at`, enums as Postgres enums, FKs with explicit `on delete` behavior.
 - Server state goes through TanStack Query, with query keys in each feature's `queries.ts`. No ad-hoc fetching in components.

@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: App (typecheck, lint, format, tests, web bundle)
+    runs-on: ubuntu-latest
+    env:
+      # Local-stack values: the app bundle needs them, nothing secret.
+      EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test -- --ci
+      - name: Web bundle builds
+        run: npx expo export --platform web --output-dir dist
+
+  backend:
+    name: Database, RLS and Edge Functions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: npm ci
+      - name: Configure local auth providers (disabled)
+        run: cp supabase/.env.example supabase/.env
+      - name: Start local Supabase
+        run: npx supabase start -x studio,imgproxy,vector,logflare,realtime,mailpit
+      - name: Apply migrations from scratch
+        run: npx supabase db reset
+      - name: Generated types are up to date
+        run: |
+          npm run db:types
+          git diff --exit-code src/lib/database.types.ts
+      - name: pgTAP tests (schema and RLS)
+        run: npx supabase test db
+      - name: Edge Functions typecheck, lint, format
+        run: npm run check:functions
+      - name: Serve Edge Functions
+        run: |
+          npx supabase functions serve > functions.log 2>&1 &
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:54321/functions/v1/update-profile || true)
+            [ "$code" = "401" ] && exit 0
+            sleep 2
+          done
+          cat functions.log
+          exit 1
+      - name: Edge Function integration tests
+        run: npm run test:functions
+      - name: Functions log on failure
+        if: failure()
+        run: cat functions.log || true

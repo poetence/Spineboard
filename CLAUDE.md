@@ -104,7 +104,7 @@ To add a write: Zod schema in `_shared/schemas/`, an `api.*` function plus RLS p
 - All authentication goes through Supabase Auth: email/password, Apple and Google. Never store, hash or handle raw passwords ourselves. Apple sign-in must be offered on iOS because we offer other social logins.
 - If we ever store our own API or session tokens, store only a SHA-256 hash, never the token itself.
 - Never use MD5 or SHA-1 for anything security-related. (Git's SHA-1 object format is fine and intended.)
-- **RLS is enabled on every table, with no exceptions.** Every new table ships in the same migration as its policies and has pgTAP tests proving another user can't read or write what they shouldn't.
+- **RLS is enabled on every table, with no exceptions.** Every new table ships in the same migration as its policies and has pgTAP tests proving another user can't read or write what they shouldn't. It also needs explicit `grant select … to anon, authenticated` (and `service_role` privileges): new tables aren't auto-exposed, locally or hosted, and a pgTAP test fails if a public table isn't readable.
 - No secrets in the client. Only the Supabase URL and anon key go in `EXPO_PUBLIC_*`. Provider API keys and the service role key live only in Edge Function secrets.
 - All writes are validated server-side with Zod (see "Write path" in PLAN.md). Client-side Zod is for UX only and doesn't count as validation.
 - Blocks are enforced in RLS: a blocked user can't see the blocker's content, and the reverse holds too. Mutes are a feed and notification filter only.

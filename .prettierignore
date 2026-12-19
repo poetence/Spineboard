@@ -6,3 +6,4 @@ package-lock.json
 supabase/.temp
 supabase/.branches
 assets/expo.icon
+supabase/functions

@@ -8,8 +8,9 @@
       "@/*": ["./src/*"],
       "@/assets/*": ["./assets/*"],
       "@shared/*": ["./supabase/functions/_shared/*"]
-    }
+    },
+    "allowImportingTsExtensions": true
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  "exclude": ["node_modules", "supabase/functions/**/*.test.ts", "supabase/functions/*/index.ts"]
+  "exclude": ["node_modules", "supabase/functions"]
 }

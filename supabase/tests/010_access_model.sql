@@ -1,6 +1,6 @@
 -- The global access model: RLS everywhere, no client writes, hidden schemas stay hidden.
 begin;
-select plan(6);
+select plan(8);
 
 select is_empty(
   $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -41,6 +41,20 @@ select ok(
     where n.nspname = 'public' and p.prosecdef
   ),
   'no SECURITY DEFINER functions are exposed in public'
+);
+
+select is_empty(
+  $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind = 'r'
+       and not has_table_privilege('anon', c.oid, 'select') $$,
+  'anon can SELECT every public table (RLS decides which rows)'
+);
+
+select is_empty(
+  $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind = 'r'
+       and not has_table_privilege('authenticated', c.oid, 'select') $$,
+  'authenticated can SELECT every public table (RLS decides which rows)'
 );
 
 select * from finish();

@@ -25,7 +25,9 @@
     // `postgres` are reachable through the Data API roles (`anon`, `authenticated`, `service_role`)
     // without explicit GRANTs, matching the cloud default. Set to `false` to require explicit GRANTs
     // instead. Left unset, a fresh project falls back to `true`.
-    // "auto_expose_new_tables": true,
+    // Off, to match hosted projects: every table needs explicit GRANTs in its migration
+    // (a pgTAP test checks that clients can read every public table).
+    "auto_expose_new_tables": false,
 
     "tls": {
       // Enable HTTPS endpoints locally using a self-signed certificate.
@@ -510,19 +512,17 @@
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     },
   },
-  // Every function shares one import map. User-facing write functions keep the platform JWT
+  // Every function shares supabase/functions/deno.json. User-facing write functions keep the platform JWT
   // check on, and also verify the JWT themselves via @supabase/server.
   "functions": {
     "update-profile": {
       "enabled": true,
       "verify_jwt": true,
-      "import_map": "./functions/deno.json",
       "entrypoint": "./functions/update-profile/index.ts",
     },
     "delete-account": {
       "enabled": true,
       "verify_jwt": true,
-      "import_map": "./functions/deno.json",
       "entrypoint": "./functions/delete-account/index.ts",
     },
   },

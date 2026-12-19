@@ -9,6 +9,7 @@ import { Platform } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
 
+import { completeAuthRedirect } from './complete-redirect';
 import { authRedirectUrl } from './redirect';
 
 export type SocialProvider = 'apple' | 'google';
@@ -58,8 +59,8 @@ async function signInWithOAuth(provider: SocialProvider): Promise<void> {
   if (result.type !== 'success') throw new SignInCancelled();
   const code = new URL(result.url).searchParams.get('code');
   if (!code) throw new Error('OAuth redirect did not include a code');
-  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-  if (exchangeError) throw exchangeError;
+  // Shared with /auth/callback, which Android also opens for the same redirect.
+  await completeAuthRedirect({ kind: 'code', code });
 }
 
 export async function signInWithProvider(provider: SocialProvider): Promise<void> {

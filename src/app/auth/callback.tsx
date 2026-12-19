@@ -1,42 +1,50 @@
-// Landing route for OAuth (web), email confirmation and password-reset links. Supabase sends
-// people here with ?code=… (PKCE); we exchange it for a session and move on.
+// Landing route for OAuth (web, and Android deep links), email confirmation and password-reset
+// links. See src/features/auth/complete-redirect.ts for the two link formats.
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
-import { supabase } from '@/lib/supabase';
+import { completeAuthRedirect, parseAuthRedirect } from '@/features/auth/complete-redirect';
 import { useColors } from '@/theme';
 
 export default function AuthCallback() {
   const { t } = useTranslation();
   const colors = useColors();
-  const { code, next } = useLocalSearchParams<{ code?: string; next?: string }>();
-  const [failed, setFailed] = useState(false);
+  const params = useLocalSearchParams<{
+    code?: string;
+    token_hash?: string;
+    type?: string;
+    next?: string;
+  }>();
+  const [exchangeFailed, setExchangeFailed] = useState(false);
+  const { code, token_hash: tokenHash, type, next } = params;
+  const redirect = useMemo(
+    () => parseAuthRedirect({ code, token_hash: tokenHash, type }),
+    [code, tokenHash, type],
+  );
+  const failed = redirect === null || exchangeFailed;
 
   useEffect(() => {
+    if (!redirect) return;
     let cancelled = false;
-    async function finish() {
-      if (!code) {
-        setFailed(true);
-        return;
-      }
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (cancelled) return;
-      if (error) {
-        setFailed(true);
-        return;
-      }
-      router.replace(next === 'reset-password' ? '/reset-password' : '/');
-    }
-    void finish();
+    completeAuthRedirect(redirect).then(
+      () => {
+        if (cancelled) return;
+        const isReset = next === 'reset-password' || type === 'recovery';
+        router.replace(isReset ? '/reset-password' : '/');
+      },
+      () => {
+        if (!cancelled) setExchangeFailed(true);
+      },
+    );
     return () => {
       cancelled = true;
     };
-  }, [code, next]);
+  }, [redirect, next, type]);
 
   if (failed) {
     return (

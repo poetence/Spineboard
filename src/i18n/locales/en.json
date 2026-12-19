@@ -143,6 +143,8 @@
     "username_change_too_soon": "You can change your username once every 30 days.",
     "book_not_found": "We couldn’t find that book.",
     "upstream_unavailable": "Book sources aren’t responding. Try again in a moment.",
+    "read_not_found": "We couldn’t find that read. It may have been deleted.",
+    "read_in_progress": "You’re already reading this book. Finish or edit that read instead.",
     "internal": "Something went wrong on our side. Please try again.",
     "network": "Can’t reach Spineboard. Check your connection.",
     "auth": {

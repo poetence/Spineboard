@@ -535,5 +535,20 @@
       "verify_jwt": true,
       "entrypoint": "./functions/book-resolve/index.ts",
     },
+    "set-shelf": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/set-shelf/index.ts",
+    },
+    "log-read": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/log-read/index.ts",
+    },
+    "delete-read": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/delete-read/index.ts",
+    },
   },
 }

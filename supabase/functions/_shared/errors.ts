@@ -15,6 +15,8 @@ export const APP_ERROR_STATUS = {
   username_change_too_soon: 409,
   book_not_found: 404,
   upstream_unavailable: 502,
+  read_not_found: 404,
+  read_in_progress: 409,
   internal: 500,
 } as const;
 

@@ -24,7 +24,7 @@ export default function Settings() {
   if (!profile) return null;
 
   return (
-    <Screen>
+    <Screen underHeader>
       {session?.user.email ? (
         <AppText color="fadedInk">
           {t('settings.signedInAs', { email: session.user.email })}

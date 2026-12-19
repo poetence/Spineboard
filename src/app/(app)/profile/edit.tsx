@@ -45,7 +45,7 @@ export default function EditProfile() {
   }
 
   return (
-    <Screen>
+    <Screen underHeader>
       <FormMessage message={serverError} />
       <TextField
         label={t('profile.displayName')}

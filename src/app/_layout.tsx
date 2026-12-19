@@ -5,7 +5,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
@@ -33,25 +33,40 @@ export default function RootLayout() {
   );
 }
 
+type RouteState = { signedIn: boolean; onboarded: boolean };
+
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const { session, isLoading } = useAuth();
   const profile = useMyProfile();
   const colors = useColors();
   const scheme = useColorScheme();
 
+  // Route guards come from the last *settled* auth + profile state. While a just-signed-in
+  // user's profile loads, the previous guards stay in place, so the navigator (and screens
+  // outside the guards, like /auth/callback) stays mounted instead of blanking out.
   const signedIn = session !== null;
-  const ready = fontsReady && !isLoading && (!signedIn || !profile.isPending);
+  const settled = fontsReady && !isLoading && (!signedIn || !profile.isPending);
+  const current: RouteState | null = settled
+    ? { signedIn, onboarded: isOnboarded(profile.data) }
+    : null;
+  const [lastSettled, setLastSettled] = useState<RouteState | null>(null);
+  if (
+    current &&
+    (current.signedIn !== lastSettled?.signedIn || current.onboarded !== lastSettled?.onboarded)
+  ) {
+    setLastSettled(current);
+  }
+  const routes = current ?? lastSettled;
 
   useEffect(() => {
-    if (ready) void SplashScreen.hideAsync();
-  }, [ready]);
+    if (routes) void SplashScreen.hideAsync();
+  }, [routes]);
 
-  if (!ready) return null;
+  // Only the very first load renders nothing (the splash screen is still up).
+  if (!routes) return null;
   if (signedIn && profile.isError) {
     return <ProfileLoadError error={profile.error} onRetry={() => void profile.refetch()} />;
   }
-
-  const onboarded = isOnboarded(profile.data);
 
   return (
     <>
@@ -59,13 +74,13 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}
       >
-        <Stack.Protected guard={!signedIn}>
+        <Stack.Protected guard={!routes.signedIn}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && !onboarded}>
+        <Stack.Protected guard={routes.signedIn && !routes.onboarded}>
           <Stack.Screen name="onboarding" />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && onboarded}>
+        <Stack.Protected guard={routes.signedIn && routes.onboarded}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
         <Stack.Screen name="auth/callback" />

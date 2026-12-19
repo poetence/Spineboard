@@ -46,6 +46,7 @@ export default function Settings() {
             disabled={update.isPending}
             onValueChange={(value) => update.mutate({ is_private: value })}
             trackColor={{ true: colors.oxblood, false: colors.rule }}
+            thumbColor={colors.paper}
           />
         </View>
         <FormMessage message={update.error ? errorMessage(t, update.error) : null} />

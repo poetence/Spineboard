@@ -8,6 +8,7 @@ Spineboard is a social book tracker: "Letterboxd for books, with Beli-style rank
 Users track a personal library, log reads (dates, half-star rating, review), rank the books they've read through pairwise comparisons, and follow friends. It runs on web, iOS and Android from one codebase.
 
 **What sets us apart (keep it front and center):**
+
 1. The pairwise ranking experience. It should be fast, satisfying and honest.
 2. A beautiful, cover-forward social feed. Cover art is the hero.
 
@@ -43,19 +44,19 @@ docs/                        PLAN.md and other design docs
 
 These are available once M1 lands. Until then they are the intended names.
 
-| Task | Command |
-|---|---|
-| Install | `npm install` |
-| Dev server | `npx expo start` (web: `npx expo start --web`) |
-| Local Supabase | `npx supabase start` / `npx supabase stop` |
-| Reset local DB (applies migrations + seed) | `npx supabase db reset` |
-| New migration | `npx supabase migration new <name>` |
-| DB / RLS tests | `npx supabase test db` |
-| App tests | `npm test` |
-| Edge Function tests | `npm run test:functions` |
-| Typecheck | `npm run typecheck` |
-| Lint / format | `npm run lint` / `npm run format` |
-| Everything CI runs | `npm run check` |
+| Task                                       | Command                                        |
+| ------------------------------------------ | ---------------------------------------------- |
+| Install                                    | `npm install`                                  |
+| Dev server                                 | `npx expo start` (web: `npx expo start --web`) |
+| Local Supabase                             | `npx supabase start` / `npx supabase stop`     |
+| Reset local DB (applies migrations + seed) | `npx supabase db reset`                        |
+| New migration                              | `npx supabase migration new <name>`            |
+| DB / RLS tests                             | `npx supabase test db`                         |
+| App tests                                  | `npm test`                                     |
+| Edge Function tests                        | `npm run test:functions`                       |
+| Typecheck                                  | `npm run typecheck`                            |
+| Lint / format                              | `npm run lint` / `npm run format`              |
+| Everything CI runs                         | `npm run check`                                |
 
 **After every change, run `npm run typecheck`, `npm run lint` and the relevant tests.** If you touch `supabase/`, also run `npx supabase db reset && npx supabase test db`. Never call a change done while any of these fail.
 

@@ -242,6 +242,7 @@ Added in M1: `expo-apple-authentication`, `expo-crypto`, `expo-secure-store`, `e
 
 - **Stars vs score**: keep both. Stars are per read, and the 0–10 score is per book from ranking.
 - **Score threshold**: 5 ranked books.
+- **Platforms (2026-12-19)**: iOS release is paused. Android and web come first. The code stays cross-platform, and Apple sign-in remains required whenever iOS ships with Google sign-in.
 - **Monetization**: free app / side project with no paid tier, so Google Books' no-charging clause isn't an obstacle. Open Library stays canonical, and Google Books is non-persisted gap-fill.
 - **Hardcover**: not used.
 - **Ranking visibility**: follows account privacy. No separate score toggle for now.

@@ -136,8 +136,8 @@ So a bucket's best book always sits at the top of its band (your favorite book i
 Properties:
 - Scores are **relative and move** as you rank more books. That's intended (Beli works the same way), and the UI says so in one line.
 - Your overall ranked list is loved → fine → disliked, each in bucket order, so overall rank and score always agree.
-- **Scores stay hidden until you've ranked N books** (proposal: 10, see Q2), because with 2 books a score means nothing. Before then you see positions only.
-- **Star ratings stay as a separate, per-read diary field**: "how did this read feel", Letterboxd-style. The score is "where does this book sit among everything I've read". See Q1.
+- **Scores stay hidden until you've ranked 5 books** (decided), because with 2 books a score means nothing. Before then you see positions only.
+- **Star ratings stay as a separate, per-read diary field** (decided: keep both): "how did this read feel", Letterboxd-style. The score is "where does this book sit among everything I've read".
 
 All of this is pure TypeScript in `src/ranking/` (`nextPivot`, `applyAnswer`, `insertionIndex`, `scoreFor`). It gets exhaustive tests: every possible answer path for small k, a property-style check that answers from a hidden "true" order always reconstruct that order, and the comparison-count bound. The SQL view reproduces `scoreFor`, and a pgTAP test checks that both agree.
 
@@ -215,7 +215,13 @@ Expected for M1–M5, beyond the core stack: `expo-apple-authentication`, `@reac
 
 **Costs you'll hit** (I won't sign up for any of them): Apple Developer Program ($99/yr) for iOS builds, the Google Play one-time fee ($25), and possibly EAS Build/Update beyond the free tier. Supabase's free tier pauses inactive projects, which is fine for dev, but production will likely need the Pro plan.
 
-## 9. Open questions for you
+## 9. Decisions
+
+- **Stars vs score**: keep both. Stars are per read, and the 0–10 score is per book from ranking.
+- **Score threshold**: 5 ranked books.
+- **Monetization**: free app / side project with no paid tier, so Google Books' no-charging clause isn't an obstacle. Open Library stays canonical, and Google Books is non-persisted gap-fill.
+
+## 10. Open questions for you
 
 1. **Stars vs score.** Keep both, with stars per read and the 0–10 score per book from ranking? *(Recommended.)* Or drop stars and let the ranking be the only rating?
 2. **Score threshold.** Hide numeric scores until a user has ranked 10 books? Pick a different N?

@@ -197,5 +197,12 @@
     "worksTitle": "On Spineboard",
     "worksBody": "Books by {{name}} that readers have added so far.",
     "loadFailed": "We couldn’t load this author."
+  },
+  "dates": {
+    "none": "No date",
+    "clear": "Clear",
+    "clearLabel": "Clear {{label}}",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month"
   }
 }

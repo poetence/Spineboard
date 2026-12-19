@@ -1,0 +1,232 @@
+# Spineboard plan
+
+Status: **draft for review**. Nothing gets built until this is approved. The open questions are in section 9.
+
+## 1. Stack decisions and the few deviations
+
+I'm taking the proposed stack as-is, with three small choices that need your sign-off:
+
+| Choice | Proposal | Why |
+|---|---|---|
+| Test runner | **Jest (jest-expo)**, not Vitest | Vitest + React Native needs fragile transforms. jest-expo is the supported path. Pure logic tests run fine under Jest too, so one runner covers everything. |
+| Repo shape | **Single package**, not a monorepo | One app, plus `supabase/`. Zod schemas live in `supabase/functions/_shared/schemas/`, and the app imports them via a path alias, so Deno and Metro share one source. I'll verify this works in M1 and fall back to a copy step if not. |
+| Server-side validation | **Writes go through Edge Functions** (details in §2.4) | This is the only way to make "Zod server-side" true with Supabase, because PostgREST writes bypass any TypeScript. |
+
+## 2. Architecture
+
+### 2.1 Clients
+An Expo Router app targets iOS, Android and web. Public pages (profiles, book pages, reviews) get shareable URLs from day one. Web uses Expo Router's static/server output, so shared links render with real Open Graph previews (cover image + title). That matters for a cover-forward social app.
+
+### 2.2 Auth
+- Supabase Auth with email/password, Apple and Google.
+- Native Apple sign-in uses `expo-apple-authentication` → `signInWithIdToken`. Native Google uses `@react-native-google-signin/google-signin` (the free, open-source API, not their paid "universal" module) → `signInWithIdToken`. Web uses Supabase's OAuth redirect flow.
+- Sessions persist in the Supabase JS client with `expo-secure-store`, using the documented large-value workaround (an AES key in SecureStore, the encrypted session in AsyncStorage). Web uses the default localStorage.
+- A `profiles` row is created by a trigger on `auth.users` insert. The user picks a username in onboarding.
+- Account deletion is in-app, as App Store guideline 5.1.1(v) requires. It's an Edge Function that deletes the auth user, and the deletion cascades.
+
+### 2.3 Book metadata pipeline
+API research summary:
+
+- **Open Library**: free, open data, no key. Rate limit is 1 req/s anonymous and 3 req/s with an identifying `User-Agent` (app name + contact). It has a real **work → edition** model. → **Primary source and canonical IDs.**
+- **Google Books**: needs an API key (server-side only), with better search relevance and descriptions. Its terms reportedly restrict caching beyond HTTP cache headers and **prohibit charging users without a separate agreement**. → **Search gap-fill only, and we don't persist its descriptions.** See Q4.
+- **Hardcover**: GraphQL API (`api.hardcover.app/v1/graphql`), still described as beta. Tokens are tied to a personal account, and community docs cite 60 req/min. I couldn't find official terms that allow use inside another commercial book app, and Hardcover is a direct competitor. → **Not used until we have written permission.** See Q4.
+
+Flow:
+1. `book-search` Edge Function. It searches our own catalog first (Postgres full-text + `pg_trgm` on title/author). If results are thin, it queries Open Library (and Google Books for gap-fill), normalizes the results, and returns them. Search results are **not** persisted.
+2. `book-resolve` Edge Function. It runs when a user opens a result or acts on it (shelves, logs). It fetches full metadata, dedupes, upserts `works`/`editions`/`authors`/`series`, and returns our `work_id`. The catalog only grows with books people actually touch.
+3. **Edition dedupe**: every ISBN is normalized to ISBN-13, and checksums are validated (a pure function with unit tests). `book_external_ids (source, kind, value)` is unique, so a second lookup of any known ID or ISBN hits our row. Google volumes map to works via ISBN → Open Library edition → OL work. As a fallback, they match on normalized title + primary author, flagged `match_confidence = 'fuzzy'`. An admin `merge_works(from, to)` SQL function repoints all references when duplicates slip through.
+4. **Covers**: we store the Open Library cover ID and render via `covers.openlibrary.org` with `expo-image` disk caching. We don't copy covers into Storage yet (see Q5).
+5. Metadata refreshes lazily when `metadata_refreshed_at` is older than 30 days and someone opens the book.
+
+### 2.4 Write path and validation
+- **Reads**: the client queries Postgres directly through PostgREST, and RLS governs everything.
+- **Writes**: the client calls Edge Functions (`log-read`, `set-shelf`, `rank-insert`, `follow`, `report`, …). Each one verifies the JWT, parses the body with the shared Zod schema, then calls a Postgres function with the user's JWT, so **RLS still applies**.
+- Those Postgres write functions are `SECURITY INVOKER` and granted only to a dedicated `edge_writer` role that the Edge Function client assumes. Direct `insert/update/delete` on user tables is **revoked from `authenticated`**, so the client can't skip the Edge Function and its Zod check.
+- DB `CHECK` constraints are the last line of defense (rating range, text lengths, enum values).
+- **Fallback, if the role trick proves awkward in M1**: Edge Functions use the service role, derive `user_id` from the verified JWT only, and pgTAP tests cover each write function. I'll tell you before falling back.
+
+### 2.5 Feed
+Fan-out on read. `feed_events` is written by DB triggers (finished a read, posted a review, ranked a book, started reading, followed someone). The home feed is one keyset-paginated query: events from people I follow (accepted) plus my own, minus mutes. RLS removes blocked and private content. Index on `(actor_id, created_at desc)`. This holds up to tens of thousands of users. Fan-out on write comes later if needed.
+
+## 3. Data model
+
+Conventions: `uuid` PKs, `created_at`/`updated_at timestamptz`, and **RLS on every table**. "Visible to viewer" means the helper `can_view_user(owner_id)`, defined as: owner is me, OR (no block in either direction AND (owner is public OR I'm an accepted follower)).
+
+### 3.1 Catalog (shared; writes only via `book-resolve`)
+| Table | Key columns | Notes |
+|---|---|---|
+| `works` | id, title, subtitle, description, first_published_year, default_cover_id, `metadata_refreshed_at`, `match_confidence` | The abstract book. Readable by anyone. |
+| `editions` | id, work_id → works, title, isbn_13 (unique, nullable), isbn_10, publisher, published_date, page_count, format enum (hardcover, paperback, ebook, audiobook, other), language, cover_id | One work → many editions. |
+| `authors` | id, name, sort_name, bio, photo_cover_id | |
+| `work_authors` | work_id, author_id, role enum (author, translator, editor, illustrator), position | Ordered. Role covers translators. |
+| `series` | id, name, description | |
+| `work_series` | work_id, series_id, position numeric | Many-to-many. `numeric` allows 2.5 novellas. |
+| `book_external_ids` | source enum (openlibrary, google, hardcover, isbn), kind enum (work, edition, author), value, work_id/edition_id/author_id | Unique `(source, kind, value)`. The dedupe spine. |
+
+### 3.2 People and safety
+| Table | Key columns | Notes |
+|---|---|---|
+| `profiles` | id = auth.users.id, username citext unique, display_name, bio, avatar_path, is_private bool default false | Basic profile is visible unless blocked. Content is gated by `can_view_user`. |
+| `follows` | follower_id, followee_id, status enum (pending, accepted), PK both | Following a private account creates `pending`. A trigger auto-accepts for public accounts. |
+| `blocks` | blocker_id, blocked_id | Blocking also deletes follows in both directions (trigger). Only the blocker can see their own block rows. |
+| `mutes` | muter_id, muted_id | Only the muter sees them. Hides from feed and notifications. |
+| `reports` | id, reporter_id, target_type enum (profile, read, comment, list), target_id, reason enum, details, status enum (open, actioned, dismissed), created_at | Reporters can insert and see their own. Triage via the dashboard/service role (Q7). |
+
+### 3.3 Library
+| Table | Key columns | Notes |
+|---|---|---|
+| `shelf_entries` | user_id, work_id, status enum (want_to_read, reading, read, dnf), edition_id null, updated_at | Unique `(user_id, work_id)`: one current status per book. |
+| `reads` | id, user_id, work_id, edition_id null, started_on date null, finished_on date null, rating numeric(2,1) null (CHECK 0.5–5, step 0.5), review text null (≤ 20k chars), has_spoilers bool, is_reread bool, status enum (finished, dnf, in_progress) | One row per reading of a book, which is the diary. Re-reads are just more rows. Logging a finished read sets the shelf to `read` (in the same function). |
+
+### 3.4 Ranking (see §4)
+| Table | Key columns | Notes |
+|---|---|---|
+| `rankings` | user_id, work_id, bucket enum (loved, fine, disliked), position int, ranked_at | Unique `(user_id, work_id)` and unique `(user_id, bucket, position)` deferrable. One entry per **work**, not per read or edition. |
+| `ranking_state` | user_id PK, version bigint | Bumped on every ranking change. Used for optimistic concurrency. |
+| `ranking_comparisons` | id, user_id, subject_work_id, opponent_work_id, outcome enum (subject_better, opponent_better, too_close), created_at | The raw comparison log for auditing, "why is this here?" and future re-calibration. |
+
+A `ranked_books` view derives the displayed score (never stored, since it shifts as the list grows).
+
+### 3.5 Social and lists
+| Table | Key columns | Notes |
+|---|---|---|
+| `feed_events` | id, actor_id, type enum, work_id, read_id null, payload jsonb, created_at | `payload` snapshots things that change later (e.g. the score at the time of ranking). Cascades when the source row is deleted. |
+| `lists` *(v1.5)* | id, user_id, title, description, is_ranked bool, visibility enum (public, followers, private) | |
+| `list_items` *(v1.5)* | list_id, work_id, position, note | |
+| `likes` *(v1.5)* | user_id, read_id null, list_id null | CHECK exactly one target, so FKs stay real instead of polymorphic ids. |
+| `comments` *(v1.5)* | id, user_id, read_id null, list_id null, body, has_spoilers, deleted_at | Same exactly-one-target pattern. Soft delete keeps threads intact. |
+
+## 4. Ranking: the approach (please review closely)
+
+### 4.1 The flow
+1. Finishing a read prompts **"How was it?" → Loved it / It was fine / Didn't like it**. If the user gave a star rating, we preselect the bucket (≥ 4 → loved, 2.5–3.5 → fine, ≤ 2 → disliked), and they can change it.
+2. **Binary insertion** within that bucket. The bucket's books are ordered best → worst. We show the new book against the middle book: "Which did you like more?" Each answer halves the range.
+   - Comparisons needed: at most ⌈log₂(k+1)⌉ for a bucket of k books. 10 books → 4 taps, 100 → 7, 1,000 → 10. That's fast enough to stay fun.
+   - **"Too close to call"** stops the search and places the book directly above the current pivot.
+   - **Undo** steps back one comparison. **Skip** defers ranking. The book sits in an "Unranked" tray and the user can rank it later.
+3. A result screen shows "#12 overall · 8.4", the neighbors above and below, and a share card.
+
+Search runs **on the client** against the already-loaded bucket, so each tap is instant. The final answer is submitted once, along with the comparison log and the `ranking_state.version` the client started from. The `rank-insert` function then:
+- validates (book is on the user's `read` shelf, position in range, version matches),
+- takes `pg_advisory_xact_lock` on the user, shifts positions ≥ p down by one, inserts the row, bumps the version, and writes comparisons + a feed event,
+- on a version mismatch (another device changed the list), returns `409`. The client reloads the bucket and replays the recorded answers where it can, or restarts the search.
+
+**Known weakness**: binary insertion trusts every answer, so one inconsistent early tap misplaces a book by a lot. Mitigations:
+- (a) "Re-rank this book" anywhere.
+- (b) A later optional "Tune my list" mode that runs a few comparisons between neighbors and fixes local errors.
+- (c) The comparison log lets us detect contradictions later.
+
+### 4.2 Rank → displayed 0–10 score
+Each bucket owns a score band:
+
+| Bucket | Band |
+|---|---|
+| Loved | 7.0 – 10.0 |
+| Fine | 4.0 – 6.9 |
+| Didn't like | 0.0 – 3.9 |
+
+For the book at index *i* (0 = best) in a bucket of *m* books:
+
+```
+score = lo + (hi − lo) × (m − i) / m        rounded to 1 decimal
+```
+
+So a bucket's best book always sits at the top of its band (your favorite book is a 10.0), and the worst sits just above the band floor. For example, with 4 loved books the scores are 10.0, 9.3, 8.5 and 7.8.
+
+Properties:
+- Scores are **relative and move** as you rank more books. That's intended (Beli works the same way), and the UI says so in one line.
+- Your overall ranked list is loved → fine → disliked, each in bucket order, so overall rank and score always agree.
+- **Scores stay hidden until you've ranked N books** (proposal: 10, see Q2), because with 2 books a score means nothing. Before then you see positions only.
+- **Star ratings stay as a separate, per-read diary field**: "how did this read feel", Letterboxd-style. The score is "where does this book sit among everything I've read". See Q1.
+
+All of this is pure TypeScript in `src/ranking/` (`nextPivot`, `applyAnswer`, `insertionIndex`, `scoreFor`). It gets exhaustive tests: every possible answer path for small k, a property-style check that answers from a hidden "true" order always reconstruct that order, and the comparison-count bound. The SQL view reproduces `scoreFor`, and a pgTAP test checks that both agree.
+
+## 5. Screens
+
+**Auth and onboarding**: Welcome (cover-wall hero) · Sign in · Sign up · Forgot password · Choose username + avatar · Optional "Import from Goodreads/StoryGraph" prompt (live in M7; hidden until then).
+
+**Tabs**
+1. **Home**: friends' feed (cover-forward cards: "Ana ranked *Piranesi* #3 · 9.6"), plus an empty state that suggests people to follow and inviting friends.
+2. **Search**: books (title/author/ISBN), people. ISBN scan button in M7.
+3. **Log (+)**: a quick sheet to log or shelve a book.
+4. **Ranked**: your ranked list as a poster wall (grid) or a numbered list, bucket filters, and an "Unranked" tray.
+5. **Profile**: header + stats, then tabs: Shelves (grid per status) · Diary · Reviews · Lists (v1.5).
+
+**Detail and flows**: Book detail (big cover, meta, your status, your reads, friends' scores, reviews with spoilers collapsed) · Edition picker · Author page · Series page · Log-a-read sheet · **Ranking flow** (bucket → comparisons → result) · Review detail (+ comments v1.5) · Other user's profile (private-account state, follow/requested) · Followers / Following · Follow requests · Settings: account, privacy (private account), blocked & muted, delete account · Report sheet (reachable from every profile, review and comment).
+
+## 6. Design direction
+
+The feel is warm, editorial and bookish: a well-lit bookshop, not a SaaS dashboard. Covers do the visual work and the chrome stays quiet.
+
+- **Type**: **Fraunces** (display: titles, book names, the score numerals, using the `opsz` axis and a soft, slightly wonky serif) paired with **Instrument Sans** (UI and body). Both are OFL via `@expo-google-fonts`. If you want something more classic, the alternative is Newsreader + IBM Plex Sans.
+- **Palette** (light / dark):
+
+  | Role | Light | Dark |
+  |---|---|---|
+  | Paper (background) | `#F5EFE3` | `#15110E` |
+  | Shelf (surface) | `#EBE3D3` | `#221C17` |
+  | Ink (text) | `#1E1A16` | `#EEE6D6` |
+  | Faded ink (secondary) | `#6B6158` | `#A89D8F` |
+  | Oxblood (primary accent, buttons) | `#8E2C24` | `#C8564A` |
+  | Gilt (highlights, score chips, decorative only, never text on paper) | `#B8862B` | `#D4A94F` |
+  | Bottle green (loved band) | `#2E4B3C` | `#6E9C80` |
+
+  Score bands: loved = bottle green, fine = gilt, disliked = faded brick `#A0604F`. Every pairing gets checked against WCAG AA in M6.
+- **Layout**: dense cover grids (3 columns on phone, more on web), covers at true aspect ratio with a subtle paper shadow, and generous serif headings. The comparison screen shows two big covers side by side: tap one, and it settles with a small, satisfying motion that respects reduced-motion.
+- No generic card-with-icon template look, no gradients and no stock illustrations. When a cover is missing, we generate a typographic cover (title in Fraunces on a color derived from the title) so the grid never shows a grey box.
+
+## 7. Milestones
+
+Each milestone is a working vertical slice with tests. It's built as small commits and ends with a short "what changed" summary.
+
+**M1: Scaffold, auth, profile, CI, schema + RLS**
+- Expo app (Router, TS strict, web), theme tokens + fonts, ESLint/Prettier, Jest.
+- Local Supabase, the **full schema migration for §3.1–3.4 + `feed_events`**, all RLS policies, `can_view_user`, and pgTAP tests for each table's policies (owner / follower / stranger / blocked / private).
+- Auth: email/password, Apple, Google. Onboarding (username), profile view/edit, account deletion.
+- Write-path skeleton (§2.4) with one real function (`update-profile`).
+- GitHub Actions: lint, typecheck, Jest, `supabase db reset` + `supabase test db`, Deno tests. Claude Code hooks (lint changed file on edit, typecheck on stop) and the Supabase MCP config pointed at the dev project.
+- *Done when*: you can sign up on web and a simulator, set a username, edit your profile, delete your account, and CI is green.
+
+**M2: Book search and detail**
+- `book-search` and `book-resolve`, ISBN normalization, external-id dedupe, Open Library + Google gap-fill, cover rendering with typographic fallback.
+- Book detail, edition picker, author page.
+- *Tests*: ISBN utils, provider normalizers (against recorded fixtures, never live APIs in CI), dedupe (the same book arriving via OL, Google and ISBN yields one work).
+
+**M3: Shelves and logging reads**
+- Set shelf status, log-a-read sheet (dates, half-star rating, review, spoiler flag, re-read), diary, shelves grid, and spoiler-collapsed review display.
+- *Tests*: write functions + Zod, RLS on reads for private accounts, shelf/read consistency.
+
+**M4: Pairwise ranking**
+- `src/ranking/` logic, the ranking flow UI, `rank-insert` with versioning, the ranked list (grid + list), unranked tray, re-rank, score view.
+- *Tests*: exhaustive and property tests per §4, concurrency (409 path), SQL/TS score agreement.
+
+**M5: Follows, feed, public profiles**
+- Follow/unfollow, requests for private accounts, block/mute/report UI, feed triggers + home feed, public profile with stats (books this year, pages, average rating, top authors, score distribution), and web share pages with OG tags.
+- *Tests*: feed visibility matrix (follow states × privacy × blocks × mutes).
+
+**M6: Polish**
+- Empty/loading/error states everywhere, accessibility pass (labels, dynamic type, contrast, screen reader on the ranking flow), dark mode, app icon + splash, haptics.
+
+**M7 (later)**: Goodreads/StoryGraph CSV import (high priority for retention: map shelves, ratings, dates and reviews, then offer "rank your imported reads" in batches) · ISBN barcode scan (`expo-camera`) · Lists · likes · comments (v1.5 tables already exist from M1).
+
+## 8. Dependencies to approve
+
+Expected for M1–M5, beyond the core stack: `expo-apple-authentication`, `@react-native-google-signin/google-signin` (free tier), `expo-secure-store`, `@react-native-async-storage/async-storage`, `expo-image`, `@expo-google-fonts/fraunces`, `@expo-google-fonts/instrument-sans`, `react-native-reanimated` (ranking motion), `expo-haptics`, `@testing-library/react-native`. I'll ask again before adding anything outside this list.
+
+**Costs you'll hit** (I won't sign up for any of them): Apple Developer Program ($99/yr) for iOS builds, the Google Play one-time fee ($25), and possibly EAS Build/Update beyond the free tier. Supabase's free tier pauses inactive projects, which is fine for dev, but production will likely need the Pro plan.
+
+## 9. Open questions for you
+
+1. **Stars vs score.** Keep both, with stars per read and the 0–10 score per book from ranking? *(Recommended.)* Or drop stars and let the ranking be the only rating?
+2. **Score threshold.** Hide numeric scores until a user has ranked 10 books? Pick a different N?
+3. **Ranking visibility.** Rankings follow account privacy (public account → public rankings). Do you also want a per-user toggle to hide scores while keeping the list visible?
+4. **Metadata licensing.** OK to use Open Library as canonical and Google Books only as non-persisted search gap-fill? Should I draft a note to Hardcover asking for permission, or leave them out entirely? Also: do you ever plan to charge users? Google Books' terms restrict that without a separate agreement.
+5. **Covers.** Hotlink Open Library covers with client-side caching *(recommended for now)*, or copy them into Supabase Storage (costs storage/egress, and more robust)?
+6. **Write path.** Are you OK with all writes going through Edge Functions (§2.4)? It adds roughly 50–150 ms per write and a bit of code, and it's what makes server-side Zod real.
+7. **Moderation.** Who reviews reports, and how fast? App Store guideline 1.2 for user-generated content expects timely action and a published contact. Is a Supabase dashboard view enough for v1?
+8. **Minimum age.** 13+ (the typical social-app floor, with a birthdate or age confirmation at sign-up), or 16+ to simplify EU rules?
+9. **Web as first-class.** Should public book and profile pages be SEO-indexable (server rendering on a host such as Vercel or Netlify, which is a hosting choice for you), or is web just a signed-in app?
+10. **Usernames.** Rules (3–20 chars, `[a-z0-9_]`?), a reserved list, and can people change them?
+11. **Rank by work or edition?** I've assumed by **work** (you rank *Dune*, not the 2019 paperback). Does that match your intent?
+12. **Supabase projects.** Will you create the dev project (and later prod), or should I set up local-only development until you do? Region preference?
+13. **Language.** English-only UI for v1, with any-language book metadata?

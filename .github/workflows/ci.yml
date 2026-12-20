@@ -32,7 +32,11 @@ jobs:
       - run: npm run format:check
       - run: npm test -- --ci
       - name: Web bundle builds
-        run: npx expo export --platform web --output-dir dist
+        run: npm run web:build
+      - name: Web Worker packages (Cloudflare dry run, no account needed)
+        run: npx --yes wrangler@4.176.0 deploy --dry-run
+        env:
+          WRANGLER_HIDE_BANNER: 'true'
 
   backend:
     name: Database, RLS and Edge Functions

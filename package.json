@@ -30,7 +30,10 @@
     "db:types": "supabase gen types typescript --local > src/lib/database.types.ts && prettier --write src/lib/database.types.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test -- --ci",
     "check:functions": "cd supabase/functions && deno check */index.ts tests/*.ts && deno lint && deno fmt --check",
-    "functions:serve": "supabase functions serve"
+    "functions:serve": "supabase functions serve",
+    "web:build": "expo export -p web && cp cloudflare/worker.js dist/server/_worker.js",
+    "web:preview": "npm run web:build && npx --yes wrangler@4.176.0 dev",
+    "web:deploy": "node cloudflare/deploy.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/fraunces": "^0.4.3",

@@ -50,3 +50,7 @@ supabase/.branches
 supabase/.temp
 supabase/.env
 supabase/functions/.env
+
+# Cloudflare Wrangler local state
+.wrangler/
+.dev.vars

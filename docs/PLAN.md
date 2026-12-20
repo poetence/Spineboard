@@ -318,6 +318,9 @@ Added in M1: `expo-apple-authentication`, `expo-crypto`, `expo-secure-store`, `e
   - A failed background refetch no longer unmounts the flow.
   - A double tap can't submit twice.
   - A failed reload after a conflict shows an error with Try again / Undo instead of a spinner or a retry loop.
+- **Fixed in the second hand-test pass**:
+  - The result screen spun forever when the list couldn't load after a successful save. It now says the book is placed and offers Try again / Done.
+  - A failed background profile refetch (with the profile cached) replaced the whole app with an error screen. This dated from M1.
 - **Deferred**:
   - The `ranked` feed event (with the score snapshot) comes with the M5 feed triggers.
   - The result screen's share card comes with M5's share pages.

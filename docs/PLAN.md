@@ -313,6 +313,11 @@ Added in M1: `expo-apple-authentication`, `expo-crypto`, `expo-secure-store`, `e
   - HTTP tests, including two concurrent inserts where exactly one wins and the other gets a 409.
   - Component tests for the flow's submit payload, undo and both 409 recovery paths.
 - **Checked by hand**: web and the Android emulator against the local stack: first book, comparisons, too close, undo, skip, scores appearing at the fifth book, re-rank into another bucket, removal, the hand-off from the log sheet, and a real conflict (a book removed through the API mid-flow; the stored comparison log shows only the replayed answer).
+- **Fixed after code review**:
+  - A ranked book being re-read can be re-ranked: anything on the read shelf, with a finished read or already ranked can be ranked.
+  - A failed background refetch no longer unmounts the flow.
+  - A double tap can't submit twice.
+  - A failed reload after a conflict shows an error with Try again / Undo instead of a spinner or a retry loop.
 - **Deferred**:
   - The `ranked` feed event (with the score snapshot) comes with the M5 feed triggers.
   - The result screen's share card comes with M5's share pages.

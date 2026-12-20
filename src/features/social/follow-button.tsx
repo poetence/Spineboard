@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/form-message';
+import { LoadError } from '@/components/ui/load-error';
 import { errorMessage } from '@/lib/error-message';
 import { space } from '@/theme';
 
@@ -18,6 +19,9 @@ export function FollowButton({ userId, isPrivate }: { userId: string; isPrivate:
   const [confirming, setConfirming] = useState(false);
 
   if (!relationship.data) {
+    if (relationship.isError) {
+      return <LoadError error={relationship.error} onRetry={() => void relationship.refetch()} />;
+    }
     return <Button variant="secondary" label={t('social.follow')} onPress={() => {}} loading />;
   }
   const { following, followsMe } = relationship.data;

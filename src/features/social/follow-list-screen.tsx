@@ -6,6 +6,7 @@ import { ActivityIndicator } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormMessage } from '@/components/ui/form-message';
+import { LoadError } from '@/components/ui/load-error';
 import { Screen } from '@/components/ui/screen';
 import { useUserId } from '@/features/auth/auth-provider';
 import { errorMessage } from '@/lib/error-message';
@@ -26,17 +27,33 @@ export function FollowListScreen({ which }: { which: 'followers' | 'following' }
   const [confirming, setConfirming] = useState<string | null>(null);
   const mine = profile.data?.id === viewer;
 
-  if (profile.isPending || list.isPending) {
+  // The list only runs once the profile is found, so settle the profile first: a missing or
+  // hidden profile (or a failed lookup) would otherwise leave the list pending forever.
+  if (profile.isError && profile.data === undefined) {
     return (
       <Screen centered underHeader>
-        <ActivityIndicator accessibilityLabel={t('common.loading')} />
+        <LoadError error={profile.error} onRetry={() => void profile.refetch()} />
+      </Screen>
+    );
+  }
+  if (profile.data === null) {
+    return (
+      <Screen centered underHeader>
+        <EmptyState title={t('social.notFoundTitle')} body={t('social.notFoundBody')} />
       </Screen>
     );
   }
   if (list.isError && !list.data) {
     return (
       <Screen centered underHeader>
-        <FormMessage message={errorMessage(t, list.error)} />
+        <LoadError error={list.error} onRetry={() => void list.refetch()} />
+      </Screen>
+    );
+  }
+  if (profile.isPending || list.isPending) {
+    return (
+      <Screen centered underHeader>
+        <ActivityIndicator accessibilityLabel={t('common.loading')} />
       </Screen>
     );
   }

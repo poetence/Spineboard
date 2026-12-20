@@ -5,6 +5,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormMessage } from '@/components/ui/form-message';
+import { LoadError } from '@/components/ui/load-error';
 import { Screen } from '@/components/ui/screen';
 import { displayName } from '@/features/social/names';
 import { PersonRow } from '@/features/social/person-row';
@@ -20,6 +21,13 @@ export default function MutedAccounts() {
     return (
       <Screen centered underHeader>
         <ActivityIndicator accessibilityLabel={t('common.loading')} />
+      </Screen>
+    );
+  }
+  if (muted.isError && !muted.data) {
+    return (
+      <Screen centered underHeader>
+        <LoadError error={muted.error} onRetry={() => void muted.refetch()} />
       </Screen>
     );
   }

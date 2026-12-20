@@ -4,6 +4,7 @@ import { ActivityIndicator } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormMessage } from '@/components/ui/form-message';
+import { LoadError } from '@/components/ui/load-error';
 import { Screen } from '@/components/ui/screen';
 import { displayName } from '@/features/social/names';
 import { PersonRow } from '@/features/social/person-row';
@@ -20,6 +21,13 @@ export default function FollowRequests() {
     return (
       <Screen centered underHeader>
         <ActivityIndicator accessibilityLabel={t('common.loading')} />
+      </Screen>
+    );
+  }
+  if (requests.isError && !requests.data) {
+    return (
+      <Screen centered underHeader>
+        <LoadError error={requests.error} onRetry={() => void requests.refetch()} />
       </Screen>
     );
   }

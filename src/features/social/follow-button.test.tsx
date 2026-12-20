@@ -7,9 +7,17 @@ import type { Relationship } from './queries';
 
 const mockMutate = jest.fn();
 let mockRelationship: Relationship | undefined;
+let mockRelationshipError: Error | null = null;
+const mockRefetch = jest.fn();
 
 jest.mock('./queries', () => ({
-  useRelationship: () => ({ data: mockRelationship, isFetching: false }),
+  useRelationship: () => ({
+    data: mockRelationship,
+    isFetching: false,
+    isError: mockRelationshipError !== null,
+    error: mockRelationshipError,
+    refetch: mockRefetch,
+  }),
   useFollow: () => ({ mutate: mockMutate, isPending: false, error: null }),
 }));
 jest.mock('@/lib/env', () => ({
@@ -20,7 +28,11 @@ function relationship(r: Partial<Relationship>): Relationship {
   return { following: 'none', followsMe: 'none', muted: false, ...r };
 }
 
-beforeEach(() => mockMutate.mockClear());
+beforeEach(() => {
+  mockMutate.mockClear();
+  mockRefetch.mockClear();
+  mockRelationshipError = null;
+});
 
 describe('FollowButton', () => {
   it('follows a public account in one tap', async () => {
@@ -55,5 +67,14 @@ describe('FollowButton', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Requested' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Tap again to cancel request' }));
     expect(mockMutate).toHaveBeenCalledWith({ userId: 'u1', action: 'unfollow' });
+  });
+
+  it('offers a retry when the follow state can’t load, instead of spinning', async () => {
+    mockRelationship = undefined;
+    mockRelationshipError = new Error('offline');
+    await render(<FollowButton userId="u1" isPrivate={false} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockRefetch).toHaveBeenCalled();
+    expect(mockMutate).not.toHaveBeenCalled();
   });
 });

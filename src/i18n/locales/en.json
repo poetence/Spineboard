@@ -152,6 +152,7 @@
     "ranking_conflict": "Your ranking changed on another device. We’ve reloaded it; pick up where you left off.",
     "book_not_read": "Mark this book as read before ranking it.",
     "ranking_not_found": "That book isn’t in your ranking.",
+    "follow_request_not_found": "That follow request is gone. They may have cancelled it.",
     "internal": "Something went wrong on our side. Please try again.",
     "network": "Can’t reach Spineboard. Check your connection.",
     "auth": {

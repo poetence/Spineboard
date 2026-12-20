@@ -121,9 +121,16 @@ begin
   if uid is null then perform private.raise_app_error('unauthenticated'); end if;
   perform private.lock_ranking(uid, p_expected_version);
 
+  -- You can rank what you've read: a book on the read shelf, one with a finished read, or one
+  -- already ranked (a re-read moves the shelf to 'reading', and re-ranking must still work).
   if not exists (
     select 1 from public.shelf_entries
     where user_id = uid and work_id = p_work_id and status = 'read'
+  ) and not exists (
+    select 1 from public.reads
+    where user_id = uid and work_id = p_work_id and status = 'finished'
+  ) and not exists (
+    select 1 from public.rankings where user_id = uid and work_id = p_work_id
   ) then
     perform private.raise_app_error('book_not_read');
   end if;

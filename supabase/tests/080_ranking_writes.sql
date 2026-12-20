@@ -2,7 +2,7 @@
 -- re-rank, removal, dense positions, the ranked_books view (scores, threshold, privacy) and
 -- who can call the functions.
 begin;
-select plan(31);
+select plan(34);
 
 select tests.create_member('ranker');
 select tests.create_member('other');
@@ -106,6 +106,21 @@ select results_eq(
   $$ values (4, 1, 10.0::numeric(3,1)), (3, 2, 9.0), (2, 3, 8.0), (1, 4, 6.9), (5, 5, 3.9) $$,
   'with five books, overall rank and scores follow loved → fine → disliked');
 select is(pg_temp.v(), 6::bigint, 'every change bumped the version');
+
+-- A re-read moves the shelf to 'reading'; the book can still be re-ranked.
+select tests.act_as_postgres();
+update public.shelf_entries set status = 'reading'
+  where user_id = tests.uid('ranker') and work_id = pg_temp.w(1);
+insert into public.reads (user_id, work_id, status, finished_on)
+  values (tests.uid('ranker'), pg_temp.w(6), 'finished', current_date);
+select tests.act_as('ranker', 'app_writer');
+select lives_ok($$ select api.rank_insert(pg_temp.w(1), 'fine', 0, pg_temp.v(), '[]') $$,
+                'a ranked book can be re-ranked while it is being re-read');
+select is(pg_temp.bucket('fine'), array[1], '... and stays ranked');
+-- w6 is only on the want-to-read shelf but has a finished read: it can be ranked.
+select lives_ok($$ select api.rank_insert(pg_temp.w(6), 'disliked', 1, pg_temp.v(),
+                   jsonb_build_array(pg_temp.cmp(5, 'opponent_better'))) $$,
+                'a book with a finished read can be ranked whatever its shelf');
 
 -- Removal.
 select throws_ok($$ select api.rank_remove(pg_temp.w(4), 0) $$,

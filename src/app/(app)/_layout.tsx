@@ -26,6 +26,7 @@ export default function AppLayout() {
         name="log-read"
         options={{ title: t('library.logTitle'), presentation: 'modal' }}
       />
+      <Stack.Screen name="rank" options={{ title: t('ranking.title'), presentation: 'modal' }} />
     </Stack>
   );
 }

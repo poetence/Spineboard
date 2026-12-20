@@ -1,0 +1,177 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import '@/i18n';
+import { ApiError } from '@/lib/api';
+
+import type { RankedBook } from './queries';
+import { RankFlow } from './rank-flow';
+
+const mockCallFunction = jest.fn();
+
+jest.mock('@/lib/api', () => {
+  const actual = jest.requireActual('@/lib/api');
+  return { ...actual, callFunction: (...args: unknown[]) => mockCallFunction(...args) };
+});
+jest.mock('@/lib/env', () => ({
+  env: { supabaseUrl: 'http://localhost', supabaseAnonKey: 'x'.repeat(20), authProviders: [] },
+}));
+// The result screen reads the refreshed list; keep it loading so tests stop at the submit.
+jest.mock('@/lib/supabase', () => {
+  const pending = {
+    from: () => pending,
+    select: () => pending,
+    eq: () => pending,
+    order: () => pending,
+    maybeSingle: () => pending,
+    returns: () => pending,
+    then: () => undefined,
+  };
+  return { supabase: pending };
+});
+jest.mock('@/features/auth/auth-provider', () => ({ useUserId: () => 'me' }));
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn(), replace: jest.fn(), push: jest.fn(), canGoBack: () => true },
+}));
+
+const work = (id: string, title: string) => ({
+  id,
+  title,
+  default_cover_id: null,
+  author: null,
+});
+
+function book(id: string, title: string, position: number): RankedBook {
+  return {
+    workId: id,
+    bucket: 'loved',
+    position,
+    overallRank: position + 1,
+    bucketSize: 0,
+    score: null,
+    work: work(id, title),
+  };
+}
+
+const SUBJECT = work('new', 'The New Book');
+// Loved bucket, best first: a b c (the first question is about "b").
+const LIST = [book('a', 'Alpha', 0), book('b', 'Bravo', 1), book('c', 'Charlie', 2)];
+
+// gcTime Infinity: no garbage-collection timers, which would keep Jest from exiting.
+let client: QueryClient;
+
+function renderFlow(reload = jest.fn()) {
+  client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { retry: false, gcTime: Infinity },
+    },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <RankFlow subject={SUBJECT} ranked={LIST} version={7} rating={4.5} reload={reload} />
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => mockCallFunction.mockReset());
+afterEach(() => client.clear());
+
+describe('RankFlow', () => {
+  it('suggests a bucket from the rating, then asks against the middle book', async () => {
+    await renderFlow();
+    expect(screen.getByText('Suggested from your rating')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Loved it' }));
+    expect(screen.getByText('Which did you like more?')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'I liked Bravo more' })).toBeOnTheScreen();
+    expect(screen.getByText('At most 2 more questions')).toBeOnTheScreen();
+  });
+
+  it('submits the position its answers lead to, with the comparison log and version', async () => {
+    mockCallFunction.mockResolvedValue({ version: 8 });
+    await renderFlow();
+    await fireEvent.press(screen.getByRole('button', { name: 'Loved it' }));
+    // Better than Bravo, worse than Alpha → second place.
+    await fireEvent.press(screen.getByRole('button', { name: 'I liked The New Book more' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'I liked Alpha more' }));
+    await waitFor(() =>
+      expect(mockCallFunction).toHaveBeenCalledWith('rank-insert', {
+        workId: 'new',
+        bucket: 'loved',
+        position: 1,
+        expectedVersion: 7,
+        comparisons: [
+          { opponentWorkId: 'b', outcome: 'subject_better' },
+          { opponentWorkId: 'a', outcome: 'opponent_better' },
+        ],
+      }),
+    );
+  });
+
+  it('undo goes back one question', async () => {
+    await renderFlow();
+    await fireEvent.press(screen.getByRole('button', { name: 'Loved it' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'I liked The New Book more' }));
+    expect(screen.getByRole('button', { name: 'I liked Alpha more' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByRole('button', { name: 'I liked Bravo more' })).toBeOnTheScreen();
+  });
+
+  it('on a 409, reloads and replays the answers that still apply', async () => {
+    // Another device removed Alpha: the bucket is now b c, at version 8.
+    const reload = jest.fn().mockResolvedValue({
+      ranked: [book('b', 'Bravo', 0), book('c', 'Charlie', 1)],
+      version: 8,
+    });
+    mockCallFunction
+      .mockRejectedValueOnce(new ApiError('ranking_conflict', []))
+      .mockResolvedValueOnce({ version: 9 });
+    await renderFlow(reload);
+    await fireEvent.press(screen.getByRole('button', { name: 'Loved it' }));
+    // Worse than Bravo, better than Charlie → third place of a b c.
+    await fireEvent.press(screen.getByRole('button', { name: 'I liked Bravo more' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'I liked The New Book more' }));
+
+    // In b c the middle book is c, which we already know about; then b, also known. So the
+    // flow resubmits without asking anything new: between b and c.
+    await waitFor(() => expect(mockCallFunction).toHaveBeenCalledTimes(2));
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(mockCallFunction).toHaveBeenLastCalledWith('rank-insert', {
+      workId: 'new',
+      bucket: 'loved',
+      position: 1,
+      expectedVersion: 8,
+      comparisons: [
+        { opponentWorkId: 'c', outcome: 'subject_better' },
+        { opponentWorkId: 'b', outcome: 'opponent_better' },
+      ],
+    });
+  });
+
+  it('on a 409, asks again about a book it has no answer for', async () => {
+    // Two books were added above, so the middle is now a book we never compared.
+    const reload = jest.fn().mockResolvedValue({
+      ranked: [
+        book('x', 'Xray', 0),
+        book('y', 'Yankee', 1),
+        book('a', 'Alpha', 2),
+        book('b', 'Bravo', 3),
+        book('c', 'Charlie', 4),
+      ],
+      version: 9,
+    });
+    mockCallFunction.mockRejectedValueOnce(new ApiError('ranking_conflict', []));
+    await renderFlow(reload);
+    await fireEvent.press(screen.getByRole('button', { name: 'Loved it' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'I liked Bravo more' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'I liked Charlie more' }));
+
+    expect(
+      await screen.findByText(
+        'Your list changed on another device. We kept the answers that still apply.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'I liked Alpha more' })).toBeOnTheScreen();
+    expect(mockCallFunction).toHaveBeenCalledTimes(1);
+  });
+});

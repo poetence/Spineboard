@@ -1,0 +1,435 @@
+// The ranking flow (docs/PLAN.md §4.1): "How was it?" → binary insertion against the chosen
+// bucket ("Which did you like more?") → result. The search runs on the device against a
+// snapshot of the bucket, so every tap is instant; the answer is submitted once. If the list
+// changed elsewhere meanwhile (409), we reload, replay the answers that still apply and only ask
+// what we don't know yet.
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { FormMessage } from '@/components/ui/form-message';
+import { Screen } from '@/components/ui/screen';
+import { BookCover } from '@/features/books/book-cover';
+import { olCover } from '@/features/books/covers';
+import type { WorkSummary } from '@/features/library/queries';
+import { formatNumber } from '@/i18n/format';
+import { ApiError } from '@/lib/api';
+import { errorMessage } from '@/lib/error-message';
+import { BUCKETS, type Bucket, SCORE_VISIBILITY_THRESHOLD } from '@/ranking/constants';
+import { bucketForRating } from '@/ranking/score';
+import {
+  type Answer,
+  comparisonsFor,
+  maxComparisons,
+  replayAnswers,
+  resolve,
+} from '@/ranking/search';
+import { radius, space, useColors } from '@/theme';
+
+import { formatScore } from './format';
+import { type RankedBook, useMyRankedBooks, useRankInsert } from './queries';
+
+type Snapshot = {
+  bucket: Bucket;
+  ids: string[];
+  books: Map<string, WorkSummary>;
+  version: number;
+};
+
+function snapshotOf(
+  bucket: Bucket,
+  ranked: readonly RankedBook[],
+  subjectId: string,
+  version: number,
+): Snapshot {
+  const entries = ranked
+    .filter((b) => b.bucket === bucket && b.workId !== subjectId)
+    .sort((a, b) => a.position - b.position);
+  return {
+    bucket,
+    ids: entries.map((e) => e.workId),
+    books: new Map(entries.map((e) => [e.workId, e.work])),
+    version,
+  };
+}
+
+type Props = {
+  subject: WorkSummary;
+  ranked: RankedBook[];
+  version: number;
+  rating: number | null;
+  reload: () => Promise<{ ranked: RankedBook[]; version: number } | null>;
+};
+
+export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
+  const { t } = useTranslation();
+  const insert = useRankInsert();
+  const current = ranked.find((b) => b.workId === subject.id) ?? null;
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [answers, setAnswers] = useState<Answer[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [placed, setPlaced] = useState(false);
+
+  function submit(snap: Snapshot, given: Answer[]) {
+    const view = resolve(snap.ids.length, given);
+    if (!view.done) return;
+    insert.mutate(
+      {
+        workId: subject.id,
+        bucket: snap.bucket,
+        position: view.index,
+        expectedVersion: snap.version,
+        comparisons: comparisonsFor(snap.ids, given),
+      },
+      {
+        onSuccess: () => setPlaced(true),
+        onError: (error) => {
+          if (error instanceof ApiError && error.code === 'ranking_conflict') {
+            void recover(snap, given);
+          }
+        },
+      },
+    );
+  }
+
+  // Another device changed the list: reload it and keep every answer that still applies.
+  async function recover(snap: Snapshot, given: Answer[]) {
+    const fresh = await reload();
+    if (!fresh) return;
+    const known = new Map<string, Answer>();
+    comparisonsFor(snap.ids, given).forEach((c, i) => known.set(c.opponentWorkId, given[i]!));
+    const next = snapshotOf(snap.bucket, fresh.ranked, subject.id, fresh.version);
+    const replayed = replayAnswers(next.ids, known);
+    setSnapshot(next);
+    setAnswers(replayed);
+    setNotice(t('ranking.conflictNotice'));
+    insert.reset();
+    submit(next, replayed);
+  }
+
+  function chooseBucket(bucket: Bucket) {
+    const snap = snapshotOf(bucket, ranked, subject.id, version);
+    setSnapshot(snap);
+    setAnswers([]);
+    setNotice(null);
+    submit(snap, []);
+  }
+
+  function answer(a: Answer) {
+    if (!snapshot) return;
+    const next = [...answers, a];
+    setAnswers(next);
+    submit(snapshot, next);
+  }
+
+  function undo() {
+    if (answers.length === 0) {
+      setSnapshot(null);
+      return;
+    }
+    setAnswers(answers.slice(0, -1));
+  }
+
+  if (placed) return <RankResult subjectId={subject.id} />;
+
+  if (!snapshot) {
+    return (
+      <BucketStep
+        subject={subject}
+        suggested={current?.bucket ?? bucketForRating(rating)}
+        reranking={current !== null}
+        onChoose={chooseBucket}
+      />
+    );
+  }
+
+  const view = resolve(snapshot.ids.length, answers);
+  const error =
+    insert.error && !(insert.error instanceof ApiError && insert.error.code === 'ranking_conflict')
+      ? errorMessage(t, insert.error)
+      : null;
+
+  if (view.done || insert.isPending) {
+    return (
+      <Screen centered underHeader>
+        {error ? (
+          <View style={styles.gap}>
+            <FormMessage message={error} />
+            <Button label={t('common.tryAgain')} onPress={() => submit(snapshot, answers)} />
+            <Button variant="ghost" label={t('ranking.undo')} onPress={undo} />
+          </View>
+        ) : (
+          <View style={styles.placing}>
+            <ActivityIndicator accessibilityLabel={t('ranking.placing')} />
+            <AppText color="fadedInk">{t('ranking.placing')}</AppText>
+          </View>
+        )}
+      </Screen>
+    );
+  }
+
+  const opponent = snapshot.books.get(snapshot.ids[view.pivot]!)!;
+  return (
+    <CompareStep
+      subject={subject}
+      opponent={opponent}
+      remaining={maxComparisons(view.hi - view.lo)}
+      notice={notice}
+      onAnswer={answer}
+      onUndo={undo}
+    />
+  );
+}
+
+function close() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/ranked');
+}
+
+function BucketStep({
+  subject,
+  suggested,
+  reranking,
+  onChoose,
+}: {
+  subject: WorkSummary;
+  suggested: Bucket | null;
+  reranking: boolean;
+  onChoose: (bucket: Bucket) => void;
+}) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  return (
+    <Screen underHeader>
+      <View style={styles.subjectRow}>
+        <BookCover
+          title={subject.title}
+          author={subject.author}
+          cover={olCover(subject.default_cover_id)}
+          width={64}
+        />
+        <View style={styles.flex}>
+          <AppText variant="heading" numberOfLines={2}>
+            {subject.title}
+          </AppText>
+          {subject.author ? <AppText color="fadedInk">{subject.author}</AppText> : null}
+        </View>
+      </View>
+      <AppText variant="title" accessibilityRole="header">
+        {t('ranking.howWasIt')}
+      </AppText>
+      {reranking ? <AppText color="fadedInk">{t('ranking.rerankHint')}</AppText> : null}
+      <View style={styles.gap}>
+        {BUCKETS.map((bucket) => {
+          const isSuggested = bucket === suggested;
+          return (
+            <Pressable
+              key={bucket}
+              onPress={() => onChoose(bucket)}
+              accessibilityRole="button"
+              accessibilityLabel={t(`ranking.buckets.${bucket}`)}
+              accessibilityHint={
+                isSuggested
+                  ? reranking
+                    ? t('ranking.currentBucket')
+                    : t('ranking.suggested')
+                  : undefined
+              }
+              style={({ pressed }) => [
+                styles.bucket,
+                {
+                  borderColor: isSuggested ? colors.oxblood : colors.rule,
+                  backgroundColor: isSuggested ? colors.shelf : 'transparent',
+                  opacity: pressed ? 0.7 : 1,
+                },
+              ]}
+            >
+              <AppText variant="heading">{t(`ranking.buckets.${bucket}`)}</AppText>
+              {isSuggested ? (
+                <AppText variant="caption" color="oxblood">
+                  {reranking ? t('ranking.currentBucket') : t('ranking.suggested')}
+                </AppText>
+              ) : null}
+            </Pressable>
+          );
+        })}
+      </View>
+      <Button variant="ghost" label={t('ranking.skip')} onPress={close} />
+    </Screen>
+  );
+}
+
+function CompareStep({
+  subject,
+  opponent,
+  remaining,
+  notice,
+  onAnswer,
+  onUndo,
+}: {
+  subject: WorkSummary;
+  opponent: WorkSummary;
+  remaining: number;
+  notice: string | null;
+  onAnswer: (a: Answer) => void;
+  onUndo: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Screen underHeader>
+      <AppText variant="title" accessibilityRole="header">
+        {t('ranking.whichMore')}
+      </AppText>
+      <AppText variant="caption" color="fadedInk" accessibilityLiveRegion="polite">
+        {t('ranking.remaining', { count: remaining })}
+      </AppText>
+      {notice ? <AppText color="oxblood">{notice}</AppText> : null}
+      <View style={styles.pair}>
+        <Choice work={subject} onPress={() => onAnswer('better')} />
+        <Choice work={opponent} onPress={() => onAnswer('worse')} />
+      </View>
+      <Button
+        variant="secondary"
+        label={t('ranking.tooClose')}
+        onPress={() => onAnswer('too_close')}
+      />
+      <View style={styles.row}>
+        <View style={styles.flex}>
+          <Button variant="ghost" label={t('ranking.undo')} onPress={onUndo} />
+        </View>
+        <View style={styles.flex}>
+          <Button variant="ghost" label={t('ranking.skip')} onPress={close} />
+        </View>
+      </View>
+    </Screen>
+  );
+}
+
+function Choice({ work, onPress }: { work: WorkSummary; onPress: () => void }) {
+  const { t } = useTranslation();
+  const [width, setWidth] = useState(0);
+  return (
+    <Pressable
+      onPress={onPress}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      accessibilityRole="button"
+      accessibilityLabel={t('ranking.pick', { title: work.title })}
+      style={({ pressed }) => [styles.choice, { opacity: pressed ? 0.75 : 1 }]}
+    >
+      {width > 0 ? (
+        <BookCover
+          title={work.title}
+          author={work.author}
+          cover={olCover(work.default_cover_id)}
+          width={Math.min(width, 180)}
+        />
+      ) : null}
+      <AppText variant="bodyStrong" numberOfLines={2} style={styles.center}>
+        {work.title}
+      </AppText>
+      {work.author ? (
+        <AppText variant="caption" color="fadedInk" numberOfLines={1} style={styles.center}>
+          {work.author}
+        </AppText>
+      ) : null}
+    </Pressable>
+  );
+}
+
+// Reads the refreshed list (the mutation invalidates it) to show where the book landed.
+function RankResult({ subjectId }: { subjectId: string }) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const ranked = useMyRankedBooks();
+  const list = ranked.data ?? [];
+  const index = list.findIndex((b) => b.workId === subjectId);
+  const entry = index >= 0 ? list[index] : null;
+
+  if (!entry || ranked.isFetching) {
+    return (
+      <Screen centered underHeader>
+        <ActivityIndicator accessibilityLabel={t('common.loading')} />
+      </Screen>
+    );
+  }
+  const above = list[index - 1];
+  const below = list[index + 1];
+  return (
+    <Screen underHeader>
+      <View style={styles.result}>
+        <BookCover
+          title={entry.work.title}
+          author={entry.work.author}
+          cover={olCover(entry.work.default_cover_id)}
+          width={140}
+        />
+        <AppText variant="title" accessibilityRole="header" style={styles.center}>
+          {entry.score === null
+            ? t('ranking.resultRank', { rank: formatNumber(entry.overallRank) })
+            : t('ranking.resultRankScore', {
+                rank: formatNumber(entry.overallRank),
+                score: formatScore(entry.score),
+              })}
+        </AppText>
+        <AppText color="fadedInk" style={styles.center}>
+          {entry.score === null
+            ? t('ranking.scoresSoon', {
+                count: SCORE_VISIBILITY_THRESHOLD - list.length,
+                formatted: formatNumber(SCORE_VISIBILITY_THRESHOLD - list.length),
+              })
+            : t(`ranking.buckets.${entry.bucket}`)}
+        </AppText>
+      </View>
+      {above || below ? (
+        <View style={[styles.neighbours, { borderColor: colors.rule }]}>
+          {above ? <Neighbour label={t('ranking.above')} book={above} /> : null}
+          {below ? <Neighbour label={t('ranking.below')} book={below} /> : null}
+        </View>
+      ) : null}
+      <Button label={t('common.done')} onPress={close} />
+    </Screen>
+  );
+}
+
+function Neighbour({ label, book }: { label: string; book: RankedBook }) {
+  return (
+    <View style={styles.neighbour}>
+      <AppText variant="caption" color="fadedInk">
+        {label}
+      </AppText>
+      <AppText numberOfLines={1}>
+        {`#${formatNumber(book.overallRank)} · ${book.work.title}`}
+        {book.score === null ? '' : ` · ${formatScore(book.score)}`}
+      </AppText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  gap: { gap: space.md },
+  row: { flexDirection: 'row', gap: space.sm },
+  center: { textAlign: 'center' },
+  placing: { alignItems: 'center', gap: space.md },
+  subjectRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  bucket: {
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingVertical: space.lg,
+    paddingHorizontal: space.lg,
+    gap: space.xxs,
+  },
+  pair: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  choice: { flex: 1, alignItems: 'center', gap: space.xs, paddingVertical: space.sm },
+  result: { alignItems: 'center', gap: space.sm },
+  neighbours: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingVertical: space.sm,
+    gap: space.sm,
+  },
+  neighbour: { gap: space.xxs },
+});

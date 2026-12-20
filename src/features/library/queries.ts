@@ -72,7 +72,11 @@ export function useMyShelfEntry(workId: string) {
 }
 
 export function useMyReadsForWork(workId: string) {
-  const userId = useUserId();
+  return useReadsForWork(useUserId(), workId);
+}
+
+// Someone's reads of a book, newest first (in progress first). RLS decides who can see them.
+export function useReadsForWork(userId: string | null, workId: string) {
   return useQuery({
     queryKey: libraryKeys.readsForWork(userId, workId),
     enabled: userId !== null,

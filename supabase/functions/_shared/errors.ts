@@ -17,6 +17,9 @@ export const APP_ERROR_STATUS = {
   upstream_unavailable: 502,
   read_not_found: 404,
   read_in_progress: 409,
+  ranking_conflict: 409,
+  book_not_read: 409,
+  ranking_not_found: 404,
   internal: 500,
 } as const;
 

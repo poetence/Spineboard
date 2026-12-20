@@ -149,6 +149,9 @@
     "upstream_unavailable": "Book sources aren’t responding. Try again in a moment.",
     "read_not_found": "We couldn’t find that read. It may have been deleted.",
     "read_in_progress": "You’re already reading this book. Finish or edit that read instead.",
+    "ranking_conflict": "Your ranking changed on another device. We’ve reloaded it; pick up where you left off.",
+    "book_not_read": "Mark this book as read before ranking it.",
+    "ranking_not_found": "That book isn’t in your ranking.",
     "internal": "Something went wrong on our side. Please try again.",
     "network": "Can’t reach Spineboard. Check your connection.",
     "auth": {

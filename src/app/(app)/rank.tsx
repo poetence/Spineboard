@@ -21,17 +21,28 @@ export default function RankScreen() {
   const version = useRankingVersion();
   const reads = useMyReadsForWork(workId);
 
-  if (work.isPending || ranked.isPending || version.isPending || reads.isPending) {
+  // Keep the flow mounted once we have data: a failed background refetch (TanStack keeps the
+  // old data and sets isError) must not throw away the user's answers or their result.
+  if (work.data === undefined || ranked.data === undefined || version.data === undefined) {
+    const failed =
+      (work.isError && work.data === undefined) ||
+      (ranked.isError && ranked.data === undefined) ||
+      (version.isError && version.data === undefined);
     return (
       <Screen centered underHeader>
-        <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+        {failed ? (
+          <FormMessage message={errorMessage(t, work.error ?? ranked.error ?? version.error)} />
+        ) : (
+          <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+        )}
       </Screen>
     );
   }
-  if (work.isError || ranked.isError || version.isError) {
+  // The suggestion can wait for the reads (it's optional, so their errors don't block).
+  if (reads.isPending) {
     return (
       <Screen centered underHeader>
-        <FormMessage message={errorMessage(t, work.error ?? ranked.error ?? version.error)} />
+        <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
       </Screen>
     );
   }
@@ -54,7 +65,9 @@ export default function RankScreen() {
       rating={Number.isFinite(ratingNumber) ? ratingNumber : null}
       reload={async () => {
         const [list, v] = await Promise.all([ranked.refetch(), version.refetch()]);
-        return list.data && v.data !== undefined ? { ranked: list.data, version: v.data } : null;
+        // A failed refetch still carries the old data; retrying with it would only conflict again.
+        if (list.isError || v.isError || !list.data || v.data === undefined) return null;
+        return { ranked: list.data, version: v.data };
       }}
     />
   );

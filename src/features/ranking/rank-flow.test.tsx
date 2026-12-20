@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import '@/i18n';
 import { ApiError } from '@/lib/api';
@@ -74,6 +74,16 @@ function renderFlow(reload = jest.fn()) {
   );
 }
 
+// Two taps handled before React re-renders (a real double tap): both clicks in one act().
+async function doubleTap(element: ReturnType<typeof screen.getByRole>) {
+  const onClick = element.props.onClick as (event: unknown) => void;
+  const event = { nativeEvent: {}, persist: () => {}, preventDefault: () => {} };
+  await act(async () => {
+    onClick(event);
+    onClick(event);
+  });
+}
+
 beforeEach(() => mockCallFunction.mockReset());
 afterEach(() => client.clear());
 
@@ -146,6 +156,53 @@ describe('RankFlow', () => {
         { opponentWorkId: 'b', outcome: 'opponent_better' },
       ],
     });
+  });
+
+  it('a double tap on the last answer submits once', async () => {
+    mockCallFunction.mockResolvedValue({ version: 8 });
+    await renderFlow();
+    await fireEvent.press(screen.getByRole('button', { name: 'Loved it' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'I liked The New Book more' }));
+    await doubleTap(screen.getByRole('button', { name: 'I liked Alpha more' }));
+    await waitFor(() => expect(mockCallFunction).toHaveBeenCalled());
+    expect(mockCallFunction).toHaveBeenCalledTimes(1);
+  });
+
+  it('a double tap on an earlier answer counts once', async () => {
+    await renderFlow();
+    await fireEvent.press(screen.getByRole('button', { name: 'Loved it' }));
+    await doubleTap(screen.getByRole('button', { name: 'I liked The New Book more' }));
+    // One answer: now asked about Alpha (not already placed at the top).
+    expect(screen.getByRole('button', { name: 'I liked Alpha more' })).toBeOnTheScreen();
+    expect(mockCallFunction).not.toHaveBeenCalled();
+  });
+
+  it('if the reload after a 409 fails, says so and lets the user try again', async () => {
+    const reload = jest
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ ranked: LIST, version: 8 });
+    mockCallFunction
+      .mockRejectedValueOnce(new ApiError('ranking_conflict', []))
+      .mockResolvedValueOnce({ version: 9 });
+    await renderFlow(reload);
+    await fireEvent.press(screen.getByRole('button', { name: 'Loved it' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'I liked Bravo more' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'I liked Charlie more' }));
+
+    expect(
+      await screen.findByText(
+        'We couldn’t reload your list to finish placing this book. Check your connection and try again.',
+      ),
+    ).toBeOnTheScreen();
+    expect(mockCallFunction).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(mockCallFunction).toHaveBeenCalledTimes(2));
+    expect(mockCallFunction).toHaveBeenLastCalledWith(
+      'rank-insert',
+      expect.objectContaining({ position: 3, expectedVersion: 8 }),
+    );
   });
 
   it('on a 409, asks again about a book it has no answer for', async () => {

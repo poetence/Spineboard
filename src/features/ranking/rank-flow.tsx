@@ -4,7 +4,7 @@
 // changed elsewhere meanwhile (409), we reload, replay the answers that still apply and only ask
 // what we don't know yet.
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -72,10 +72,16 @@ export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [placed, setPlaced] = useState(false);
+  const [recoveryFailed, setRecoveryFailed] = useState(false);
+  // One insert in flight at a time: the second tap of a double tap on the last question (or on an
+  // empty bucket) must not submit again. (A stale double tap on an earlier question is harmless:
+  // both taps compute the same answers from the same render.)
+  const submitting = useRef(false);
 
   function submit(snap: Snapshot, given: Answer[]) {
     const view = resolve(snap.ids.length, given);
-    if (!view.done) return;
+    if (!view.done || submitting.current) return;
+    submitting.current = true;
     insert.mutate(
       {
         workId: subject.id,
@@ -85,8 +91,12 @@ export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
         comparisons: comparisonsFor(snap.ids, given),
       },
       {
-        onSuccess: () => setPlaced(true),
+        onSuccess: () => {
+          submitting.current = false;
+          setPlaced(true);
+        },
         onError: (error) => {
+          submitting.current = false;
           if (error instanceof ApiError && error.code === 'ranking_conflict') {
             void recover(snap, given);
           }
@@ -95,10 +105,15 @@ export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
     );
   }
 
-  // Another device changed the list: reload it and keep every answer that still applies.
+  // Another device changed the list: reload it and keep every answer that still applies. If the
+  // reload fails, say so and offer Try again / Undo (never retry with the stale version).
   async function recover(snap: Snapshot, given: Answer[]) {
+    setRecoveryFailed(false);
     const fresh = await reload();
-    if (!fresh) return;
+    if (!fresh) {
+      setRecoveryFailed(true);
+      return;
+    }
     const known = new Map<string, Answer>();
     comparisonsFor(snap.ids, given).forEach((c, i) => known.set(c.opponentWorkId, given[i]!));
     const next = snapshotOf(snap.bucket, fresh.ranked, subject.id, fresh.version);
@@ -111,6 +126,7 @@ export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
   }
 
   function chooseBucket(bucket: Bucket) {
+    if (submitting.current || snapshot) return;
     const snap = snapshotOf(bucket, ranked, subject.id, version);
     setSnapshot(snap);
     setAnswers([]);
@@ -119,13 +135,17 @@ export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
   }
 
   function answer(a: Answer) {
-    if (!snapshot) return;
+    if (!snapshot || submitting.current) return;
+    if (resolve(snapshot.ids.length, answers).done) return;
     const next = [...answers, a];
     setAnswers(next);
     submit(snapshot, next);
   }
 
   function undo() {
+    if (submitting.current) return;
+    setRecoveryFailed(false);
+    insert.reset();
     if (answers.length === 0) {
       setSnapshot(null);
       return;
@@ -147,8 +167,10 @@ export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
   }
 
   const view = resolve(snapshot.ids.length, answers);
-  const error =
-    insert.error && !(insert.error instanceof ApiError && insert.error.code === 'ranking_conflict')
+  const conflict = insert.error instanceof ApiError && insert.error.code === 'ranking_conflict';
+  const error = recoveryFailed
+    ? t('ranking.reloadFailed')
+    : insert.error && !conflict
       ? errorMessage(t, insert.error)
       : null;
 
@@ -158,7 +180,12 @@ export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
         {error ? (
           <View style={styles.gap}>
             <FormMessage message={error} />
-            <Button label={t('common.tryAgain')} onPress={() => submit(snapshot, answers)} />
+            <Button
+              label={t('common.tryAgain')}
+              onPress={() =>
+                recoveryFailed ? void recover(snapshot, answers) : submit(snapshot, answers)
+              }
+            />
             <Button variant="ghost" label={t('ranking.undo')} onPress={undo} />
           </View>
         ) : (

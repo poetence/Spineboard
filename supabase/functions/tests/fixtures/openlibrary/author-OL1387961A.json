@@ -1,0 +1,36 @@
+{
+  "birth_date": "01 November 1959",
+  "name": "Susanna Clarke",
+  "alternate_names": ["Susanna Mary Clarke"],
+  "source_records": [
+    "amazon:1526622432",
+    "amazon:2221250249",
+    "amazon:8850212968",
+    "amazon:1608190862",
+    "bwb:9781639734481"
+  ],
+  "photos": [7284260],
+  "bio": "Susanna Mary Clarke (born 1 November 1959) is an English author known for her debut novel *Jonathan Strange & Mr Norrell* (2004), a Hugo Award-winning alternative history. Clarke began *Jonathan Strange* in 1993 and worked on it during her spare time. For the next decade, she published short stories from the *Strange* universe, but it was not until 2003 that Bloomsbury bought her manuscript and began work on its publication. The novel became a best-seller. \r\n\r\n**Source**: [Susanna Clarke](https://en.wikipedia.org/wiki/Susanna_Clarke) on Wikipedia.",
+  "remote_ids": {
+    "wikidata": "Q232772",
+    "isni": "0000000108771086",
+    "viaf": "19931023",
+    "bookbrainz": "59087bfc-12a0-4803-9a6a-5a02f97f003d",
+    "goodreads": "8842",
+    "imdb": "nm1968349",
+    "lc_naf": "n2004036926",
+    "librarything": "clarkesusanna",
+    "gnd": "130453927",
+    "isfdb": "13823",
+    "musicbrainz": "895b1f95-082c-48eb-8b87-36efd01721c9",
+    "amazon": "B001JP2KUS",
+    "storygraph": "b3d4d23a-5f12-4bea-9eec-564d03f0a615"
+  },
+  "type": { "key": "/type/author" },
+  "key": "/authors/OL1387961A",
+  "personal_name": "Susanna Clarke",
+  "latest_revision": 15,
+  "revision": 15,
+  "created": { "type": "/type/datetime", "value": "2008-04-01T03:28:50.625462" },
+  "last_modified": { "type": "/type/datetime", "value": "2026-03-13T12:33:20.004943" }
+}

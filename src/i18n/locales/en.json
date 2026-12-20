@@ -7,7 +7,9 @@
     "saved": "Saved.",
     "loading": "Loading…",
     "tryAgain": "Try again",
-    "or": "or"
+    "or": "or",
+    "showMore": "More",
+    "showLess": "Less"
   },
   "auth": {
     "welcome": {
@@ -79,8 +81,15 @@
     "emptyBody": "When people you follow finish, review and rank books, they’ll show up here."
   },
   "search": {
+    "label": "Search books",
+    "placeholder": "Title, author or ISBN",
     "emptyTitle": "Find your next book",
-    "emptyBody": "Search by title, author or ISBN is on its way."
+    "emptyBody": "Search by title, author or ISBN.",
+    "noResultsTitle": "No matches",
+    "noResultsBody": "Nothing matches “{{query}}”. Try fewer words, or the ISBN on the back cover.",
+    "partial": "Some book sources didn’t answer, so a few results may be missing.",
+    "results_one": "{{formatted}} result",
+    "results_other": "{{formatted}} results"
   },
   "log": {
     "emptyTitle": "Log a read",
@@ -132,6 +141,8 @@
     "username_taken": "That username is taken.",
     "username_reserved": "That username isn’t available.",
     "username_change_too_soon": "You can change your username once every 30 days.",
+    "book_not_found": "We couldn’t find that book.",
+    "upstream_unavailable": "Book sources aren’t responding. Try again in a moment.",
     "internal": "Something went wrong on our side. Please try again.",
     "network": "Can’t reach Spineboard. Check your connection.",
     "auth": {
@@ -149,5 +160,40 @@
       "tooLong": "That’s too long.",
       "required": "Required."
     }
+  },
+  "books": {
+    "coverAlt": "Cover of {{title}} by {{author}}",
+    "coverAltNoAuthor": "Cover of {{title}}",
+    "openBook": "{{title}}",
+    "openBookBy": "{{title}}, by {{author}}",
+    "by": "by",
+    "authorLink": "Author: {{name}}",
+    "firstPublished": "First published {{year}}",
+    "editionCount_one": "{{formatted}} edition",
+    "editionCount_other": "{{formatted}} editions",
+    "showEditions": "Choose an edition",
+    "hideEditions": "Hide editions",
+    "editionsTitle": "Editions",
+    "selectedEdition": "Selected edition",
+    "unknownEdition": "Edition",
+    "pages_one": "{{formatted}} page",
+    "pages_other": "{{formatted}} pages",
+    "isbn": "ISBN {{isbn}}",
+    "about": "About this book",
+    "loadFailed": "We couldn’t load this book.",
+    "format": {
+      "hardcover": "Hardcover",
+      "paperback": "Paperback",
+      "ebook": "Ebook",
+      "audiobook": "Audiobook",
+      "other": "Other format"
+    }
+  },
+  "author": {
+    "photoAlt": "Photo of {{name}}",
+    "about": "About",
+    "worksTitle": "On Spineboard",
+    "worksBody": "Books by {{name}} that readers have added so far.",
+    "loadFailed": "We couldn’t load this author."
   }
 }

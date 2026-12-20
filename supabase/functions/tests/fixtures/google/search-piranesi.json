@@ -1,0 +1,46 @@
+{
+  "kind": "books#volumes",
+  "totalItems": 3,
+  "items": [
+    {
+      "kind": "books#volume",
+      "id": "gvolPiranesiHB",
+      "volumeInfo": {
+        "title": "Piranesi",
+        "authors": ["Susanna Clarke"],
+        "publisher": "Bloomsbury Publishing",
+        "publishedDate": "2020-09-15",
+        "description": "Not to be stored.",
+        "industryIdentifiers": [
+          { "type": "ISBN_13", "identifier": "9781526622440" },
+          { "type": "ISBN_10", "identifier": "1526622440" }
+        ],
+        "pageCount": 272,
+        "printType": "BOOK",
+        "language": "en",
+        "imageLinks": {
+          "smallThumbnail": "http://books.google.com/books/content?id=gvolPiranesiHB&zoom=5",
+          "thumbnail": "http://books.google.com/books/content?id=gvolPiranesiHB&zoom=1"
+        }
+      }
+    },
+    {
+      "kind": "books#volume",
+      "id": "gvolPiranesiPB",
+      "volumeInfo": {
+        "title": "Piranesi",
+        "subtitle": "A Novel",
+        "authors": ["Susanna Clarke"],
+        "publishedDate": "2021",
+        "industryIdentifiers": [{ "type": "ISBN_13", "identifier": "978-0-00-000000-2" }],
+        "pageCount": 288,
+        "printType": "BOOK",
+        "language": "en"
+      }
+    },
+    {
+      "kind": "books#volume",
+      "volumeInfo": { "title": "No id, skipped" }
+    }
+  ]
+}

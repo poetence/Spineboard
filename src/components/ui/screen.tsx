@@ -8,14 +8,19 @@ type Props = {
   children: ReactNode;
   scroll?: boolean;
   centered?: boolean;
+  // For screens below a navigation header, which already pads for the status bar.
+  underHeader?: boolean;
 };
 
 // Page wrapper: paper background, safe areas, readable max width, keyboard avoidance.
-export function Screen({ children, scroll = true, centered = false }: Props) {
+export function Screen({ children, scroll = true, centered = false, underHeader = false }: Props) {
   const colors = useColors();
   const body = <View style={[styles.column, centered && styles.centered]}>{children}</View>;
   return (
-    <SafeAreaView style={[styles.flex, { backgroundColor: colors.paper }]}>
+    <SafeAreaView
+      edges={underHeader ? ['left', 'right', 'bottom'] : undefined}
+      style={[styles.flex, { backgroundColor: colors.paper }]}
+    >
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

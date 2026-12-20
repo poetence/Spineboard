@@ -1,4 +1,4 @@
-import { createClient, processLock } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
 import type { Database } from './database.types';
@@ -13,11 +13,10 @@ export const supabase = createClient<Database>(env.supabaseUrl, env.supabaseAnon
     storage: isWeb ? undefined : secureStorage,
     autoRefreshToken: true,
     persistSession: true,
-    // PKCE everywhere: OAuth, email confirmation and password reset links return a ?code=
-    // that the /auth/callback route exchanges for a session.
+    // PKCE for OAuth: the redirect returns a ?code= that /auth/callback exchanges. Email links
+    // use token_hash instead (see src/features/auth/complete-redirect.ts).
     flowType: 'pkce',
     detectSessionInUrl: false,
-    lock: processLock,
   },
 });
 

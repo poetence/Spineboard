@@ -57,24 +57,28 @@ Local email confirmation is off, so sign-up signs you straight in. Emails (passw
 
 ## Commands
 
-| Task                                          | Command                                                  |
-| --------------------------------------------- | -------------------------------------------------------- |
-| Dev server                                    | `npx expo start` (web: `npx expo start --web`)           |
-| Local Supabase                                | `npx supabase start` / `npx supabase stop`               |
-| Serve Edge Functions locally                  | `npm run functions:serve`                                |
-| Reset local DB (applies migrations + seed)    | `npm run db:reset`                                       |
-| New migration                                 | `npx supabase migration new <name>`                      |
-| Regenerate DB types                           | `npm run db:types`                                       |
-| DB / RLS tests                                | `npm run db:test`                                        |
-| App tests                                     | `npm test`                                               |
-| Edge Function tests (needs the stack + serve) | `npm run test:functions`                                 |
-| Edge Function typecheck, lint, format         | `npm run check:functions`                                |
-| Typecheck                                     | `npm run typecheck`                                      |
-| Lint / format                                 | `npm run lint` / `npm run format`                        |
-| App checks CI runs                            | `npm run check`                                          |
-| Install an Expo package                       | `npx expo install <pkg>` (picks SDK-compatible versions) |
+| Task                                       | Command                                                  |
+| ------------------------------------------ | -------------------------------------------------------- |
+| Dev server                                 | `npx expo start` (web: `npx expo start --web`)           |
+| Local Supabase                             | `npx supabase start` / `npx supabase stop`               |
+| Serve Edge Functions locally               | `npm run functions:serve`                                |
+| Reset local DB (applies migrations + seed) | `npm run db:reset`                                       |
+| New migration                              | `npx supabase migration new <name>`                      |
+| Regenerate DB types                        | `npm run db:types`                                       |
+| DB / RLS tests                             | `npm run db:test`                                        |
+| App tests                                  | `npm test`                                               |
+| Edge Function tests (unit + stack + serve) | `npm run test:functions`                                 |
+| Edge Function typecheck, lint, format      | `npm run check:functions`                                |
+| Typecheck                                  | `npm run typecheck`                                      |
+| Lint / format                              | `npm run lint` / `npm run format`                        |
+| App checks CI runs                         | `npm run check`                                          |
+| Install an Expo package                    | `npx expo install <pkg>` (picks SDK-compatible versions) |
 
 **After every change, run `npm run typecheck`, `npm run lint` and the relevant tests.** If you touch `supabase/`, also run `npm run db:reset && npm run db:test`, and `npm run check:functions && npm run test:functions` for functions. Never call a change done while any of these fail. The Claude Code hooks lint each edited file and typecheck at the end of a turn, but they don't replace running the tests.
+
+Book provider tests never call live APIs: normalizers run against recorded responses in `supabase/functions/tests/fixtures/`, and CI points `OPENLIBRARY_BASE_URL` at a closed port. To record a new fixture, fetch it once with the app's User-Agent and commit the JSON. Optional Edge Function secrets: `GOOGLE_BOOKS_API_KEY` (enables Google gap-fill), `OPENLIBRARY_USER_AGENT`, `OPENLIBRARY_BASE_URL`.
+
+To check Android locally: `npx expo start --android` with the `spineboard` emulator (Android SDK in `~/Library/Android/sdk`). Inside the emulator `127.0.0.1` is the emulator itself, so point `EXPO_PUBLIC_SUPABASE_URL` at your machine's LAN IP.
 
 Expo changes quickly between SDKs (we're on SDK 58). Check the versioned docs at https://docs.expo.dev/versions/v58.0.0/ before using an Expo API from memory.
 

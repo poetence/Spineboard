@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -49,6 +50,21 @@ export default function Settings() {
           />
         </View>
         <FormMessage message={update.error ? errorMessage(t, update.error) : null} />
+        <Button
+          variant="ghost"
+          label={t('settings.followRequests')}
+          onPress={() => router.push('/requests')}
+        />
+        <Button
+          variant="ghost"
+          label={t('settings.mutedAccounts')}
+          onPress={() => router.push('/muted')}
+        />
+        <Button
+          variant="ghost"
+          label={t('settings.blockedAccounts')}
+          onPress={() => router.push('/blocked')}
+        />
       </Section>
 
       <Section title={t('settings.languageHeading')}>

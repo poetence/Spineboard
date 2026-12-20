@@ -27,6 +27,10 @@ export default function AppLayout() {
         options={{ title: t('library.logTitle'), presentation: 'modal' }}
       />
       <Stack.Screen name="rank" options={{ title: t('ranking.title'), presentation: 'modal' }} />
+      <Stack.Screen name="requests" options={{ title: t('social.requestsTitle') }} />
+      <Stack.Screen name="muted" options={{ title: t('settings.mutedAccounts') }} />
+      <Stack.Screen name="blocked" options={{ title: t('settings.blockedAccounts') }} />
+      <Stack.Screen name="report" options={{ title: t('report.action'), presentation: 'modal' }} />
     </Stack>
   );
 }

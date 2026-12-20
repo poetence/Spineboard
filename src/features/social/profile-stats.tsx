@@ -1,0 +1,129 @@
+import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { AppText } from '@/components/ui/app-text';
+import { StarDisplay } from '@/features/library/stars';
+import { formatNumber } from '@/i18n/format';
+import { radius, space, useColors } from '@/theme';
+
+import { useProfileStats } from './queries';
+import { ScoreHistogram } from './score-histogram';
+
+// This year's reading, the all-time average rating, top authors and the score distribution.
+// Only for profiles the viewer can see; RLS makes the numbers empty otherwise.
+export function ProfileStats({ userId }: { userId: string }) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const stats = useProfileStats(userId);
+  const s = stats.data;
+  if (!s || (s.books_read === 0 && s.ranked_count === 0)) return null;
+
+  return (
+    <View style={styles.container}>
+      <AppText variant="heading" accessibilityRole="header">
+        {t('social.stats.title')}
+      </AppText>
+      <View style={styles.tiles}>
+        {s.books_this_year > 0 ? (
+          <>
+            <Tile
+              value={formatNumber(s.books_this_year)}
+              label={t('social.stats.booksThisYear', {
+                count: s.books_this_year,
+                year: String(s.year),
+              })}
+            />
+            <Tile
+              value={formatNumber(s.pages_this_year)}
+              label={t('social.stats.pagesThisYear', { year: String(s.year) })}
+            />
+          </>
+        ) : null}
+        {s.average_rating !== null ? (
+          <View style={[styles.tile, { backgroundColor: colors.shelf }]}>
+            <AppText variant="title">
+              {formatNumber(s.average_rating, { maximumFractionDigits: 1 })}
+            </AppText>
+            <StarDisplay rating={Math.round(s.average_rating * 2) / 2} size={14} />
+            <AppText variant="caption" color="fadedInk">
+              {t('social.stats.averageRating', {
+                count: s.ratings_count,
+                formatted: formatNumber(s.ratings_count),
+              })}
+            </AppText>
+          </View>
+        ) : null}
+      </View>
+
+      {s.top_authors.length > 0 ? (
+        <View style={styles.section}>
+          <AppText variant="label" color="fadedInk">
+            {t('social.stats.topAuthors')}
+          </AppText>
+          {s.top_authors.map((author) => (
+            <Pressable
+              key={author.id}
+              onPress={() => router.push({ pathname: '/author/[id]', params: { id: author.id } })}
+              accessibilityRole="link"
+              style={styles.authorRow}
+            >
+              <AppText variant="bodyStrong" style={styles.flex} numberOfLines={1}>
+                {author.name}
+              </AppText>
+              <AppText color="fadedInk">
+                {t('social.stats.authorBooks', {
+                  count: author.books,
+                  formatted: formatNumber(author.books),
+                })}
+              </AppText>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      {s.score_distribution ? (
+        <View style={styles.section}>
+          <AppText variant="label" color="fadedInk">
+            {t('social.stats.scores')}
+          </AppText>
+          <ScoreHistogram bins={s.score_distribution} />
+        </View>
+      ) : s.ranked_count > 0 ? (
+        <AppText color="fadedInk">
+          {t('social.stats.bucketCounts', {
+            loved: formatNumber(s.bucket_counts.loved),
+            fine: formatNumber(s.bucket_counts.fine),
+            disliked: formatNumber(s.bucket_counts.disliked),
+          })}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+function Tile({ value, label }: { value: string; label: string }) {
+  const colors = useColors();
+  return (
+    <View style={[styles.tile, { backgroundColor: colors.shelf }]}>
+      <AppText variant="title">{value}</AppText>
+      <AppText variant="caption" color="fadedInk">
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { gap: space.md },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  tile: { flexGrow: 1, flexBasis: 100, padding: space.md, borderRadius: radius.md, gap: space.xxs },
+  section: { gap: space.sm },
+  authorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingVertical: space.xs,
+  },
+  flex: { flex: 1 },
+});

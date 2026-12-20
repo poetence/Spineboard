@@ -85,6 +85,8 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Protected guard={routes.signedIn && routes.onboarded}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
+        {/* Public profiles and share pages: open to everyone, RLS decides what they show. */}
+        <Stack.Screen name="u" />
         <Stack.Screen name="auth/callback" />
         <Stack.Screen name="reset-password" />
       </Stack>

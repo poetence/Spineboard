@@ -1,100 +1,69 @@
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { ProfileLibrary } from '@/features/library/profile-library';
 import { useShelfCounts } from '@/features/library/queries';
-import { useMyRankedBooks } from '@/features/ranking/queries';
 import { useMyProfile } from '@/features/profile/queries';
+import { useMyRankedBooks } from '@/features/ranking/queries';
+import { ProfileHeader } from '@/features/social/profile-header';
+import { ProfileStats } from '@/features/social/profile-stats';
+import { useFollowRequests } from '@/features/social/queries';
 import { formatNumber } from '@/i18n/format';
-import { radius, space, useColors } from '@/theme';
+import { space } from '@/theme';
 
 export default function Profile() {
   const { t } = useTranslation();
-  const colors = useColors();
   const { data: profile } = useMyProfile();
   const counts = useShelfCounts(profile?.id ?? null);
   const ranked = useMyRankedBooks();
-  if (!profile) return null;
+  const requests = useFollowRequests();
+  if (!profile?.username) return null;
   const read = counts.data?.read ?? 0;
   const rankedCount = ranked.data?.length ?? 0;
-
-  const name = profile.display_name ?? profile.username ?? '';
-  const initial = name.charAt(0).toUpperCase();
+  const pending = requests.data?.length ?? 0;
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <View
-          style={[styles.avatar, { backgroundColor: colors.bottleGreen }]}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <AppText variant="title" style={{ color: colors.paper }}>
-            {initial}
+      <ProfileHeader profile={{ ...profile, username: profile.username }} showCounts>
+        <View style={styles.row}>
+          <AppText variant="label" color="fadedInk">
+            {t('profile.booksRead', { count: read, formatted: formatNumber(read) })}
+          </AppText>
+          <AppText variant="label" color="fadedInk">
+            {t('profile.booksRanked', { count: rankedCount, formatted: formatNumber(rankedCount) })}
           </AppText>
         </View>
-        <View style={styles.names}>
-          <AppText variant="title" accessibilityRole="header">
-            {name}
-          </AppText>
-          <AppText color="fadedInk">@{profile.username}</AppText>
-          {profile.is_private ? (
-            <AppText variant="caption" color="oxblood">
-              {t('profile.privateBadge')}
-            </AppText>
-          ) : null}
+        {pending > 0 ? (
+          <Button
+            label={t('social.requestsCount', { count: pending, formatted: formatNumber(pending) })}
+            onPress={() => router.push('/requests')}
+          />
+        ) : null}
+        <View style={styles.actions}>
+          <Button
+            variant="secondary"
+            label={t('profile.edit')}
+            onPress={() => router.push('/profile/edit')}
+          />
+          <Button
+            variant="ghost"
+            label={t('profile.settings')}
+            onPress={() => router.push('/settings')}
+          />
         </View>
-      </View>
+      </ProfileHeader>
 
-      {profile.bio ? <AppText>{profile.bio}</AppText> : null}
-
-      <View style={[styles.stats, { borderColor: colors.rule }]}>
-        <AppText variant="label">
-          {t('profile.booksRead', { count: read, formatted: formatNumber(read) })}
-        </AppText>
-        <AppText variant="label">
-          {t('profile.booksRanked', { count: rankedCount, formatted: formatNumber(rankedCount) })}
-        </AppText>
-      </View>
-
-      <View style={styles.actions}>
-        <Button
-          variant="secondary"
-          label={t('profile.edit')}
-          onPress={() => router.push('/profile/edit')}
-        />
-        <Button
-          variant="ghost"
-          label={t('profile.settings')}
-          onPress={() => router.push('/settings')}
-        />
-      </View>
-
+      <ProfileStats userId={profile.id} />
       <ProfileLibrary userId={profile.id} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  avatar: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  names: { flex: 1, gap: space.xxs },
-  stats: {
-    flexDirection: 'row',
-    gap: space.xl,
-    paddingVertical: space.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xl },
   actions: { gap: space.sm },
 });

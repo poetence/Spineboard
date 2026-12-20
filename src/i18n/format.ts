@@ -52,3 +52,53 @@ export function formatLanguage(code: string): string {
   }
   return code.toUpperCase();
 }
+
+const RELATIVE_STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['second', 60],
+  ['minute', 60],
+  ['hour', 24],
+  ['day', 7],
+];
+
+type PastUnit = 'second' | 'minute' | 'hour' | 'day';
+
+// `amount` units ago (amount > 0). Hermes (Android) has no Intl.RelativeTimeFormat, so there the
+// phrase comes from the locale files instead.
+function ago(amount: number, unit: PastUnit): string {
+  if (typeof Intl.RelativeTimeFormat === 'function') {
+    return new Intl.RelativeTimeFormat(i18n.language, { numeric: 'auto' }).format(-amount, unit);
+  }
+  const options = { count: amount, formatted: formatNumber(amount) };
+  switch (unit) {
+    case 'second':
+      return i18n.t('relativeTime.seconds', options);
+    case 'minute':
+      return i18n.t('relativeTime.minutes', options);
+    case 'hour':
+      return i18n.t('relativeTime.hours', options);
+    case 'day':
+      return i18n.t('relativeTime.days', options);
+  }
+}
+
+// "5 minutes ago", "yesterday", "3 days ago"; past a week, a date ("Dec 3"; with the year
+// when it isn't this year). Times in the future (clock skew) read as now.
+export function formatRelativeTime(value: Date | string, now: Date = new Date()): string {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  let amount = Math.round((now.getTime() - date.getTime()) / 1000);
+  if (amount < 45) {
+    return typeof Intl.RelativeTimeFormat === 'function'
+      ? new Intl.RelativeTimeFormat(i18n.language, { numeric: 'auto' }).format(0, 'second')
+      : i18n.t('relativeTime.now');
+  }
+  for (const [unit, size] of RELATIVE_STEPS) {
+    if (amount < size) return ago(amount, unit as PastUnit);
+    amount = Math.round(amount / size);
+  }
+  return formatDate(
+    date,
+    date.getFullYear() === now.getFullYear()
+      ? { month: 'short', day: 'numeric' }
+      : { dateStyle: 'medium' },
+  );
+}

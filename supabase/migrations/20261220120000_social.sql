@@ -7,9 +7,13 @@
 -- privacy, blocks). Noise rules:
 --   * A shelf event (want_to_read, started_reading) replaces the same event for the same book
 --     from the last 24 hours, so flipping a shelf back and forth doesn't flood the feed.
+--     Removing the book from your shelves deletes its shelf events.
 --   * finished_read comes from reads, never from setting the shelf to read by hand.
 --   * reviewed is only for a review added later to a finished read, and not within 24 hours
 --     of that read's finished_read event (the card for that event already shows the review).
+--     Clearing the review deletes it.
+--   * A read edited away from finished loses its finished_read and reviewed events; finishing
+--     it again makes one new finished_read, never a second.
 --   * A book has at most one ranked event per person: re-ranking replaces it (with the new
 --     score snapshot), removing the ranking deletes it.
 --   * followed exists while the follow does (accepted only).
@@ -23,6 +27,13 @@ as $$
 declare
   kind public.feed_event_type;
 begin
+  -- Taking a book off your shelves retracts what its shelf events said.
+  if tg_op = 'DELETE' then
+    delete from public.feed_events
+    where actor_id = old.user_id and work_id = old.work_id
+      and type in ('want_to_read', 'started_reading');
+    return old;
+  end if;
   if tg_op = 'UPDATE' and old.status = new.status then
     return new;
   end if;
@@ -41,27 +52,44 @@ begin
   return new;
 end;
 $$;
-create trigger feed_after_shelf_change after insert or update of status on public.shelf_entries
+create trigger feed_after_shelf_change
+  after insert or update of status or delete on public.shelf_entries
   for each row execute function private.feed_after_shelf_change();
 
+-- Deleting a read removes its events through the read_id foreign key (on delete cascade).
 create function private.feed_after_read_change() returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  was_finished boolean := tg_op = 'UPDATE' and old.status = 'finished';
+  had_review boolean := tg_op = 'UPDATE' and coalesce(btrim(old.review), '') <> '';
+  has_review boolean := coalesce(btrim(new.review), '') <> '';
 begin
+  -- No longer finished (edited to in progress or DNF): it didn't happen, so retract it.
+  if was_finished and new.status <> 'finished' then
+    delete from public.feed_events
+    where read_id = new.id and type in ('finished_read', 'reviewed');
+    return new;
+  end if;
   if new.status <> 'finished' then
     return new;
   end if;
-  if tg_op = 'INSERT' or old.status <> 'finished' then
+  if not was_finished then
+    -- At most one finished_read per read, however often its status flips.
+    delete from public.feed_events where read_id = new.id and type = 'finished_read';
     insert into public.feed_events (actor_id, type, work_id, read_id)
     values (new.user_id, 'finished_read', new.work_id, new.id);
-  elsif coalesce(btrim(old.review), '') = '' and coalesce(btrim(new.review), '') <> ''
+  elsif had_review and not has_review then
+    delete from public.feed_events where read_id = new.id and type = 'reviewed';
+  elsif not had_review and has_review
     and not exists (
       select 1 from public.feed_events
       where read_id = new.id and type in ('finished_read', 'reviewed')
         and created_at > now() - interval '24 hours'
     ) then
+    delete from public.feed_events where read_id = new.id and type = 'reviewed';
     insert into public.feed_events (actor_id, type, work_id, read_id)
     values (new.user_id, 'reviewed', new.work_id, new.id);
   end if;
@@ -394,8 +422,41 @@ begin
 end;
 $$;
 
--- File a report about a profile or a read (review). Only things the reporter can see, never
--- their own. A second report on the same target while the first is open returns the first.
+-- The owner of a report target that the reporter has blocked, or null. A block hides profiles and
+-- reads in both directions under RLS, but blocking someone and then reporting them is the usual
+-- safety flow, so that case needs a definer lookup. It only answers for targets whose owner the
+-- reporter blocked: it reveals nothing they couldn't see before the block.
+create function private.blocked_report_target_owner(
+  p_reporter uuid,
+  p_target_type public.report_target,
+  p_target_id uuid
+) returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select owner
+  from (
+    select p.id as owner from public.profiles p
+    where p_target_type = 'profile' and p.id = p_target_id and p.username is not null
+    union all
+    select r.user_id from public.reads r
+    where p_target_type = 'read' and r.id = p_target_id
+  ) t
+  where exists (
+    select 1 from public.blocks b where b.blocker_id = p_reporter and b.blocked_id = t.owner
+  )
+  limit 1;
+$$;
+revoke all on function private.blocked_report_target_owner(uuid, public.report_target, uuid)
+  from public;
+grant execute on function private.blocked_report_target_owner(uuid, public.report_target, uuid)
+  to app_writer;
+
+-- File a report about a profile or a read (review): something the reporter can see, or that
+-- belongs to someone they blocked; never their own. A second report on the same target while
+-- the first is open returns the first.
 create function api.file_report(
   p_target_type public.report_target,
   p_target_id uuid,
@@ -411,17 +472,19 @@ declare
   report_id uuid;
 begin
   if p_target_type = 'profile' then
-    if not private.visible_profile(p_target_id) then
-      perform private.raise_app_error('not_found');
+    if private.visible_profile(p_target_id) then
+      owner := p_target_id;
     end if;
-    owner := p_target_id;
   elsif p_target_type = 'read' then
     select user_id into owner from public.reads where id = p_target_id;
-    if owner is null then
-      perform private.raise_app_error('not_found');
-    end if;
   else
     perform private.raise_app_error('invalid_input', 'unsupported report target');
+  end if;
+  if owner is null then
+    owner := private.blocked_report_target_owner(uid, p_target_type, p_target_id);
+  end if;
+  if owner is null then
+    perform private.raise_app_error('not_found');
   end if;
   if owner = uid then
     perform private.raise_app_error('invalid_input', 'cannot report yourself');

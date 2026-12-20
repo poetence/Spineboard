@@ -1,7 +1,7 @@
 -- Feed events written by triggers (shelves, reads, rankings, follows) and their noise rules,
 -- plus profile_stats.
 begin;
-select plan(33);
+select plan(41);
 
 select tests.create_member('reader');
 select tests.create_member('friend');
@@ -77,6 +77,28 @@ insert into public.reads (user_id, work_id, status) values (tests.uid('reader'),
 select is(pg_temp.total(4), 0, 'a DNF is not an event');
 delete from public.reads where id = '00000000-0000-0000-0000-0000000ce002';
 select is(pg_temp.total(2), 0, 'deleting a read deletes its events');
+update public.reads set review = '  ' where id = '00000000-0000-0000-0000-0000000ce003';
+select is(pg_temp.n('reviewed', 3), 0, 'clearing a review deletes its reviewed event');
+update public.reads set review = 'Back again.' where id = '00000000-0000-0000-0000-0000000ce003';
+update public.reads set status = 'dnf', finished_on = null where id = '00000000-0000-0000-0000-0000000ce003';
+select is(pg_temp.total(3), 0, 'a read edited away from finished loses its finished and reviewed events');
+update public.reads set status = 'finished', finished_on = current_date where id = '00000000-0000-0000-0000-0000000ce003';
+select is(pg_temp.n('finished_read', 3), 1, 'finishing it again is one event');
+update public.reads set status = 'in_progress', finished_on = null where id = '00000000-0000-0000-0000-0000000ce003';
+update public.reads set status = 'finished', finished_on = current_date where id = '00000000-0000-0000-0000-0000000ce003';
+select is(pg_temp.n('finished_read', 3), 1, '... however often the status flips');
+update public.reads set rating = 5 where id = '00000000-0000-0000-0000-0000000ce003';
+select is(pg_temp.n('finished_read', 3), 1, 'editing a finished read leaves its event alone');
+
+-- Taking a book off your shelves -------------------------------------------------------------
+insert into public.shelf_entries (user_id, work_id, status)
+values (tests.uid('reader'), pg_temp.w(5), 'want_to_read');
+delete from public.shelf_entries where user_id = tests.uid('reader') and work_id = pg_temp.w(5);
+select is(pg_temp.total(5), 0, 'removing a book from your shelves deletes its shelf event');
+delete from public.shelf_entries where user_id = tests.uid('reader') and work_id = pg_temp.w(1);
+select is(pg_temp.n('want_to_read', 1) + pg_temp.n('started_reading', 1), 0,
+          '... including older ones');
+select is(pg_temp.n('finished_read', 3), 1, 'but not finished reads, which belong to the read');
 
 -- Rankings -----------------------------------------------------------------------------------
 insert into public.shelf_entries (user_id, work_id, status)

@@ -1,7 +1,7 @@
 -- Social write API: follow, unfollow, requests, removing followers, block, mute, the blocked
 -- list, reports and the moderation view, and who may call them.
 begin;
-select plan(40);
+select plan(44);
 
 select tests.create_member('self');
 select tests.create_member('pub');
@@ -84,7 +84,8 @@ insert into public.works (id, title) values ('00000000-0000-0000-0000-0000000f00
 insert into public.reads (id, user_id, work_id, review) values
   ('00000000-0000-0000-0000-0000000fe001', tests.uid('pub'), '00000000-0000-0000-0000-0000000f0001', 'Mean review'),
   ('00000000-0000-0000-0000-0000000fe002', tests.uid('priv'), '00000000-0000-0000-0000-0000000f0001', 'Hidden review'),
-  ('00000000-0000-0000-0000-0000000fe003', tests.uid('self'), '00000000-0000-0000-0000-0000000f0001', 'My review');
+  ('00000000-0000-0000-0000-0000000fe003', tests.uid('self'), '00000000-0000-0000-0000-0000000f0001', 'My review'),
+  ('00000000-0000-0000-0000-0000000fe004', tests.uid('pub'), '00000000-0000-0000-0000-0000000f0001', 'Cruel review');
 select tests.act_as('self', 'app_writer');
 create temp table first_report as
   select api.file_report('profile', tests.uid('other'), 'spam', ' Selling things ') as id;
@@ -113,6 +114,19 @@ select throws_ok($$ select * from private.open_reports $$, '42501', null,
                  'signed-in users cannot read the moderation view');
 select throws_ok($$ select api.follow(tests.uid('pub')) $$, '42501', null,
                  'clients cannot call the write API directly');
+
+-- Reporting someone you blocked (block first, report after) --------------------------------------
+select tests.act_as('self', 'app_writer');
+select api.set_block(tests.uid('pub'), true);
+select ok(api.file_report('profile', tests.uid('pub'), 'harassment', null) is not null,
+          'you can report someone you blocked, though their profile is hidden from you');
+select ok(api.file_report('read', '00000000-0000-0000-0000-0000000fe004', 'harassment', null) is not null,
+          '... and their reviews');
+select tests.act_as('pub', 'app_writer');
+select throws_ok($$ select api.file_report('profile', tests.uid('self'), 'spam', null) $$,
+                 'P0001', 'app:not_found', 'the blocked person still cannot find the blocker to report them');
+select throws_ok($$ select api.file_report('read', '00000000-0000-0000-0000-0000000fe003', 'spam', null) $$,
+                 'P0001', 'app:not_found', '... nor their reviews');
 
 select * from finish();
 rollback;

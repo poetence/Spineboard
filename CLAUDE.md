@@ -60,6 +60,7 @@ Local email confirmation is off, so sign-up signs you straight in. Emails (passw
 | Task                                       | Command                                                  |
 | ------------------------------------------ | -------------------------------------------------------- |
 | Dev server                                 | `npx expo start` (web: `npx expo start --web`)           |
+| Production web build, served locally       | `npx expo export -p web && npx expo serve`               |
 | Local Supabase                             | `npx supabase start` / `npx supabase stop`               |
 | Serve Edge Functions locally               | `npm run functions:serve`                                |
 | Reset local DB (applies migrations + seed) | `npm run db:reset`                                       |
@@ -79,6 +80,8 @@ Local email confirmation is off, so sign-up signs you straight in. Emails (passw
 Book provider tests never call live APIs: normalizers run against recorded responses in `supabase/functions/tests/fixtures/`, and CI points `OPENLIBRARY_BASE_URL` at a closed port. To record a new fixture, fetch it once with the app's User-Agent and commit the JSON. Optional Edge Function secrets: `GOOGLE_BOOKS_API_KEY` (enables Google gap-fill), `OPENLIBRARY_USER_AGENT`, `OPENLIBRARY_BASE_URL`.
 
 To check Android locally: `npx expo start --android` with the `spineboard` emulator (Android SDK in `~/Library/Android/sdk`). Inside the emulator `127.0.0.1` is the emulator itself, so point `EXPO_PUBLIC_SUPABASE_URL` at your machine's LAN IP.
+
+Web uses Expo Router's **server output**: every route is rendered on the server per request, then hydrates. Don't touch `window`, `document` or `localStorage` at module scope. `src/app/+html.tsx` is the document, and public routes export `generateMetadata` for link previews (`src/features/share/metadata.ts`, which reads as an anonymous visitor). `expo serve` reads `.env.local` at runtime, so set the env vars on the command line to point it at the local stack.
 
 Expo changes quickly between SDKs (we're on SDK 58). Check the versioned docs at https://docs.expo.dev/versions/v58.0.0/ before using an Expo API from memory.
 

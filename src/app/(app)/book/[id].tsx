@@ -12,6 +12,7 @@ import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
 import { EditionPicker, editionSummary } from '@/features/books/edition-picker';
 import { type Work, useEditions, useWork } from '@/features/books/queries';
+import { BookLibrarySection, BookReviewsSection } from '@/features/library/book-library-section';
 import { formatNumber } from '@/i18n/format';
 import { space, useColors } from '@/theme';
 
@@ -74,6 +75,8 @@ function BookDetailBody({ work }: { work: Work }) {
         </View>
       </View>
 
+      <BookLibrarySection workId={work.id} />
+
       {summary ? (
         <View style={styles.section}>
           <AppText variant="label" color="fadedInk">
@@ -126,6 +129,8 @@ function BookDetailBody({ work }: { work: Work }) {
           <ExpandableText text={work.description} />
         </View>
       ) : null}
+
+      <BookReviewsSection workId={work.id} />
     </Screen>
   );
 }

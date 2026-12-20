@@ -5,14 +5,19 @@ import { useTranslation } from 'react-i18next';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
+import { ProfileLibrary } from '@/features/library/profile-library';
+import { useShelfCounts } from '@/features/library/queries';
 import { useMyProfile } from '@/features/profile/queries';
+import { formatNumber } from '@/i18n/format';
 import { radius, space, useColors } from '@/theme';
 
 export default function Profile() {
   const { t } = useTranslation();
   const colors = useColors();
   const { data: profile } = useMyProfile();
+  const counts = useShelfCounts(profile?.id ?? null);
   if (!profile) return null;
+  const read = counts.data?.read ?? 0;
 
   const name = profile.display_name ?? profile.username ?? '';
   const initial = name.charAt(0).toUpperCase();
@@ -45,8 +50,12 @@ export default function Profile() {
       {profile.bio ? <AppText>{profile.bio}</AppText> : null}
 
       <View style={[styles.stats, { borderColor: colors.rule }]}>
-        <AppText variant="label">{t('profile.booksRead', { count: 0 })}</AppText>
-        <AppText variant="label">{t('profile.booksRanked', { count: 0 })}</AppText>
+        <AppText variant="label">
+          {t('profile.booksRead', { count: read, formatted: formatNumber(read) })}
+        </AppText>
+        <AppText variant="label">
+          {t('profile.booksRanked', { count: 0, formatted: formatNumber(0) })}
+        </AppText>
       </View>
 
       <View style={styles.actions}>
@@ -61,6 +70,8 @@ export default function Profile() {
           onPress={() => router.push('/settings')}
         />
       </View>
+
+      <ProfileLibrary userId={profile.id} />
     </Screen>
   );
 }

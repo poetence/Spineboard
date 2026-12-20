@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/form-message';
 import { Screen } from '@/components/ui/screen';
+import { Toggle } from '@/components/ui/toggle';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useDeleteAccount, useMyProfile, useUpdateProfile } from '@/features/profile/queries';
 import { errorMessage } from '@/lib/error-message';
@@ -39,14 +40,12 @@ export default function Settings() {
               {t('settings.privateBody')}
             </AppText>
           </View>
-          <Switch
+          <Toggle
             accessibilityLabel={t('settings.privateLabel')}
             accessibilityHint={t('settings.privateBody')}
             value={profile.is_private}
             disabled={update.isPending}
             onValueChange={(value) => update.mutate({ is_private: value })}
-            trackColor={{ true: colors.oxblood, false: colors.rule }}
-            thumbColor={colors.paper}
           />
         </View>
         <FormMessage message={update.error ? errorMessage(t, update.error) : null} />

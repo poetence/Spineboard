@@ -22,6 +22,10 @@ export default function AppLayout() {
       <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
       <Stack.Screen name="book/[id]" options={{ title: '' }} />
       <Stack.Screen name="author/[id]" options={{ title: '' }} />
+      <Stack.Screen
+        name="log-read"
+        options={{ title: t('library.logTitle'), presentation: 'modal' }}
+      />
     </Stack>
   );
 }

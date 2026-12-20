@@ -64,7 +64,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
   // Only the very first load renders nothing (the splash screen is still up).
   if (!routes) return null;
-  if (signedIn && profile.isError) {
+  // Only when there is no profile at all: a failed background refetch keeps the cached profile
+  // (TanStack sets isError but keeps data) and must not replace whatever the user is doing.
+  if (signedIn && profile.isError && profile.data === undefined) {
     return <ProfileLoadError error={profile.error} onRetry={() => void profile.refetch()} />;
   }
 

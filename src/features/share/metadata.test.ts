@@ -63,3 +63,40 @@ describe('share metadata', () => {
     expect(excerpt('  short\n text ')).toBe('short text');
   });
 });
+
+describe('share metadata lookups', () => {
+  const { fetchPerson, fetchPersonBook } =
+    jest.requireActual<typeof import('./metadata')>('./metadata');
+  const realFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+
+  it('finds people whatever the case of the link', async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [{ id: 'a', ...ada }],
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+    await expect(fetchPerson('Ada')).resolves.toMatchObject({ username: 'ada' });
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('username=eq.ada&');
+  });
+
+  it('treats a failed or timed-out lookup as not found, so the page still renders', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new TypeError('network down')) as typeof fetch;
+    await expect(fetchPerson('ada')).resolves.toBeNull();
+    await expect(fetchPersonBook('ada', '00000000-0000-0000-0000-000000000001')).resolves.toEqual({
+      person: null,
+      book: null,
+      take: null,
+    });
+  });
+
+  it('ignores a response that is not a list', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ message: 'odd' }),
+    }) as unknown as typeof fetch;
+    await expect(fetchPerson('ada')).resolves.toBeNull();
+  });
+});

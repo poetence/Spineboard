@@ -15,7 +15,9 @@ export function publicUrl(path: string, base: string | undefined = env.webUrl): 
   return origin ? `${origin.replace(/\/+$/, '')}${path}` : null;
 }
 
-export type ShareOutcome = 'shared' | 'copied' | 'dismissed';
+// 'manual': nothing could share or copy it (no share sheet, and no clipboard access, as on any
+// plain-http address), so the caller shows the link for the reader to copy.
+export type ShareOutcome = 'shared' | 'copied' | 'dismissed' | 'manual';
 
 // The system share sheet. On web without navigator.share (most desktop browsers), the link is
 // copied to the clipboard instead.
@@ -30,8 +32,13 @@ export async function shareLink(message: string, url: string | null): Promise<Sh
         return 'dismissed';
       }
     }
-    await nav?.clipboard?.writeText(url ? `${message} ${url}` : message);
-    return 'copied';
+    if (!nav?.clipboard?.writeText) return 'manual';
+    try {
+      await nav.clipboard.writeText(url ? `${message} ${url}` : message);
+      return 'copied';
+    } catch {
+      return 'manual';
+    }
   }
   const result = await Share.share(
     Platform.OS === 'ios' && url

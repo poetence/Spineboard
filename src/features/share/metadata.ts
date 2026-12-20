@@ -117,17 +117,29 @@ export function personBookMetadata(
 
 // --- Server-side reads (anon key, plain REST: no session, no storage) ---------------------------
 
+const LOOKUP_TIMEOUT_MS = 3000;
+
+// Any failure (Supabase down or slow, a bad response) means "nothing found": the page still
+// renders, with the default preview, instead of failing to render at all.
 async function rest<T>(path: string): Promise<T[]> {
-  const response = await fetch(`${env.supabaseUrl}/rest/v1/${path}`, {
-    headers: { apikey: env.supabaseAnonKey, accept: 'application/json' },
-  });
-  if (!response.ok) return [];
-  return (await response.json()) as T[];
+  try {
+    const response = await fetch(`${env.supabaseUrl}/rest/v1/${path}`, {
+      headers: { apikey: env.supabaseAnonKey, accept: 'application/json' },
+      signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
+    });
+    if (!response.ok) return [];
+    const body: unknown = await response.json();
+    return Array.isArray(body) ? (body as T[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 type ProfileRow = PreviewPerson & { id: string };
 
-export async function fetchPerson(username: string): Promise<ProfileRow | null> {
+export async function fetchPerson(rawUsername: string): Promise<ProfileRow | null> {
+  // Usernames are stored lowercase; links may not be (the app lowercases too).
+  const username = rawUsername.toLowerCase();
   if (!/^[a-z0-9_]{3,20}$/.test(username)) return null;
   const rows = await rest<ProfileRow>(
     `profiles?select=id,username,display_name,bio,is_private&username=eq.${username}&limit=1`,

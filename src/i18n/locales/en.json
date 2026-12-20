@@ -460,7 +460,8 @@
       "byAuthor": "by {{author}}",
       "rating": "{{rating}} stars",
       "profileTitleUsername": "@{{username}} on Spineboard"
-    }
+    },
+    "copyManually": "This browser can’t copy for you. Select the text below to copy it."
   },
   "relativeTime": {
     "now": "now",

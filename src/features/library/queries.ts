@@ -2,6 +2,7 @@ import type { LogReadInput, ReadStatus, SetShelfInput, ShelfStatus } from '@shar
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useUserId } from '@/features/auth/auth-provider';
+import { invalidateActivity } from '@/lib/activity';
 import { callFunction } from '@/lib/api';
 import type { Tables } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
@@ -208,7 +209,10 @@ export function useWorkReviews(workId: string) {
 
 function useInvalidateLibrary() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: libraryKeys.all });
+  return () => {
+    invalidateActivity(queryClient);
+    return queryClient.invalidateQueries({ queryKey: libraryKeys.all });
+  };
 }
 
 export function useSetShelf() {

@@ -9,6 +9,7 @@ import {
   WORK_SUMMARY,
   type WorkSummary,
 } from '@/features/library/queries';
+import { invalidateActivity } from '@/lib/activity';
 import { callFunction } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import type { Bucket } from '@/ranking/constants';
@@ -96,11 +97,13 @@ export function useRankingVersion() {
 
 function useInvalidateRanking() {
   const queryClient = useQueryClient();
-  return () =>
-    Promise.all([
+  return () => {
+    invalidateActivity(queryClient);
+    return Promise.all([
       queryClient.invalidateQueries({ queryKey: rankingKeys.all }),
       queryClient.invalidateQueries({ queryKey: libraryKeys.all }),
     ]);
+  };
 }
 
 export function useRankInsert() {

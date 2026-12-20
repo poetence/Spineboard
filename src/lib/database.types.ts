@@ -799,6 +799,69 @@ export type Database = {
       };
     };
     Views: {
+      home_feed: {
+        Row: {
+          actor_id: string;
+          created_at: string;
+          id: string;
+          payload: NonNullable<Json>;
+          read_id: string | null;
+          subject_user_id: string | null;
+          type: Database['public']['Enums']['feed_event_type'];
+          work_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id?: string | null;
+          created_at?: string | null;
+          id?: string | null;
+          payload?: Json | null;
+          read_id?: string | null;
+          subject_user_id?: string | null;
+          type?: Database['public']['Enums']['feed_event_type'] | null;
+          work_id?: string | null;
+        };
+        Update: {
+          actor_id?: string | null;
+          created_at?: string | null;
+          id?: string | null;
+          payload?: Json | null;
+          read_id?: string | null;
+          subject_user_id?: string | null;
+          type?: Database['public']['Enums']['feed_event_type'] | null;
+          work_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'feed_events_actor_id_fkey';
+            columns: ['actor_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'feed_events_read_id_fkey';
+            columns: ['read_id'];
+            isOneToOne: false;
+            referencedRelation: 'reads';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'feed_events_subject_user_id_fkey';
+            columns: ['subject_user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'feed_events_work_id_fkey';
+            columns: ['work_id'];
+            isOneToOne: false;
+            referencedRelation: 'works';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       ranked_books: {
         Row: {
           bucket: Database['public']['Enums']['rank_bucket'];
@@ -830,7 +893,7 @@ export type Database = {
       };
     };
     Functions: {
-      [_ in never]: never;
+      profile_stats: { Args: { p_user_id: string; p_year: number }; Returns: Json };
     };
     Enums: {
       author_role: 'author' | 'translator' | 'editor' | 'illustrator' | 'narrator';

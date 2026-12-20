@@ -560,5 +560,25 @@
       "verify_jwt": true,
       "entrypoint": "./functions/rank-remove/index.ts",
     },
+    "follow": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/follow/index.ts",
+    },
+    "block": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/block/index.ts",
+    },
+    "mute": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/mute/index.ts",
+    },
+    "report": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/report/index.ts",
+    },
   },
 }

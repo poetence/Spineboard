@@ -1,0 +1,20 @@
+// Web hosting on Cloudflare Workers (docs/PLAN.md §9 "Web"). Build and deploy with
+// `npm run web:deploy`; run locally in the Workers runtime with `npm run web:preview`.
+{
+  "name": "spineboard-web",
+  // Copied from cloudflare/worker.js by `npm run web:build`.
+  "main": "dist/server/_worker.js",
+  "compatibility_date": "2026-12-01",
+  // process.env (the server reads EXPO_PUBLIC_* at runtime) and AsyncLocalStorage.
+  "compatibility_flags": ["nodejs_compat"],
+  // dist/client: JS chunks, fonts, images. Served without invoking the Worker.
+  "assets": { "directory": "./dist/client" },
+  // The server bundle is loaded with import() at runtime, so upload dist/server's files as
+  // separate modules instead of bundling them into the entry.
+  "find_additional_modules": true,
+  "rules": [
+    { "type": "CommonJS", "globs": ["**/*.js"], "fallthrough": false },
+    { "type": "Text", "globs": ["**/*.json", "**/*.html"], "fallthrough": false },
+  ],
+  "observability": { "enabled": true },
+}

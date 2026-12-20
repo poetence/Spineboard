@@ -20,6 +20,7 @@ export const APP_ERROR_STATUS = {
   ranking_conflict: 409,
   book_not_read: 409,
   ranking_not_found: 404,
+  follow_request_not_found: 404,
   internal: 500,
 } as const;
 

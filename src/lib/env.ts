@@ -6,6 +6,9 @@ const envSchema = z.object({
   supabaseUrl: z.url(),
   supabaseAnonKey: z.string().min(20),
   // Comma-separated OAuth providers enabled in Supabase for this environment, e.g. "apple,google".
+  // Public web address that share links point at (e.g. https://spineboard.example). Optional:
+  // on web the current origin is used, and native shares text only when it's unset.
+  webUrl: z.url().optional(),
   authProviders: z
     .string()
     .optional()
@@ -22,6 +25,7 @@ const parsed = envSchema.safeParse({
   supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
   supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
   authProviders: process.env.EXPO_PUBLIC_AUTH_PROVIDERS,
+  webUrl: process.env.EXPO_PUBLIC_WEB_URL || undefined,
 });
 
 if (!parsed.success) {

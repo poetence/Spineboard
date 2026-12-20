@@ -1,5 +1,5 @@
 import type { SearchResult } from '@shared/books/types';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -8,9 +8,13 @@ import { AppText } from '@/components/ui/app-text';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormMessage } from '@/components/ui/form-message';
 import { Screen } from '@/components/ui/screen';
+import { Segmented } from '@/components/ui/segmented';
 import { TextField } from '@/components/ui/text-field';
 import { useBookSearch, useResolveBook } from '@/features/books/queries';
 import { SearchResultRow } from '@/features/books/search-result-row';
+import { PersonRow } from '@/features/social/person-row';
+import { usePeopleSearch } from '@/features/social/queries';
+import { peopleQuery } from '@/features/social/search';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { formatNumber } from '@/i18n/format';
 import { errorMessage } from '@/lib/error-message';
@@ -20,16 +24,59 @@ function resultKey(result: SearchResult): string {
   return result.workId ?? `${result.ref?.source}:${result.ref?.id}`;
 }
 
+type Mode = 'books' | 'people';
+
 export default function Search() {
   const { t } = useTranslation();
-  const colors = useColors();
+  const params = useLocalSearchParams<{ mode?: string }>();
+  const [mode, setMode] = useState<Mode>(params.mode === 'people' ? 'people' : 'books');
   const [query, setQuery] = useState('');
   const debounced = useDebouncedValue(query, 350);
-  const search = useBookSearch(debounced);
+
+  // A "Find people" link can switch an open Search tab to people.
+  const [lastParam, setLastParam] = useState(params.mode);
+  if (params.mode !== lastParam) {
+    setLastParam(params.mode);
+    if (params.mode === 'people' || params.mode === 'books') setMode(params.mode);
+  }
+
+  return (
+    <Screen>
+      <AppText variant="title" accessibilityRole="header">
+        {t('tabs.search')}
+      </AppText>
+      <Segmented
+        options={[
+          { value: 'books', label: t('search.modeBooks') },
+          { value: 'people', label: t('search.modePeople') },
+        ]}
+        value={mode}
+        onChange={setMode}
+      />
+      <TextField
+        label={mode === 'books' ? t('search.label') : t('search.peopleLabel')}
+        placeholder={mode === 'books' ? t('search.placeholder') : t('search.peoplePlaceholder')}
+        value={query}
+        onChangeText={setQuery}
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="search"
+        inputMode="search"
+        clearButtonMode="while-editing"
+      />
+      {mode === 'books' ? <BookResults query={debounced} /> : <PeopleResults query={debounced} />}
+    </Screen>
+  );
+}
+
+function BookResults({ query }: { query: string }) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const search = useBookSearch(query);
   const resolve = useResolveBook();
   const [opening, setOpening] = useState<string | null>(null);
 
-  const trimmed = debounced.trim();
+  const trimmed = query.trim();
   const results = search.data?.results ?? [];
   const showEmpty = trimmed.length < 2;
 
@@ -51,22 +98,7 @@ export default function Search() {
   }
 
   return (
-    <Screen>
-      <AppText variant="title" accessibilityRole="header">
-        {t('tabs.search')}
-      </AppText>
-      <TextField
-        label={t('search.label')}
-        placeholder={t('search.placeholder')}
-        value={query}
-        onChangeText={setQuery}
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
-        inputMode="search"
-        clearButtonMode="while-editing"
-      />
-
+    <>
       {resolve.error ? <FormMessage tone="error" message={errorMessage(t, resolve.error)} /> : null}
 
       {showEmpty ? (
@@ -111,7 +143,51 @@ export default function Search() {
           })}
         </View>
       )}
-    </Screen>
+    </>
+  );
+}
+
+function PeopleResults({ query }: { query: string }) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const search = usePeopleSearch(query);
+
+  if (peopleQuery(query) === null) {
+    return <EmptyState title={t('search.peopleEmptyTitle')} body={t('search.peopleEmptyBody')} />;
+  }
+  if (search.isPending) {
+    return (
+      <ActivityIndicator
+        color={colors.oxblood}
+        style={styles.loading}
+        accessibilityLabel={t('common.loading')}
+      />
+    );
+  }
+  if (search.isError) {
+    return <EmptyState title={t('search.peopleLabel')} body={errorMessage(t, search.error)} />;
+  }
+  const people = search.data ?? [];
+  if (people.length === 0) {
+    return (
+      <EmptyState
+        title={t('search.noPeopleTitle')}
+        body={t('search.noPeopleBody', { query: query.trim() })}
+      />
+    );
+  }
+  return (
+    <View style={styles.results}>
+      <AppText variant="caption" color="fadedInk" accessibilityLiveRegion="polite">
+        {t('search.peopleResults', {
+          count: people.length,
+          formatted: formatNumber(people.length),
+        })}
+      </AppText>
+      {people.map((person) => (
+        <PersonRow key={person.id} person={person} />
+      ))}
+    </View>
   );
 }
 

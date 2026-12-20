@@ -250,7 +250,10 @@ Added in M1: `expo-apple-authentication`, `expo-crypto`, `expo-secure-store`, `e
 - **Write path**: all writes go through Edge Functions with Zod (§2.4).
 - **Moderation**: the owner triages reports in the Supabase dashboard. M5 adds an `open_reports` view.
 - **Minimum age**: 13+, confirmed at sign-up.
-- **Web**: public book and profile pages get shareable URLs with Open Graph previews. SEO indexing is deferred until a host is chosen.
+- **Web**: public book and profile pages get shareable URLs with Open Graph previews, which needs Expo Router's server output (since M5), so the web app runs on a host that executes server code.
+  - **Host (2026-12-20): Cloudflare Workers, free plan**, via expo-server's `workerd` adapter (`cloudflare/`, `wrangler.jsonc`). Free: 100,000 Worker requests a day; static assets (JS, fonts, images) free and uncounted; 10 ms CPU per request; a `*.workers.dev` address, custom domains allowed, and no commercial-use restriction. Measured: a warm server render takes 1.5–5 ms of CPU. Loading the 2.7 MB server bundle takes ~25 ms, so the Worker loads it at startup (1 s allowed) rather than in the first request. Over the daily limit, requests fail until midnight UTC; nothing is billed.
+  - Rejected: **Expo Hosting free** (the same Cloudflare runtime and 10 ms limit, but only 100,000 requests a month, cached requests still count, and no custom domain on Free, which would mean changing every shared link's domain later). **Vercel Hobby** (1M invocations a month, but non-commercial use only). **Netlify free** (300 credits a month, a production deploy costs 15, and the site pauses when credits run out).
+  - Domain: the owner registers it. Until then links use the `workers.dev` address. Moving to a custom domain later means old links keep working only if the `workers.dev` route stays up. SEO indexing is deferred.
 - **Usernames**: 3–20 chars, `[a-z0-9_]`, with a reserved-words list. Changeable once every 30 days.
 - **Ranking unit**: the work, not the edition.
 - **Supabase**: the dev project ref is `wqlhdidksfasiegcolhv`. Local development uses the Supabase CLI in Docker. There's no production project yet.
@@ -325,3 +328,38 @@ Added in M1: `expo-apple-authentication`, `expo-crypto`, `expo-secure-store`, `e
   - The `ranked` feed event (with the score snapshot) comes with the M5 feed triggers.
   - The result screen's share card comes with M5's share pages.
   - "Tune my list" (§4.1 b) is still to come.
+
+### M5: Social (done)
+
+- **Database** (`20261220120000_social.sql`):
+  - Feed triggers write `started_reading`, `want_to_read`, `finished_read`, `reviewed`, `ranked` (with a rank and score snapshot) and `followed` events, without duplicates: re-shelving within 24 hours replaces the event, a review added straight after finishing doesn't add a second one, and re-ranking replaces the `ranked` event.
+  - `home_feed`: a security-invoker view of my events plus those of accepted follows, minus mutes. RLS removes private and blocked content.
+  - `profile_stats(user, year)`: books and pages this year, average rating, top authors, bucket counts and an 11-bin score distribution. It runs as the caller, so it reports zeros for anything RLS hides.
+  - `api.follow`, `unfollow`, `respond_to_follow_request`, `remove_follower`, `set_block`, `set_mute`, `file_report` and `blocked_accounts`. A repeat report while one is open returns the open one.
+  - `private.open_reports` is the triage view for the owner (service role only).
+- **Edge Functions**: `follow` (follow, unfollow, accept, decline, remove), `block` (block, unblock, list), `mute`, `report`.
+- **App**:
+  - Home is a cover-forward feed with infinite scroll, ranked chips ("#3 · 9.6"), stars, spoiler-veiled reviews and Report on others' reviews.
+  - `/u/<username>` works signed out: follow button (two taps to undo), counts, reading stats with a score histogram, ranked list and library, a private-account state, and Mute, Block and Report. Follower and following lists, with Remove on your own followers.
+  - Follow requests, muted and blocked lists (from Settings), and a report form with no reason pre-selected.
+  - People search on the Search tab. The Profile tab shows stats and pending requests.
+  - Share on the ranking result links to `/u/<username>/book/<workId>`: one person's take on one book. It uses the system share sheet, or copies the link on browsers without one. `EXPO_PUBLIC_WEB_URL` (optional, public) sets the link's host for native.
+- **Web share pages**: server output, `src/app/+html.tsx`, and `generateMetadata` on the two public routes. The server reads as an anonymous visitor (anon key, plain REST), so previews show exactly what a signed-out reader could see: a private account's book page previews the book only, and spoiler reviews are never quoted.
+- **Tests**:
+  - pgTAP: a 36-case visibility matrix for the feed (privacy × follow state × block direction × mute), feed trigger rules and payloads, profile stats, and every social write path, including blocked and unfinished profiles.
+  - Deno HTTP tests for the four functions.
+  - Jest: the feed card, follow button states, histogram labels, people-search escaping, share links, Open Graph metadata, and relative times with and without `Intl.RelativeTimeFormat`.
+- **Checked by hand**:
+  - Web, both the dev server and the production server build (`expo export` + `expo serve`): signed-out profile, private profile and share page; feed; report; follow, unfollow and follow back; requests; mute; block and unblock; people search; share (share sheet and clipboard); stats and histogram. curl confirmed the Open Graph tags.
+  - Android emulator: feed, people search, profile, stats and histogram.
+- **Fixed during hand tests**:
+  - The feed crashed on Android: Hermes has no `Intl.RelativeTimeFormat`, so relative times now fall back to locale strings.
+  - Avatars for accounts without a display name showed "@".
+  - A profile with no logged reads showed "0 books / 0 pages" tiles.
+- **Deviations**:
+  - The blocked list goes through the `block` Edge Function (`action: 'list'`). The blocker can't read the blocked person's profile through RLS (blocks hide both ways), and a public security-definer function would break the access-model rule.
+  - A block makes the profile "not found" in both directions, so following a blocked person fails with `profile_not_found`.
+- **Notes**:
+  - Feed `ranked` events keep the rank and score from when the book was placed. They don't move when later books shift the list.
+  - Signed-out visitors who tap a book on a public profile land on the welcome screen, because book pages are signed-in only.
+  - `expo serve` reads `.env.local` at runtime, which points at the hosted dev project. To test server rendering against the local stack, set `EXPO_PUBLIC_SUPABASE_URL` and the key on the command line.

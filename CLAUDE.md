@@ -39,6 +39,7 @@ src/theme/                   design tokens (palette, type scale, spacing) and fo
 src/i18n/                    i18next setup, locales/<lang>.json, locale-aware formatting
 src/lib/                     supabase client, API helper, query client, env, generated DB types
 src/ranking/                 pure ranking logic (no React, no I/O)
+cloudflare/                  Workers entry and deploy script for the web app (wrangler.jsonc at the root)
 supabase/migrations/         SQL migrations (the only way to change the schema)
 supabase/tests/              pgTAP tests (RLS especially); 000_setup.sql holds test helpers
 supabase/functions/          Edge Functions, one folder each, sharing deno.json
@@ -60,6 +61,9 @@ Local email confirmation is off, so sign-up signs you straight in. Emails (passw
 | Task                                       | Command                                                  |
 | ------------------------------------------ | -------------------------------------------------------- |
 | Dev server                                 | `npx expo start` (web: `npx expo start --web`)           |
+| Web build (server output + Worker entry)   | `npm run web:build`                                      |
+| Web build in the Workers runtime, locally  | `npm run web:preview`                                    |
+| Deploy web to Cloudflare Workers           | `npm run web:deploy` (needs `npx wrangler login`)        |
 | Local Supabase                             | `npx supabase start` / `npx supabase stop`               |
 | Serve Edge Functions locally               | `npm run functions:serve`                                |
 | Reset local DB (applies migrations + seed) | `npm run db:reset`                                       |
@@ -79,6 +83,8 @@ Local email confirmation is off, so sign-up signs you straight in. Emails (passw
 Book provider tests never call live APIs: normalizers run against recorded responses in `supabase/functions/tests/fixtures/`, and CI points `OPENLIBRARY_BASE_URL` at a closed port. To record a new fixture, fetch it once with the app's User-Agent and commit the JSON. Optional Edge Function secrets: `GOOGLE_BOOKS_API_KEY` (enables Google gap-fill), `OPENLIBRARY_USER_AGENT`, `OPENLIBRARY_BASE_URL`.
 
 To check Android locally: `npx expo start --android` with the `spineboard` emulator (Android SDK in `~/Library/Android/sdk`). Inside the emulator `127.0.0.1` is the emulator itself, so point `EXPO_PUBLIC_SUPABASE_URL` at your machine's LAN IP.
+
+Web uses Expo Router's **server output**: every route is rendered on the server per request, then hydrates. Don't touch `window`, `document` or `localStorage` at module scope. `src/app/+html.tsx` is the document, and public routes export `generateMetadata` for link previews (`src/features/share/metadata.ts`, which reads as an anonymous visitor). The web app is hosted on **Cloudflare Workers** (free plan; see PLAN.md §9): `cloudflare/worker.js` runs expo-server's `workerd` adapter, and `dist/client` is served as static assets. The server reads `EXPO_PUBLIC_*` from `process.env` at runtime, so `web:deploy` passes the same values the client is built with. `wrangler dev` reads `.dev.vars` (git-ignored) for them.
 
 Expo changes quickly between SDKs (we're on SDK 58). Check the versioned docs at https://docs.expo.dev/versions/v58.0.0/ before using an Expo API from memory.
 
@@ -109,7 +115,7 @@ To add a write: Zod schema in `_shared/schemas/`, an `api.*` function plus RLS p
 - If we ever store our own API or session tokens, store only a SHA-256 hash, never the token itself.
 - Never use MD5 or SHA-1 for anything security-related. (Git's SHA-1 object format is fine and intended.)
 - **RLS is enabled on every table, with no exceptions.** Every new table ships in the same migration as its policies and has pgTAP tests proving another user can't read or write what they shouldn't. It also needs explicit `grant select … to anon, authenticated` (and `service_role` privileges): new tables aren't auto-exposed, locally or hosted, and a pgTAP test fails if a public table isn't readable.
-- No secrets in the client. Only the Supabase URL and anon key go in `EXPO_PUBLIC_*`. Provider API keys and the service role key live only in Edge Function secrets.
+- No secrets in the client. Only public values go in `EXPO_PUBLIC_*`: the Supabase URL and anon key, the enabled OAuth providers, and the public web URL share links use. Provider API keys and the service role key live only in Edge Function secrets.
 - All writes are validated server-side with Zod (see "Write path" in PLAN.md). Client-side Zod is for UX only and doesn't count as validation.
 - Blocks are enforced in RLS: a blocked user can't see the blocker's content, and the reverse holds too. Mutes are a feed and notification filter only.
 - Point the Supabase MCP and any agent tooling at the **dev** project only, never production. `.mcp.json` has `supabase-local` (the local stack) and `supabase-dev` (hosted dev project `wqlhdidksfasiegcolhv`, read-only).

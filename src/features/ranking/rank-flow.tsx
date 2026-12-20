@@ -15,6 +15,8 @@ import { Screen } from '@/components/ui/screen';
 import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
 import type { WorkSummary } from '@/features/library/queries';
+import { useMyProfile } from '@/features/profile/queries';
+import { personBookPath, publicUrl, type ShareOutcome, shareLink } from '@/features/share/share';
 import { formatNumber } from '@/i18n/format';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/error-message';
@@ -431,8 +433,42 @@ function RankResult({ subjectId, since }: { subjectId: string; since: number }) 
           {below ? <Neighbour label={t('ranking.below')} book={below} /> : null}
         </View>
       ) : null}
+      <ShareRanking entry={entry} />
       <Button label={t('common.done')} onPress={close} />
     </Screen>
+  );
+}
+
+// Shares a link to the public page for this book on my list (it shows the rank, score and
+// review, within my privacy setting).
+function ShareRanking({ entry }: { entry: RankedBook }) {
+  const { t } = useTranslation();
+  const { data: profile } = useMyProfile();
+  const [outcome, setOutcome] = useState<ShareOutcome | null>(null);
+  if (!profile?.username) return null;
+  const username = profile.username;
+  const message =
+    entry.score === null
+      ? t('share.rankedMessage', { title: entry.work.title, rank: formatNumber(entry.overallRank) })
+      : t('share.rankedMessageScore', {
+          title: entry.work.title,
+          rank: formatNumber(entry.overallRank),
+          score: formatScore(entry.score),
+        });
+  return (
+    <View style={styles.gap}>
+      <Button
+        variant="secondary"
+        label={t('share.action')}
+        onPress={() =>
+          void shareLink(message, publicUrl(personBookPath(username, entry.workId))).then(
+            setOutcome,
+            () => setOutcome(null),
+          )
+        }
+      />
+      {outcome === 'copied' ? <FormMessage tone="success" message={t('share.copied')} /> : null}
+    </View>
   );
 }
 

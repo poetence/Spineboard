@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import type { GenerateMetadataFunction } from 'expo-router/server';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -16,6 +17,7 @@ import { ReviewText } from '@/features/library/review-text';
 import { StarDisplay } from '@/features/library/stars';
 import { formatScore } from '@/features/ranking/format';
 import { useRankedBooks } from '@/features/ranking/queries';
+import { fetchPersonBook, personBookMetadata, requestUrl } from '@/features/share/metadata';
 import { Avatar } from '@/features/social/avatar';
 import { displayName } from '@/features/social/names';
 import { useProfileByUsername } from '@/features/social/queries';
@@ -24,6 +26,15 @@ import { radius, space, useColors } from '@/theme';
 
 // One person's take on one book: where it sits in their ranking, their rating and review.
 // This is the page a shared ranking links to.
+// Link previews (web server output only): cover, title, rank and score.
+export const generateMetadata: GenerateMetadataFunction = async (request, params) => {
+  const { person, book, take } = await fetchPersonBook(
+    String(params.username ?? ''),
+    String(params.workId ?? ''),
+  );
+  return personBookMetadata(person, book, take, requestUrl(request));
+};
+
 export default function PersonBookScreen() {
   const { t } = useTranslation();
   const colors = useColors();

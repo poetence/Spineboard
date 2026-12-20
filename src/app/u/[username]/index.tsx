@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import type { GenerateMetadataFunction } from 'expo-router/server';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -24,8 +25,13 @@ import {
   useSetBlock,
   useSetMute,
 } from '@/features/social/queries';
+import { fetchPerson, profileMetadata, requestUrl } from '@/features/share/metadata';
 import { errorMessage } from '@/lib/error-message';
 import { space, useColors } from '@/theme';
+
+// Link previews (web server output only).
+export const generateMetadata: GenerateMetadataFunction = async (request, params) =>
+  profileMetadata(await fetchPerson(String(params.username ?? '')), requestUrl(request));
 
 export default function PersonScreen() {
   const { t } = useTranslation();

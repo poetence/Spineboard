@@ -452,7 +452,15 @@
     "nothingYet": "{{name}} hasn’t shared anything about this book yet.",
     "openBook": "See the book",
     "joinPitch": "Spineboard is a place to track what you read and rank your books, one choice at a time.",
-    "join": "Join Spineboard"
+    "join": "Join Spineboard",
+    "meta": {
+      "profileTitle": "{{name}} (@{{username}}) on Spineboard",
+      "profileDescription": "See what {{name}} is reading and how they rank their books on Spineboard.",
+      "bookTitle": "{{name}} on {{title}}",
+      "byAuthor": "by {{author}}",
+      "rating": "{{rating}} stars",
+      "profileTitleUsername": "@{{username}} on Spineboard"
+    }
   },
   "relativeTime": {
     "now": "now",

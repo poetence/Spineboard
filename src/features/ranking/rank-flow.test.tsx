@@ -16,7 +16,9 @@ jest.mock('@/lib/api', () => {
 jest.mock('@/lib/env', () => ({
   env: { supabaseUrl: 'http://localhost', supabaseAnonKey: 'x'.repeat(20), authProviders: [] },
 }));
-// The result screen reads the refreshed list; keep it loading so tests stop at the submit.
+// The result screen reads the refreshed list: it stays loading so tests stop at the submit, or
+// fails when mockListFails is set.
+let mockListFails = false;
 jest.mock('@/lib/supabase', () => {
   const pending = {
     from: () => pending,
@@ -25,7 +27,9 @@ jest.mock('@/lib/supabase', () => {
     order: () => pending,
     maybeSingle: () => pending,
     returns: () => pending,
-    then: () => undefined,
+    then: (_resolve: unknown, reject: (e: Error) => void) => {
+      if (mockListFails) reject(new Error('offline'));
+    },
   };
   return { supabase: pending };
 });
@@ -84,7 +88,10 @@ async function doubleTap(element: ReturnType<typeof screen.getByRole>) {
   });
 }
 
-beforeEach(() => mockCallFunction.mockReset());
+beforeEach(() => {
+  mockCallFunction.mockReset();
+  mockListFails = false;
+});
 afterEach(() => client.clear());
 
 describe('RankFlow', () => {
@@ -156,6 +163,21 @@ describe('RankFlow', () => {
         { opponentWorkId: 'b', outcome: 'opponent_better' },
       ],
     });
+  });
+
+  it('if the list cannot load after placing, says the book is placed and offers a retry', async () => {
+    mockListFails = true;
+    mockCallFunction.mockResolvedValue({ version: 8 });
+    await renderFlow();
+    await fireEvent.press(screen.getByRole('button', { name: 'It was fine' }));
+    expect(
+      await screen.findByText(
+        'Your book is placed, but we couldn’t load your list. Check your connection and try again.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Done' })).toBeOnTheScreen();
+    expect(mockCallFunction).toHaveBeenCalledTimes(1);
   });
 
   it('a double tap on the last answer submits once', async () => {

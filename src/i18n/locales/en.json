@@ -292,6 +292,7 @@
     "placing": "Finding its place…",
     "conflictNotice": "Your list changed on another device. We kept the answers that still apply.",
     "reloadFailed": "We couldn’t reload your list to finish placing this book. Check your connection and try again.",
+    "placedLoadFailed": "Your book is placed, but we couldn’t load your list. Check your connection and try again.",
     "resultRank": "#{{rank}} overall",
     "resultRankScore": "#{{rank}} overall · {{score}}",
     "scoresSoon_one": "Scores appear once you’ve ranked {{formatted}} more book.",

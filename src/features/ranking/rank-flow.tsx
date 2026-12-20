@@ -71,7 +71,8 @@ export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
-  const [placed, setPlaced] = useState(false);
+  // When the insert that placed the book was sent: the result only trusts list data newer than it.
+  const [placedSince, setPlacedSince] = useState<number | null>(null);
   const [recoveryFailed, setRecoveryFailed] = useState(false);
   // One insert in flight at a time: the second tap of a double tap on the last question (or on an
   // empty bucket) must not submit again. (A stale double tap on an earlier question is harmless:
@@ -82,6 +83,7 @@ export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
     const view = resolve(snap.ids.length, given);
     if (!view.done || submitting.current) return;
     submitting.current = true;
+    const sentAt = Date.now();
     insert.mutate(
       {
         workId: subject.id,
@@ -93,7 +95,7 @@ export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
       {
         onSuccess: () => {
           submitting.current = false;
-          setPlaced(true);
+          setPlacedSince(sentAt);
         },
         onError: (error) => {
           submitting.current = false;
@@ -153,7 +155,7 @@ export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
     setAnswers(answers.slice(0, -1));
   }
 
-  if (placed) return <RankResult subjectId={subject.id} />;
+  if (placedSince !== null) return <RankResult subjectId={subject.id} since={placedSince} />;
 
   if (!snapshot) {
     return (
@@ -367,7 +369,7 @@ function Choice({ work, onPress }: { work: WorkSummary; onPress: () => void }) {
 }
 
 // Reads the refreshed list (the mutation invalidates it) to show where the book landed.
-function RankResult({ subjectId }: { subjectId: string }) {
+function RankResult({ subjectId, since }: { subjectId: string; since: number }) {
   const { t } = useTranslation();
   const colors = useColors();
   const ranked = useMyRankedBooks();
@@ -375,10 +377,23 @@ function RankResult({ subjectId }: { subjectId: string }) {
   const index = list.findIndex((b) => b.workId === subjectId);
   const entry = index >= 0 ? list[index] : null;
 
-  if (!entry || ranked.isFetching) {
+  // Show the list once it has been loaded since the insert was sent; later background refetches
+  // (and their failures) don't matter. Until then: a spinner while it loads, and if it can't
+  // load, say the book is placed and offer Try again or Done (never an endless spinner, never a
+  // stale position: a re-ranked book is still at its old place in the cached list).
+  const fresh = ranked.dataUpdatedAt >= since;
+  if (!fresh || !entry) {
     return (
       <Screen centered underHeader>
-        <ActivityIndicator accessibilityLabel={t('common.loading')} />
+        {ranked.isFetching ? (
+          <ActivityIndicator accessibilityLabel={t('common.loading')} />
+        ) : (
+          <View style={styles.gap}>
+            <FormMessage message={t('ranking.placedLoadFailed')} />
+            <Button label={t('common.tryAgain')} onPress={() => void ranked.refetch()} />
+            <Button variant="ghost" label={t('common.done')} onPress={close} />
+          </View>
+        )}
       </Screen>
     );
   }

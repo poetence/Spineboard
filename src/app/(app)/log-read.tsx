@@ -24,6 +24,7 @@ import {
   useMyReadsForWork,
   useMyShelfEntry,
 } from '@/features/library/queries';
+import { useMyRankedBooks } from '@/features/ranking/queries';
 import { StarRatingInput } from '@/features/library/stars';
 import { formatNumber } from '@/i18n/format';
 import { todayIso } from '@/lib/dates';
@@ -37,6 +38,7 @@ export default function LogReadScreen() {
   const work = useWork(workId);
   const reads = useMyReadsForWork(workId);
   const shelf = useMyShelfEntry(workId);
+  const ranked = useMyRankedBooks();
 
   if (work.isPending || reads.isPending || shelf.isPending) {
     return (
@@ -68,6 +70,8 @@ export default function LogReadScreen() {
       existing={existing ?? null}
       defaultEditionId={shelf.data?.edition_id ?? null}
       hasFinishedBefore={hasFinishedBefore}
+      // Unknown (still loading or failed) counts as ranked, so we never prompt twice.
+      isRanked={!ranked.data || ranked.data.some((b) => b.workId === workId)}
     />
   );
 }
@@ -77,11 +81,13 @@ function LogReadForm({
   existing,
   defaultEditionId,
   hasFinishedBefore,
+  isRanked,
 }: {
   work: Work;
   existing: Read | null;
   defaultEditionId: string | null;
   hasFinishedBefore: boolean;
+  isRanked: boolean;
 }) {
   const { t } = useTranslation();
   const colors = useColors();
@@ -159,7 +165,16 @@ function LogReadForm({
     setLocalErrors({});
     try {
       await logRead.mutateAsync(input);
-      close();
+      // Finishing a book you haven't ranked yet goes straight to "How was it?" (PLAN §4.1).
+      if (status === 'finished' && !isRanked) {
+        router.replace({
+          pathname: '/rank',
+          params:
+            rating === null ? { workId: work.id } : { workId: work.id, rating: String(rating) },
+        });
+      } else {
+        close();
+      }
     } catch {
       // Shown via logRead.error.
     }

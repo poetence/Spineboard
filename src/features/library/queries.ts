@@ -30,16 +30,17 @@ export type WorkSummary = {
   author: string | null;
 };
 
-const WORK_SUMMARY = 'works(id, title, default_cover_id, work_authors(position, authors(name)))';
+export const WORK_SUMMARY =
+  'works(id, title, default_cover_id, work_authors(position, authors(name)))';
 
-type RawWork = {
+export type RawWork = {
   id: string;
   title: string;
   default_cover_id: string | null;
   work_authors: { position: number; authors: { name: string } | null }[];
 };
 
-function toSummary(work: RawWork): WorkSummary {
+export function toSummary(work: RawWork): WorkSummary {
   const first = [...work.work_authors].sort((a, b) => a.position - b.position)[0];
   return {
     id: work.id,

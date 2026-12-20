@@ -149,6 +149,9 @@
     "upstream_unavailable": "Book sources aren’t responding. Try again in a moment.",
     "read_not_found": "We couldn’t find that read. It may have been deleted.",
     "read_in_progress": "You’re already reading this book. Finish or edit that read instead.",
+    "ranking_conflict": "Your ranking changed on another device. We’ve reloaded it; pick up where you left off.",
+    "book_not_read": "Mark this book as read before ranking it.",
+    "ranking_not_found": "That book isn’t in your ranking.",
     "internal": "Something went wrong on our side. Please try again.",
     "network": "Can’t reach Spineboard. Check your connection.",
     "auth": {
@@ -267,5 +270,47 @@
     "errors": {
       "finishedBeforeStart": "The finish date can’t be before the start date."
     }
+  },
+  "ranking": {
+    "title": "Rank",
+    "howWasIt": "How was it?",
+    "rerankHint": "Pick a feeling again, then we’ll find its new spot.",
+    "buckets": {
+      "loved": "Loved it",
+      "fine": "It was fine",
+      "disliked": "Didn’t like it"
+    },
+    "suggested": "Suggested from your rating",
+    "currentBucket": "Where it is now",
+    "whichMore": "Which did you like more?",
+    "remaining_one": "At most {{count}} more question",
+    "remaining_other": "At most {{count}} more questions",
+    "pick": "I liked {{title}} more",
+    "tooClose": "Too close to call",
+    "undo": "Undo",
+    "skip": "Skip for now",
+    "placing": "Finding its place…",
+    "conflictNotice": "Your list changed on another device. We kept the answers that still apply.",
+    "reloadFailed": "We couldn’t reload your list to finish placing this book. Check your connection and try again.",
+    "placedLoadFailed": "Your book is placed, but we couldn’t load your list. Check your connection and try again.",
+    "resultRank": "#{{rank}} overall",
+    "resultRankScore": "#{{rank}} overall · {{score}}",
+    "scoresSoon_one": "Scores appear once you’ve ranked {{formatted}} more book.",
+    "scoresSoon_other": "Scores appear once you’ve ranked {{formatted}} more books.",
+    "scoresRelative": "Scores are relative: they shift as you rank more books.",
+    "above": "Just above",
+    "below": "Just below",
+    "toRank_one": "To rank · {{formatted}}",
+    "toRank_other": "To rank · {{formatted}}",
+    "rank": "Rank",
+    "rankBook": "Rank {{title}}",
+    "rankIt": "Rank this book",
+    "rerank": "Re-rank",
+    "remove": "Remove from ranking",
+    "removeConfirm": "Tap again to remove",
+    "viewList": "List",
+    "viewGrid": "Grid",
+    "rankedBookLabel": "Number {{rank}}: {{title}}",
+    "rankedBookScoreLabel": "Number {{rank}}: {{title}}, scored {{score}}"
   }
 }

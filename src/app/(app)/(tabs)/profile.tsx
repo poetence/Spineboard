@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { ProfileLibrary } from '@/features/library/profile-library';
 import { useShelfCounts } from '@/features/library/queries';
+import { useMyRankedBooks } from '@/features/ranking/queries';
 import { useMyProfile } from '@/features/profile/queries';
 import { formatNumber } from '@/i18n/format';
 import { radius, space, useColors } from '@/theme';
@@ -16,8 +17,10 @@ export default function Profile() {
   const colors = useColors();
   const { data: profile } = useMyProfile();
   const counts = useShelfCounts(profile?.id ?? null);
+  const ranked = useMyRankedBooks();
   if (!profile) return null;
   const read = counts.data?.read ?? 0;
+  const rankedCount = ranked.data?.length ?? 0;
 
   const name = profile.display_name ?? profile.username ?? '';
   const initial = name.charAt(0).toUpperCase();
@@ -54,7 +57,7 @@ export default function Profile() {
           {t('profile.booksRead', { count: read, formatted: formatNumber(read) })}
         </AppText>
         <AppText variant="label">
-          {t('profile.booksRanked', { count: 0, formatted: formatNumber(0) })}
+          {t('profile.booksRanked', { count: rankedCount, formatted: formatNumber(rankedCount) })}
         </AppText>
       </View>
 

@@ -550,5 +550,15 @@
       "verify_jwt": true,
       "entrypoint": "./functions/delete-read/index.ts",
     },
+    "rank-insert": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/rank-insert/index.ts",
+    },
+    "rank-remove": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/rank-remove/index.ts",
+    },
   },
 }

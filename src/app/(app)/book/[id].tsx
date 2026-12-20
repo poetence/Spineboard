@@ -13,6 +13,7 @@ import { olCover } from '@/features/books/covers';
 import { EditionPicker, editionSummary } from '@/features/books/edition-picker';
 import { type Work, useEditions, useWork } from '@/features/books/queries';
 import { BookLibrarySection, BookReviewsSection } from '@/features/library/book-library-section';
+import { BookRankingSection } from '@/features/ranking/book-ranking-section';
 import { formatNumber } from '@/i18n/format';
 import { space, useColors } from '@/theme';
 
@@ -76,6 +77,7 @@ function BookDetailBody({ work }: { work: Work }) {
       </View>
 
       <BookLibrarySection workId={work.id} />
+      <BookRankingSection workId={work.id} />
 
       {summary ? (
         <View style={styles.section}>

@@ -799,7 +799,35 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      ranked_books: {
+        Row: {
+          bucket: Database['public']['Enums']['rank_bucket'];
+          bucket_size: number;
+          overall_rank: number | null;
+          position: number;
+          ranked_at: string;
+          score: number | null;
+          user_id: string;
+          work_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'rankings_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'rankings_work_id_fkey';
+            columns: ['work_id'];
+            isOneToOne: false;
+            referencedRelation: 'works';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Functions: {
       [_ in never]: never;

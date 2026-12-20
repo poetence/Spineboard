@@ -292,3 +292,36 @@ Added in M1: `expo-apple-authentication`, `expo-crypto`, `expo-secure-store`, `e
 - **Tests**: 24 pgTAP tests for the write functions (consistency rules, validation, one in-progress read, other users' reads out of reach, no direct client access); 3 HTTP tests for the functions; Jest for date and rating helpers, the shared schemas and spoiler hiding. Reads' visibility for private and blocked accounts was already covered in M1.
 - **Checked by hand**: web and the Android emulator against the local stack: shelving, starting and finishing a read, rating by tap and drag, spoiler reveal, diary, shelves grid, edit, delete, re-read.
 - **Fixed along the way**: on web, Pressable's `onPress` has no touch position (it comes from the DOM click), so the star input uses responder events; react-native-web switches ignored the theme's thumb colour (new shared `Toggle`); the log sheet falls back to the book page when opened by URL with no history.
+
+### M4: Pairwise ranking (done)
+
+- **Logic** (`src/ranking/`): binary insertion as a pure function of bucket size and answers (`resolve`), so undo is dropping the last answer; `replayAnswers` reuses earlier answers after a conflict; `scoreTenths` computes §4.2 in integer tenths with round half up, so TypeScript and SQL agree exactly; `bucketForRating`; `rankedList`.
+- **Database**: `private.score_tenths`; a `ranked_books` view (security invoker, so rankings RLS applies) with overall rank, bucket size and score, which is null until 5 books are ranked; `api.rank_insert` and `api.rank_remove`. Each takes a row lock on `ranking_state`, rejects a stale version (`ranking_conflict`), keeps positions dense and bumps the version.
+  - `rank_insert` **re-runs the insertion search over the stored bucket**: every comparison must be against the right pivot and the answers must lead to exactly the submitted position. Nobody can place a book where their answers don't put it.
+  - New error codes: `ranking_conflict`, `book_not_read`, `ranking_not_found`.
+- **Edge Functions**: `rank-insert` and `rank-remove`.
+- **App**:
+  - The ranking flow ("How was it?" with a bucket suggested from the rating → "Which did you like more?" with Too close to call, Undo and Skip → result with rank, score and neighbours). On a 409 it reloads, replays the answers that still apply and asks only what it doesn't know.
+  - Finishing an unranked book in the log sheet goes straight into the flow.
+  - The Ranked tab: a "To rank" tray of read books, and the ranked list as a list grouped by bucket or a grid with rank badges.
+  - The book page shows rank and score, with Re-rank and Remove.
+  - The profile shows the ranked count.
+- **Tests**:
+  - Every answer path for buckets of 0–9; truthful answers rebuild a hidden order (exhaustive up to 40, random up to 120 books); the ⌈log₂(k+1)⌉ bound up to 4,096.
+  - Score properties, plus 279 generated SQL/TS agreement cases (a Jest test keeps `085_ranking_scores.sql` in sync with `scoreTenths`).
+  - 31 pgTAP tests for the write path and view.
+  - HTTP tests, including two concurrent inserts where exactly one wins and the other gets a 409.
+  - Component tests for the flow's submit payload, undo and both 409 recovery paths.
+- **Checked by hand**: web and the Android emulator against the local stack: first book, comparisons, too close, undo, skip, scores appearing at the fifth book, re-rank into another bucket, removal, the hand-off from the log sheet, and a real conflict (a book removed through the API mid-flow; the stored comparison log shows only the replayed answer).
+- **Fixed after code review**:
+  - A ranked book being re-read can be re-ranked: anything on the read shelf, with a finished read or already ranked can be ranked.
+  - A failed background refetch no longer unmounts the flow.
+  - A double tap can't submit twice.
+  - A failed reload after a conflict shows an error with Try again / Undo instead of a spinner or a retry loop.
+- **Fixed in the second hand-test pass**:
+  - The result screen spun forever when the list couldn't load after a successful save. It now says the book is placed and offers Try again / Done.
+  - A failed background profile refetch (with the profile cached) replaced the whole app with an error screen. This dated from M1.
+- **Deferred**:
+  - The `ranked` feed event (with the score snapshot) comes with the M5 feed triggers.
+  - The result screen's share card comes with M5's share pages.
+  - "Tune my list" (§4.1 b) is still to come.

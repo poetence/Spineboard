@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
-import { Text, useWindowDimensions } from 'react-native';
+import { Platform, Text, useWindowDimensions } from 'react-native';
 
 import { fontFamily, useColors } from '@/theme';
 
@@ -20,8 +20,10 @@ export default function TabsLayout() {
   const colors = useColors();
   // On Android and web, SymbolView draws the icon as a font glyph that scales with the OS text
   // size inside a fixed box, so large text clips it. Divide the glyph size by the font scale
-  // and keep the box at full size (its style wins over the size-derived one).
+  // and keep the box at full size (its style wins over the size-derived one). iOS draws SF
+  // Symbols at the given size, whatever the text size, so it keeps the size as is.
   const { fontScale } = useWindowDimensions();
+  const glyphScale = Platform.OS === 'ios' ? 1 : fontScale;
   return (
     <Tabs
       screenOptions={({ route }) => ({
@@ -46,7 +48,7 @@ export default function TabsLayout() {
             <SymbolView
               name={name}
               tintColor={color}
-              size={size / fontScale}
+              size={size / glyphScale}
               style={{ width: size, height: size }}
             />
           ) : null;

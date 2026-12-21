@@ -535,6 +535,11 @@
       "verify_jwt": true,
       "entrypoint": "./functions/book-resolve/index.ts",
     },
+    "avatar": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/avatar/index.ts",
+    },
     "set-shelf": {
       "enabled": true,
       "verify_jwt": true,

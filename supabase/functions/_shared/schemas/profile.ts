@@ -29,6 +29,20 @@ export const updateProfileSchema = z
 export type UpdateProfileInput = z.input<typeof updateProfileSchema>;
 export type UpdateProfilePatch = z.output<typeof updateProfileSchema>;
 
+// Profile photos (the avatar function). The app crops to a square and shrinks to AVATAR_SIZE
+// pixels before uploading; the bucket refuses anything over AVATAR_MAX_BYTES.
+export const AVATAR_SIZE = 512;
+export const AVATAR_MAX_BYTES = 1024 * 1024;
+
+// prepare: a signed upload URL for a new photo. set: use the uploaded photo. remove: no photo.
+export const avatarSchema = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('prepare') }),
+  z.strictObject({ action: z.literal('set'), path: z.string().min(1).max(100) }),
+  z.strictObject({ action: z.literal('remove') }),
+]);
+
+export type AvatarInput = z.input<typeof avatarSchema>;
+
 export const deleteAccountSchema = z.strictObject({
   confirm: z.literal(true),
 });

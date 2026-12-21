@@ -23,6 +23,8 @@ export const APP_ERROR_STATUS = {
   follow_request_not_found: 404,
   avatar_invalid: 400,
   rate_limited: 429,
+  import_not_found: 404,
+  import_finished: 409,
   internal: 500,
 } as const;
 

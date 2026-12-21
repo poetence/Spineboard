@@ -301,6 +301,113 @@ export type Database = {
           },
         ];
       };
+      import_items: {
+        Row: {
+          author: string | null;
+          created_at: string;
+          import_id: string;
+          isbn13: string | null;
+          payload: Json | null;
+          position: number;
+          status: Database['public']['Enums']['import_item_status'];
+          title: string;
+          updated_at: string;
+          user_id: string;
+          work_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          author?: string | null;
+          created_at?: string;
+          import_id: string;
+          isbn13?: string | null;
+          payload?: Json | null;
+          position: number;
+          status?: Database['public']['Enums']['import_item_status'];
+          title: string;
+          updated_at?: string;
+          user_id: string;
+          work_id?: string | null;
+        };
+        Update: {
+          author?: string | null;
+          created_at?: string;
+          import_id?: string;
+          isbn13?: string | null;
+          payload?: Json | null;
+          position?: number;
+          status?: Database['public']['Enums']['import_item_status'];
+          title?: string;
+          updated_at?: string;
+          user_id?: string;
+          work_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'import_items_import_id_fkey';
+            columns: ['import_id'];
+            isOneToOne: false;
+            referencedRelation: 'imports';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'import_items_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'import_items_work_id_fkey';
+            columns: ['work_id'];
+            isOneToOne: false;
+            referencedRelation: 'works';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      imports: {
+        Row: {
+          created_at: string;
+          finished_at: string | null;
+          id: string;
+          source: Database['public']['Enums']['import_source'];
+          status: Database['public']['Enums']['import_status'];
+          total: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          finished_at?: string | null;
+          id?: string;
+          source: Database['public']['Enums']['import_source'];
+          status?: Database['public']['Enums']['import_status'];
+          total: number;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          finished_at?: string | null;
+          id?: string;
+          source?: Database['public']['Enums']['import_source'];
+          status?: Database['public']['Enums']['import_status'];
+          total?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'imports_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       mutes: {
         Row: {
           created_at: string;
@@ -904,6 +1011,10 @@ export type Database = {
       feed_event_type:
         'started_reading' | 'finished_read' | 'reviewed' | 'ranked' | 'want_to_read' | 'followed';
       follow_status: 'pending' | 'accepted';
+      import_item_status:
+        'pending' | 'imported' | 'already_there' | 'not_found' | 'failed' | 'skipped';
+      import_source: 'goodreads' | 'storygraph';
+      import_status: 'running' | 'done' | 'cancelled';
       match_confidence: 'exact' | 'fuzzy';
       rank_bucket: 'loved' | 'fine' | 'disliked';
       read_status: 'in_progress' | 'finished' | 'dnf';
@@ -1047,6 +1158,16 @@ export const Constants = {
         'followed',
       ],
       follow_status: ['pending', 'accepted'],
+      import_item_status: [
+        'pending',
+        'imported',
+        'already_there',
+        'not_found',
+        'failed',
+        'skipped',
+      ],
+      import_source: ['goodreads', 'storygraph'],
+      import_status: ['running', 'done', 'cancelled'],
       match_confidence: ['exact', 'fuzzy'],
       rank_bucket: ['loved', 'fine', 'disliked'],
       read_status: ['in_progress', 'finished', 'dnf'],

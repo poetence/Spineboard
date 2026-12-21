@@ -172,6 +172,8 @@
     "follow_request_not_found": "That follow request is gone. They may have cancelled it.",
     "avatar_invalid": "That photo couldn’t be used. Try a different one.",
     "rate_limited": "That’s a lot in a short time. Try again in a few minutes.",
+    "import_not_found": "That import couldn’t be found.",
+    "import_finished": "That import has already finished.",
     "internal": "Something went wrong on our side. Please try again.",
     "network": "Can’t reach Spineboard. Check your connection.",
     "auth": {

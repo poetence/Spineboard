@@ -35,7 +35,9 @@ export function Avatar({
       importantForAccessibility="no-hide-descendants"
       style={[styles.circle, { width: size, height: size, backgroundColor: background }]}
     >
+      {/* Sized to the circle, not the OS text size (like cover art): it's decorative. */}
       <AppText
+        allowFontScaling={false}
         style={{
           color: colors.paper,
           fontFamily: fontFamily.display,

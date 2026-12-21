@@ -137,7 +137,8 @@ export function StarRatingInput({ value, onChange, size = 36 }: InputProps) {
     >
       {[0, 1, 2, 3, 4].map((i) => (
         <View key={i} pointerEvents="none">
-          <Star fill={starFill(value, i)} size={size} on={colors.gilt} off={colors.rule} />
+          {/* Empty stars are the control's only outline here, so they get the 3:1 outline color. */}
+          <Star fill={starFill(value, i)} size={size} on={colors.gilt} off={colors.outline} />
         </View>
       ))}
     </View>

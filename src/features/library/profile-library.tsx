@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadError } from '@/components/ui/load-error';
 import { Segmented } from '@/components/ui/segmented';
 import { useUserId } from '@/features/auth/auth-provider';
 import { formatNumber } from '@/i18n/format';
@@ -58,7 +59,7 @@ function Shelves({ userId }: { userId: string }) {
               style={[
                 styles.chip,
                 {
-                  borderColor: selected ? colors.ink : colors.rule,
+                  borderColor: selected ? colors.ink : colors.outline,
                   backgroundColor: selected ? colors.shelf : 'transparent',
                 },
               ]}
@@ -73,6 +74,8 @@ function Shelves({ userId }: { userId: string }) {
       </View>
       {shelf.isPending ? (
         <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+      ) : shelf.isError && !shelf.data ? (
+        <LoadError error={shelf.error} onRetry={() => void shelf.refetch()} />
       ) : shelf.data && shelf.data.length > 0 ? (
         <ShelfGrid works={shelf.data.map((item) => item.work)} />
       ) : (
@@ -89,6 +92,9 @@ function Diary({ userId }: { userId: string }) {
   const diary = useDiary(userId);
   if (diary.isPending) {
     return <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />;
+  }
+  if (diary.isError && !diary.data) {
+    return <LoadError error={diary.error} onRetry={() => void diary.refetch()} />;
   }
   if (!diary.data || diary.data.length === 0) {
     return <EmptyState title={t('library.tabs.diary')} body={t('library.emptyDiary')} />;

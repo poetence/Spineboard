@@ -3,13 +3,13 @@ import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator } from 'react-native';
 
-import { FormMessage } from '@/components/ui/form-message';
+import { LoadError } from '@/components/ui/load-error';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { useWork } from '@/features/books/queries';
 import { useMyReadsForWork } from '@/features/library/queries';
 import { useMyRankedBooks, useRankingVersion } from '@/features/ranking/queries';
 import { RankFlow } from '@/features/ranking/rank-flow';
-import { errorMessage } from '@/lib/error-message';
 import { useColors } from '@/theme';
 
 export default function RankScreen() {
@@ -31,10 +31,24 @@ export default function RankScreen() {
     return (
       <Screen centered underHeader>
         {failed ? (
-          <FormMessage message={errorMessage(t, work.error ?? ranked.error ?? version.error)} />
+          <LoadError
+            error={work.error ?? ranked.error ?? version.error}
+            onRetry={() => {
+              void work.refetch();
+              void ranked.refetch();
+              void version.refetch();
+            }}
+          />
         ) : (
           <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
         )}
+      </Screen>
+    );
+  }
+  if (work.data === null) {
+    return (
+      <Screen centered underHeader>
+        <EmptyState title={t('books.notFoundTitle')} body={t('books.notFoundBody')} />
       </Screen>
     );
   }

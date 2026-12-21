@@ -36,3 +36,19 @@ describe('fieldErrors', () => {
     expect(fieldErrors(t, new ApiError('internal'))).toEqual({});
   });
 });
+
+describe('network failures', () => {
+  it.each([
+    'TypeError: Failed to fetch',
+    'NetworkError when attempting to fetch resource.',
+    'Load failed',
+    'Network request failed',
+  ])('reads %j from a database read as a connection problem', (message) => {
+    expect(errorMessage(t, { message, code: '' })).toBe('errors.network');
+  });
+  it('keeps other read errors as server errors', () => {
+    expect(errorMessage(t, { message: 'permission denied', code: '42501' })).toBe(
+      'errors.internal',
+    );
+  });
+});

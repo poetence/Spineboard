@@ -8,6 +8,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormMessage } from '@/components/ui/form-message';
+import { LoadError } from '@/components/ui/load-error';
 import { Screen } from '@/components/ui/screen';
 import { Segmented } from '@/components/ui/segmented';
 import { useUserId } from '@/features/auth/auth-provider';
@@ -49,7 +50,7 @@ export default function PersonScreen() {
   if (profile.isError && !profile.data) {
     return (
       <Screen centered underHeader>
-        <FormMessage message={errorMessage(t, profile.error)} />
+        <LoadError error={profile.error} onRetry={() => void profile.refetch()} />
       </Screen>
     );
   }
@@ -128,6 +129,9 @@ function Ranked({ userId }: { userId: string }) {
   const { t } = useTranslation();
   const ranked = useRankedBooks(userId);
   if (ranked.isPending) return <ActivityIndicator accessibilityLabel={t('common.loading')} />;
+  if (ranked.isError && !ranked.data) {
+    return <LoadError error={ranked.error} onRetry={() => void ranked.refetch()} />;
+  }
   if (!ranked.data || ranked.data.length === 0) {
     return <AppText color="fadedInk">{t('social.nothingRanked')}</AppText>;
   }

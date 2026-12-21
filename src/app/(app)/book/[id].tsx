@@ -15,6 +15,7 @@ import { type Work, useEditions, useWork } from '@/features/books/queries';
 import { BookLibrarySection, BookReviewsSection } from '@/features/library/book-library-section';
 import { BookRankingSection } from '@/features/ranking/book-ranking-section';
 import { formatNumber } from '@/i18n/format';
+import { errorMessage } from '@/lib/error-message';
 import { space, useColors } from '@/theme';
 
 export default function BookDetail() {
@@ -30,14 +31,21 @@ export default function BookDetail() {
       </Screen>
     );
   }
-  if (work.isError) {
+  if (work.isError && work.data === undefined) {
     return (
       <Screen underHeader centered>
         <EmptyState
           title={t('books.loadFailed')}
-          body={t('errors.internal')}
+          body={errorMessage(t, work.error)}
           action={<Button label={t('common.tryAgain')} onPress={() => void work.refetch()} />}
         />
+      </Screen>
+    );
+  }
+  if (!work.data) {
+    return (
+      <Screen underHeader centered>
+        <EmptyState title={t('books.notFoundTitle')} body={t('books.notFoundBody')} />
       </Screen>
     );
   }

@@ -7,6 +7,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadError } from '@/components/ui/load-error';
 import { Screen } from '@/components/ui/screen';
 import { useUserId } from '@/features/auth/auth-provider';
 import { useShelf } from '@/features/library/queries';
@@ -32,6 +33,8 @@ export default function Log() {
 
       {reading.isPending ? (
         <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+      ) : reading.isError && !reading.data ? (
+        <LoadError error={reading.error} onRetry={() => void reading.refetch()} />
       ) : reading.data && reading.data.length > 0 ? (
         <View style={styles.list}>
           <AppText variant="heading" accessibilityRole="header">

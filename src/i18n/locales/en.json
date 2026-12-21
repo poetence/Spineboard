@@ -211,14 +211,18 @@
       "ebook": "Ebook",
       "audiobook": "Audiobook",
       "other": "Other format"
-    }
+    },
+    "notFoundTitle": "Book not found",
+    "notFoundBody": "The link may be wrong, or the book is no longer in our catalog."
   },
   "author": {
     "photoAlt": "Photo of {{name}}",
     "about": "About",
     "worksTitle": "On Spineboard",
     "worksBody": "Books by {{name}} that readers have added so far.",
-    "loadFailed": "We couldn’t load this author."
+    "loadFailed": "We couldn’t load this author.",
+    "notFoundTitle": "Author not found",
+    "notFoundBody": "The link may be wrong, or the author is no longer in our catalog."
   },
   "dates": {
     "none": "No date",

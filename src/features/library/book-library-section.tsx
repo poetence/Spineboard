@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/form-message';
+import { LoadError } from '@/components/ui/load-error';
 import { errorMessage } from '@/lib/error-message';
 import { haptics } from '@/lib/haptics';
 import { space } from '@/theme';
@@ -24,6 +25,20 @@ export function BookLibrarySection({ workId }: { workId: string }) {
 
   const openLog = (readId?: string) =>
     router.push({ pathname: '/log-read', params: readId ? { workId, readId } : { workId } });
+
+  // Without your shelf and reads, the picker would claim the book isn't shelved.
+  const failed = [shelf, reads].find((q) => q.isError && q.data === undefined);
+  if (failed) {
+    return (
+      <LoadError
+        error={failed.error}
+        onRetry={() => {
+          void shelf.refetch();
+          void reads.refetch();
+        }}
+      />
+    );
+  }
 
   return (
     <View style={styles.section}>
@@ -58,6 +73,9 @@ export function BookLibrarySection({ workId }: { workId: string }) {
 export function BookReviewsSection({ workId }: { workId: string }) {
   const { t } = useTranslation();
   const reviews = useWorkReviews(workId);
+  if (reviews.isError && !reviews.data) {
+    return <LoadError error={reviews.error} onRetry={() => void reviews.refetch()} />;
+  }
   if (!reviews.data || reviews.data.length === 0) return null;
   return (
     <View>

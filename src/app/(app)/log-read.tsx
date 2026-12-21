@@ -10,6 +10,8 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { DateField } from '@/components/ui/date-field';
 import { FormMessage } from '@/components/ui/form-message';
+import { LoadError } from '@/components/ui/load-error';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
 import { Toggle } from '@/components/ui/toggle';
@@ -48,10 +50,25 @@ export default function LogReadScreen() {
       </Screen>
     );
   }
-  if (work.isError || reads.isError) {
+  // Only when there's nothing to show: a failed background refetch keeps the cached data, and
+  // must never throw away a half-written review.
+  if ((work.isError && !work.data) || (reads.isError && !reads.data)) {
     return (
       <Screen centered underHeader>
-        <FormMessage message={errorMessage(t, work.error ?? reads.error)} />
+        <LoadError
+          error={work.error ?? reads.error}
+          onRetry={() => {
+            void work.refetch();
+            void reads.refetch();
+          }}
+        />
+      </Screen>
+    );
+  }
+  if (!work.data || !reads.data) {
+    return (
+      <Screen centered underHeader>
+        <EmptyState title={t('books.notFoundTitle')} body={t('books.notFoundBody')} />
       </Screen>
     );
   }

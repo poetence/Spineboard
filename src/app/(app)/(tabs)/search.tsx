@@ -28,16 +28,25 @@ type Mode = 'books' | 'people';
 
 export default function Search() {
   const { t } = useTranslation();
-  const params = useLocalSearchParams<{ mode?: string }>();
+  const params = useLocalSearchParams<{ mode?: string; q?: string }>();
   const [mode, setMode] = useState<Mode>(params.mode === 'people' ? 'people' : 'books');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(params.q ?? '');
   const debounced = useDebouncedValue(query, 350);
 
-  // A "Find people" link can switch an open Search tab to people.
+  // A "Find people" link can switch an open Search tab to people, and a book search link (from
+  // an import's not-found list) can fill in the query.
   const [lastParam, setLastParam] = useState(params.mode);
   if (params.mode !== lastParam) {
     setLastParam(params.mode);
     if (params.mode === 'people' || params.mode === 'books') setMode(params.mode);
+  }
+  const [lastQuery, setLastQuery] = useState(params.q);
+  if (params.q !== lastQuery) {
+    setLastQuery(params.q);
+    if (params.q) {
+      setMode('books');
+      setQuery(params.q);
+    }
   }
 
   return (

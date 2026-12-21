@@ -30,6 +30,11 @@ export default function Log() {
         variant="secondary"
         onPress={() => router.push('/search')}
       />
+      <Button
+        variant="ghost"
+        label={t('log.importLibrary')}
+        onPress={() => router.push('/import')}
+      />
 
       {reading.isPending ? (
         <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />

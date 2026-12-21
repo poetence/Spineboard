@@ -1,4 +1,5 @@
-// Design tokens. Palette and type pairing come from docs/PLAN.md §6. Change them here only.
+// Design tokens. Palette and type pairing come from docs/PLAN.md §6. Change them here only:
+// contrast.test.ts checks every pairing the UI uses against WCAG AA.
 
 export const palette = {
   light: {
@@ -6,12 +7,14 @@ export const palette = {
     shelf: '#EBE3D3',
     ink: '#1E1A16',
     fadedInk: '#6B6158',
+    // Dividers only (decorative). Anything that marks out a control uses outline.
     rule: '#D9CFBD',
+    outline: '#8A7F70',
     oxblood: '#8E2C24',
     onOxblood: '#FBF7F0',
-    gilt: '#B8862B',
+    gilt: '#A77A27',
     bottleGreen: '#2E4B3C',
-    fadedBrick: '#A0604F',
+    fadedBrick: '#965949',
     danger: '#9B2C1F',
   },
   dark: {
@@ -20,7 +23,8 @@ export const palette = {
     ink: '#EEE6D6',
     fadedInk: '#A89D8F',
     rule: '#3A322B',
-    oxblood: '#C8564A',
+    outline: '#6F675F',
+    oxblood: '#CD665B',
     onOxblood: '#15110E',
     gilt: '#D4A94F',
     bottleGreen: '#6E9C80',

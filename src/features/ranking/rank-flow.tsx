@@ -272,7 +272,7 @@ function BucketStep({
               style={({ pressed }) => [
                 styles.bucket,
                 {
-                  borderColor: isSuggested ? colors.oxblood : colors.rule,
+                  borderColor: isSuggested ? colors.oxblood : colors.outline,
                   backgroundColor: isSuggested ? colors.shelf : 'transparent',
                   opacity: pressed ? 0.7 : 1,
                 },

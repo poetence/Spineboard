@@ -230,7 +230,7 @@ function LogReadForm({
                   styles.segment,
                   {
                     backgroundColor: selected ? colors.oxblood : colors.shelf,
-                    borderColor: selected ? colors.oxblood : colors.rule,
+                    borderColor: selected ? colors.oxblood : colors.outline,
                   },
                 ]}
               >

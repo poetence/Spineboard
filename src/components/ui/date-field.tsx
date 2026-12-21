@@ -47,7 +47,7 @@ export function DateField({ label, value, onChange, min, max, clearable = true, 
           accessibilityState={{ expanded: open }}
           style={[
             styles.button,
-            { backgroundColor: colors.shelf, borderColor: error ? colors.danger : colors.rule },
+            { backgroundColor: colors.shelf, borderColor: error ? colors.danger : colors.outline },
           ]}
         >
           <AppText color={value ? 'ink' : 'fadedInk'}>{display}</AppText>

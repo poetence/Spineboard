@@ -35,6 +35,18 @@ export const palette = {
 
 export type ColorScheme = keyof typeof palette;
 
+// Sign-in provider buttons wear the provider's required colors, not our palette (Google's
+// Sign in with Google branding guidelines, custom button, light and dark themes).
+export const providerBrand = {
+  google: {
+    light: { fill: '#FFFFFF', stroke: '#747775', text: '#1F1F1F' },
+    dark: { fill: '#131314', stroke: '#8E918F', text: '#E3E3E3' },
+  },
+} as const satisfies Record<
+  string,
+  Record<ColorScheme, { fill: string; stroke: string; text: string }>
+>;
+
 // What shows through the clear parts of a transparent profile photo, in both themes (web draws
 // the image on it before upload; native photos keep transparency and sit on it), so a logo
 // looks the same everywhere.

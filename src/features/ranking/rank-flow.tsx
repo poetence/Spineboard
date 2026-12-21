@@ -4,10 +4,19 @@
 // changed elsewhere meanwhile (409), we reload, replay the answers that still apply and only ask
 // what we don't know yet.
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Animated,
+  Easing,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 
+import { Announce } from '@/components/ui/announce';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/form-message';
@@ -17,9 +26,11 @@ import { olCover } from '@/features/books/covers';
 import type { WorkSummary } from '@/features/library/queries';
 import { useMyProfile } from '@/features/profile/queries';
 import { personBookPath, publicUrl, type ShareOutcome, shareLink } from '@/features/share/share';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { formatNumber } from '@/i18n/format';
 import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/error-message';
+import { haptics } from '@/lib/haptics';
 import { BUCKETS, type Bucket, SCORE_VISIBILITY_THRESHOLD } from '@/ranking/constants';
 import { bucketForRating } from '@/ranking/score';
 import {
@@ -131,6 +142,7 @@ export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
 
   function chooseBucket(bucket: Bucket) {
     if (submitting.current || snapshot) return;
+    haptics.select();
     const snap = snapshotOf(bucket, ranked, subject.id, version);
     setSnapshot(snap);
     setAnswers([]);
@@ -204,7 +216,9 @@ export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
 
   const opponent = snapshot.books.get(snapshot.ids[view.pivot]!)!;
   return (
+    // A fresh step per pair: its pick motion and the screen-reader announcement start over.
     <CompareStep
+      key={`${opponent.id}:${answers.length}`}
       subject={subject}
       opponent={opponent}
       remaining={maxComparisons(view.hi - view.lo)}
@@ -293,6 +307,12 @@ function BucketStep({
   );
 }
 
+// Picking a cover settles it: the pick lifts a little, the other book fades, then the next pair
+// arrives (fading in). With reduce motion on, none of that: the next pair appears at once.
+const PICK_MS = 180;
+const ARRIVE_MS = 200;
+const useNativeDriver = Platform.OS !== 'web';
+
 function CompareStep({
   subject,
   opponent,
@@ -309,23 +329,78 @@ function CompareStep({
   onUndo: () => void;
 }) {
   const { t } = useTranslation();
+  const reduced = useReducedMotion();
+  const [picked, setPicked] = useState<'better' | 'worse' | null>(null);
+  // Animated values live for the whole step (state, not refs, so render may read them).
+  const [pick] = useState(() => new Animated.Value(0));
+  const [arrive] = useState(() => new Animated.Value(reduced ? 1 : 0));
+
+  useEffect(() => {
+    if (reduced) arrive.setValue(1);
+    else
+      Animated.timing(arrive, {
+        toValue: 1,
+        duration: ARRIVE_MS,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver,
+      }).start();
+  }, [arrive, reduced]);
+
+  function choose(a: Answer) {
+    if (picked) return;
+    haptics.select();
+    if (reduced || a === 'too_close') {
+      onAnswer(a);
+      return;
+    }
+    setPicked(a);
+    Animated.timing(pick, {
+      toValue: 1,
+      duration: PICK_MS,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver,
+    }).start(({ finished }) => {
+      if (finished) onAnswer(a);
+    });
+  }
+
+  const lift = {
+    transform: [{ scale: pick.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }],
+  };
+  const fade = { opacity: pick.interpolate({ inputRange: [0, 1], outputRange: [1, 0.35] }) };
+  const arriving = {
+    opacity: arrive,
+    transform: [{ translateY: arrive.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }],
+  };
+  const motion = (side: 'better' | 'worse') =>
+    picked === null ? undefined : picked === side ? lift : fade;
+
   return (
     <Screen underHeader>
+      <Announce
+        message={`${t('ranking.announcePair', { subject: subject.title, opponent: opponent.title })} ${t('ranking.remaining', { count: remaining })}`}
+      />
       <AppText variant="title" accessibilityRole="header">
         {t('ranking.whichMore')}
       </AppText>
-      <AppText variant="caption" color="fadedInk" accessibilityLiveRegion="polite">
+      <AppText variant="caption" color="fadedInk">
         {t('ranking.remaining', { count: remaining })}
       </AppText>
       {notice ? <AppText color="oxblood">{notice}</AppText> : null}
       <View style={styles.pair}>
-        <Choice work={subject} onPress={() => onAnswer('better')} />
-        <Choice work={opponent} onPress={() => onAnswer('worse')} />
+        <Animated.View style={[styles.flex, motion('better')]}>
+          <Choice work={subject} onPress={() => choose('better')} />
+        </Animated.View>
+        <Animated.View style={[styles.flex, arriving]}>
+          <Animated.View style={motion('worse')}>
+            <Choice work={opponent} onPress={() => choose('worse')} />
+          </Animated.View>
+        </Animated.View>
       </View>
       <Button
         variant="secondary"
         label={t('ranking.tooClose')}
-        onPress={() => onAnswer('too_close')}
+        onPress={() => choose('too_close')}
       />
       <View style={styles.row}>
         <View style={styles.flex}>
@@ -401,8 +476,16 @@ function RankResult({ subjectId, since }: { subjectId: string; since: number }) 
   }
   const above = list[index - 1];
   const below = list[index + 1];
+  const headline =
+    entry.score === null
+      ? t('ranking.resultRank', { rank: formatNumber(entry.overallRank) })
+      : t('ranking.resultRankScore', {
+          rank: formatNumber(entry.overallRank),
+          score: formatScore(entry.score),
+        });
   return (
     <Screen underHeader>
+      <Placed message={`${t('ranking.placed', { title: entry.work.title })} ${headline}`} />
       <View style={styles.result}>
         <BookCover
           title={entry.work.title}
@@ -411,12 +494,7 @@ function RankResult({ subjectId, since }: { subjectId: string; since: number }) 
           width={140}
         />
         <AppText variant="title" accessibilityRole="header" style={styles.center}>
-          {entry.score === null
-            ? t('ranking.resultRank', { rank: formatNumber(entry.overallRank) })
-            : t('ranking.resultRankScore', {
-                rank: formatNumber(entry.overallRank),
-                score: formatScore(entry.score),
-              })}
+          {headline}
         </AppText>
         <AppText color="fadedInk" style={styles.center}>
           {entry.score === null
@@ -437,6 +515,12 @@ function RankResult({ subjectId, since }: { subjectId: string; since: number }) 
       <Button label={t('common.done')} onPress={close} />
     </Screen>
   );
+}
+
+// The moment a book lands: one success tick, and the result read out to screen readers.
+function Placed({ message }: { message: string }) {
+  useEffect(() => haptics.success(), []);
+  return <Announce message={message} />;
 }
 
 // Shares a link to the public page for this book on my list (it shows the rank, score and

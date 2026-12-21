@@ -8,6 +8,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/form-message';
 import { errorMessage } from '@/lib/error-message';
+import { haptics } from '@/lib/haptics';
 import { space } from '@/theme';
 
 import { useMyReadsForWork, useMyShelfEntry, useSetShelf, useWorkReviews } from './queries';
@@ -29,7 +30,10 @@ export function BookLibrarySection({ workId }: { workId: string }) {
       <ShelfPicker
         value={shelf.data?.status ?? null}
         busy={setShelf.isPending}
-        onChange={(status) => setShelf.mutate({ workId, status })}
+        onChange={(status) => {
+          haptics.tap();
+          setShelf.mutate({ workId, status });
+        }}
       />
       <FormMessage message={setShelf.error ? errorMessage(t, setShelf.error) : null} />
       <Button

@@ -29,6 +29,7 @@ import { StarRatingInput } from '@/features/library/stars';
 import { formatNumber } from '@/i18n/format';
 import { todayIso } from '@/lib/dates';
 import { errorMessage, fieldErrors } from '@/lib/error-message';
+import { haptics } from '@/lib/haptics';
 import { radius, space, useColors } from '@/theme';
 
 export default function LogReadScreen() {
@@ -165,6 +166,7 @@ function LogReadForm({
     setLocalErrors({});
     try {
       await logRead.mutateAsync(input);
+      haptics.success();
       // Finishing a book you haven't ranked yet goes straight to "How was it?" (PLAN §4.1).
       if (status === 'finished' && !isRanked) {
         router.replace({

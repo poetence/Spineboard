@@ -1,15 +1,15 @@
 -- Profile photos: the bucket's limits, no direct uploads, and a photo path can only point into
 -- its owner's folder.
 begin;
-select plan(11);
+select plan(13);
 
 select tests.create_member('ana');
 select tests.create_member('ben');
 
 select results_eq(
   $$ select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'avatars' $$,
-  $$ values (true, 1048576::bigint, array['image/jpeg']::text[]) $$,
-  'avatars is a public bucket of JPEGs up to 1 MB'
+  $$ values (true, 1048576::bigint, array['image/jpeg', 'image/webp']::text[]) $$,
+  'avatars is a public bucket of JPEGs and WebPs up to 1 MB'
 );
 
 -- Direct uploads (or edits) are refused for everyone but the service role.
@@ -46,13 +46,21 @@ select lives_ok(
   format($$ select pg_temp.set_avatar('ana', '%s/00000000-0000-0000-0000-0000000aa001.jpg') $$, tests.uid('ana')),
   'a photo in your own folder is fine'
 );
+select lives_ok(
+  format($$ select pg_temp.set_avatar('ana', '%s/00000000-0000-0000-0000-0000000aa002.webp') $$, tests.uid('ana')),
+  'a WebP too'
+);
+select throws_ok(
+  format($$ select pg_temp.set_avatar('ana', '%s/00000000-0000-0000-0000-0000000aa002.png') $$, tests.uid('ana')),
+  '23514', null, 'but no other kind of file'
+);
 select throws_ok(
   format($$ select pg_temp.set_avatar('ben', '%s/00000000-0000-0000-0000-0000000aa001.jpg') $$, tests.uid('ana')),
   '23514', null, 'someone else''s photo is not'
 );
 select throws_ok(
   format($$ select pg_temp.set_avatar('ana', '%s/../x.jpg') $$, tests.uid('ana')),
-  '23514', null, 'nor any path that isn''t <id>/<uuid>.jpg'
+  '23514', null, 'nor any path that isn''t <id>/<uuid>.jpg|.webp'
 );
 select throws_ok(
   $$ select pg_temp.set_avatar('ana', 'https://example.com/a.jpg') $$,

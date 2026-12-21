@@ -3,9 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import '@/i18n';
 
 import { ProfilePhoto } from './profile-photo';
+import type { AvatarImage } from './avatar-image';
 import type { Profile } from './queries';
 
-const mockPick = jest.fn<Promise<ArrayBuffer | null>, []>();
+const mockPick = jest.fn<Promise<AvatarImage | null>, []>();
 const mockSet = jest.fn();
 const mockRemove = jest.fn();
 jest.mock('./avatar-image', () => ({ pickAvatarImage: () => mockPick() }));
@@ -24,12 +25,12 @@ const profile = (avatar_path: string | null) =>
 beforeEach(() => jest.clearAllMocks());
 
 it('uploads the photo the person picks', async () => {
-  const jpeg = new ArrayBuffer(4);
-  mockPick.mockResolvedValue(jpeg);
+  const image: AvatarImage = { bytes: new ArrayBuffer(4), format: 'jpeg' };
+  mockPick.mockResolvedValue(image);
   await render(<ProfilePhoto profile={profile(null)} />);
   expect(screen.queryByRole('button', { name: 'Remove photo' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Add a photo' }));
-  expect(mockSet).toHaveBeenCalledWith(jpeg, expect.anything());
+  expect(mockSet).toHaveBeenCalledWith(image, expect.anything());
 });
 
 it('does nothing when they cancel', async () => {

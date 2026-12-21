@@ -34,6 +34,11 @@ export const palette = {
 } as const;
 
 export type ColorScheme = keyof typeof palette;
+
+// What shows through the clear parts of a transparent profile photo, in both themes (web draws
+// the image on it before upload; native photos keep transparency and sit on it), so a logo
+// looks the same everywhere.
+export const PHOTO_BACKDROP = palette.light.paper;
 export type Colors = { [K in keyof (typeof palette)['light']]: string };
 
 export const fontFamily = {

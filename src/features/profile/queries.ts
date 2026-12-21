@@ -1,10 +1,16 @@
-import type { AvatarInput, UpdateProfileInput } from '@shared/schemas/profile';
+import {
+  AVATAR_CONTENT_TYPE,
+  type AvatarInput,
+  type UpdateProfileInput,
+} from '@shared/schemas/profile';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useUserId } from '@/features/auth/auth-provider';
 import { callFunction } from '@/lib/api';
 import type { Tables } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
+
+import type { AvatarImage } from './avatar-image';
 
 export type Profile = Tables<'profiles'>;
 
@@ -62,13 +68,14 @@ function useAvatarChanged() {
 export function useSetAvatar() {
   const onChanged = useAvatarChanged();
   return useMutation({
-    mutationFn: async (jpeg: ArrayBuffer) => {
+    mutationFn: async ({ bytes, format }: AvatarImage) => {
       const { path, token } = await callFunction<{ path: string; token: string }>('avatar', {
         action: 'prepare',
+        format,
       } satisfies AvatarInput);
       const { error } = await supabase.storage
         .from('avatars')
-        .uploadToSignedUrl(path, token, jpeg, { contentType: 'image/jpeg' });
+        .uploadToSignedUrl(path, token, bytes, { contentType: AVATAR_CONTENT_TYPE[format] });
       if (error) throw error;
       const body: AvatarInput = { action: 'set', path };
       return callFunction<{ profile: Profile }>('avatar', body).then((r) => r.profile);

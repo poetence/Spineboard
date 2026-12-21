@@ -30,8 +30,8 @@ export function ProfilePhoto({ profile }: { profile: Profile & { username: strin
     removeAvatar.reset();
     setPicking(true);
     try {
-      const jpeg = await pickAvatarImage();
-      if (jpeg) setAvatar.mutate(jpeg, { onSuccess: () => haptics.success() });
+      const image = await pickAvatarImage();
+      if (image) setAvatar.mutate(image, { onSuccess: () => haptics.success() });
     } catch {
       // The picker or the resize failed (an unreadable or unsupported image).
       setPickFailed(true);

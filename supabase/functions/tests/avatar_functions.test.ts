@@ -19,6 +19,8 @@ const JPEG = new Uint8Array([
   0xd9,
 ]);
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+// A RIFF header of type WEBP and a VP8L chunk tag.
+const WEBP = new TextEncoder().encode('RIFF\x04\x00\x00\x00WEBPVP8L');
 
 async function member(): Promise<Session> {
   const session = await signUp();
@@ -29,15 +31,19 @@ async function member(): Promise<Session> {
 }
 
 // prepare, then upload to the signed URL the way the app does (Storage's upload/sign endpoint).
-async function upload(session: Session, bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-  const prepared = await call('avatar', { action: 'prepare' }, session);
+async function upload(
+  session: Session,
+  bytes: Uint8Array<ArrayBuffer>,
+  format: 'jpeg' | 'webp' = 'jpeg',
+): Promise<string> {
+  const prepared = await call('avatar', { action: 'prepare', format }, session);
   assertEquals(prepared.status, 200, JSON.stringify(prepared.body));
   const { path, token } = prepared.body;
   const res = await fetch(
     `${API_URL}/storage/v1/object/upload/sign/avatars/${path}?token=${encodeURIComponent(token)}`,
     {
       method: 'PUT',
-      headers: { apikey: PUBLISHABLE_KEY, 'content-type': 'image/jpeg' },
+      headers: { apikey: PUBLISHABLE_KEY, 'content-type': `image/${format}` },
       body: bytes,
     },
   );
@@ -105,6 +111,38 @@ Deno.test('only your own JPEG uploads can become your photo', opts, async () => 
   const rejected = await call('avatar', { action: 'set', path: notJpeg }, me);
   assertEquals(rejected.body.error.code, 'avatar_invalid', 'a JPEG content type is not enough');
   assert((await publicStatus(notJpeg)) >= 400, 'the rejected file is deleted');
+});
+
+Deno.test('a WebP photo works, but only if the file is one', opts, async () => {
+  const me = await member();
+  const webp = await upload(me, WEBP, 'webp');
+  assertMatch(webp, /\.webp$/);
+  const set = await call('avatar', { action: 'set', path: webp }, me);
+  assertEquals(set.status, 200, JSON.stringify(set.body));
+  assertEquals(set.body.profile.avatar_path, webp);
+
+  const disguised = await upload(me, JPEG, 'webp');
+  const rejected = await call('avatar', { action: 'set', path: disguised }, me);
+  assertEquals(rejected.body.error.code, 'avatar_invalid', 'a JPEG named .webp');
+  assertEquals((await call('avatar', { action: 'prepare', format: 'png' }, me)).status, 400);
+});
+
+Deno.test('uploads that are never set are capped', opts, async () => {
+  const me = await member();
+  for (let i = 0; i < 3; i++) await upload(me, JPEG);
+  const refused = await call('avatar', { action: 'prepare' }, me);
+  assertEquals(refused.status, 429);
+  assertEquals(refused.body.error.code, 'rate_limited');
+});
+
+Deno.test("setting a photo leaves another device's upload alone", opts, async () => {
+  const me = await member();
+  const [fromPhone, fromLaptop] = [await upload(me, JPEG), await upload(me, JPEG)];
+  assertEquals((await call('avatar', { action: 'set', path: fromPhone }, me)).status, 200);
+  assertEquals(await publicStatus(fromLaptop), 200, 'the other upload is still there');
+  const later = await call('avatar', { action: 'set', path: fromLaptop }, me);
+  assertEquals(later.status, 200, JSON.stringify(later.body));
+  assert((await publicStatus(fromPhone)) >= 400, 'and replaces the photo as usual');
 });
 
 Deno.test('deleting your account deletes your photo', opts, async () => {

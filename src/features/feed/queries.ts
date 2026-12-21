@@ -5,6 +5,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useUserId } from '@/features/auth/auth-provider';
 import {
   type RawWork,
+  OWNER_COVER,
   toSummary,
   WORK_SUMMARY,
   type WorkSummary,
@@ -48,6 +49,7 @@ export type FeedRow = {
   payload: unknown;
   actor: PersonSummary | null;
   subject: PersonSummary | null;
+  cover: string | null;
   works: RawWork | null;
   reads: FeedRead | null;
 };
@@ -56,6 +58,7 @@ const SELECT = [
   'id, type, created_at, payload',
   'actor:profiles!feed_events_actor_id_fkey(id, username, display_name, avatar_path)',
   'subject:profiles!feed_events_subject_user_id_fkey(id, username, display_name, avatar_path)',
+  OWNER_COVER,
   WORK_SUMMARY,
   'reads(id, rating, review, has_spoilers, is_reread)',
 ].join(', ');
@@ -75,7 +78,7 @@ export function toFeedItem(row: FeedRow): FeedItem | null {
     type: row.type,
     createdAt: row.created_at,
     actor: row.actor,
-    work: row.works ? toSummary(row.works) : null,
+    work: row.works ? toSummary(row.works, row.cover) : null,
     read: row.reads,
     subject: row.subject,
     ranked: row.type === 'ranked' && isRankedPayload(row.payload) ? row.payload : null,

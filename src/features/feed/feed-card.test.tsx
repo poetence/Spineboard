@@ -13,7 +13,7 @@ jest.mock('@/lib/env', () => ({
 
 const ada = { id: 'ada', username: 'ada', display_name: 'Ada', avatar_path: null };
 const bo = { id: 'bo', username: 'bo', display_name: null, avatar_path: null };
-const work = { id: 'w1', title: 'Piranesi', default_cover_id: null, author: 'Susanna Clarke' };
+const work = { id: 'w1', title: 'Piranesi', cover_id: null, author: 'Susanna Clarke' };
 
 function item(overrides: Partial<FeedItem>): FeedItem {
   return {
@@ -115,9 +115,16 @@ describe('toFeedItem', () => {
     payload: { bucket: 'loved', rank: 1, score: null },
     actor: ada,
     subject: null,
+    cover: null,
     works: { id: 'w1', title: 'Piranesi', default_cover_id: null, work_authors: [] },
     reads: null,
   };
+
+  it("shows the cover the person chose, else the book's default", () => {
+    expect(toFeedItem({ ...row, cover: 'penguin' })?.work?.cover_id).toBe('penguin');
+    const plain = { ...row, works: { ...row.works, default_cover_id: 'default' } };
+    expect(toFeedItem(plain)?.work?.cover_id).toBe('default');
+  });
 
   it('reads the ranked payload', () => {
     expect(toFeedItem(row)?.ranked).toEqual({ bucket: 'loved', rank: 1, score: null });

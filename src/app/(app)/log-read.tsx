@@ -138,6 +138,8 @@ function LogReadForm({
 
   const inProgress = status === 'in_progress';
   const edition = editions.data?.find((e) => e.id === editionId) ?? null;
+  // Your copy (the shelf's edition), whose cover the library shows.
+  const yourCopy = editions.data?.find((e) => e.id === defaultEditionId) ?? null;
   const serverFieldErrors = fieldErrors(t, logRead.error);
   const errors = { ...serverFieldErrors, ...localErrors };
   const serverError =
@@ -219,7 +221,7 @@ function LogReadForm({
         <BookCover
           title={work.title}
           author={work.authors[0]?.name}
-          cover={olCover(edition?.cover_id ?? work.default_cover_id)}
+          cover={olCover(edition?.cover_id ?? yourCopy?.cover_id ?? work.default_cover_id)}
           width={56}
         />
         <View style={styles.bookText}>

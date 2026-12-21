@@ -57,7 +57,7 @@ export function RankedList({ books }: { books: RankedBook[] }) {
               <BookCover
                 title={book.work.title}
                 author={book.work.author}
-                cover={olCover(book.work.default_cover_id)}
+                cover={olCover(book.work.cover_id)}
                 width={44}
               />
               <View style={styles.text}>

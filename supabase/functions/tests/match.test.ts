@@ -51,3 +51,41 @@ Deno.test('pickMatch takes the first candidate that is the same book', () => {
   assertEquals(pickMatch({ title: 'Dune', author: null }, candidates)?.id, 'other', 'exact title');
   assertEquals(pickMatch({ title: 'Dune: Deluxe', author: null }, candidates), null);
 });
+
+Deno.test('a same-titled adaptation or guide never wins', () => {
+  const graphic = {
+    id: 'graphic',
+    title: 'Dune',
+    subtitle: 'The Graphic Novel, Book 1',
+    authors: ['Frank Herbert'],
+  };
+  const guide = { id: 'guide', title: 'Dune: A Study Guide', authors: ['Frank Herbert'] };
+  const novel = { id: 'novel', title: 'Dune', authors: ['Frank Herbert'] };
+  const row = { title: 'Dune (Dune, #1)', author: 'Frank Herbert' };
+  assertEquals(pickMatch(row, [graphic, guide, novel])?.id, 'novel', 'the exact title wins');
+  assertEquals(pickMatch(row, [graphic, guide]), null, 'nothing else will do');
+});
+
+Deno.test('an exact title beats a main-title match, and subtitles still match either way', () => {
+  const sapiens = { id: 'short', title: 'Sapiens', authors: ['Yuval Noah Harari'] };
+  const full = {
+    id: 'full',
+    title: 'Sapiens',
+    subtitle: 'A Brief History of Humankind',
+    authors: ['Yuval Noah Harari'],
+  };
+  const row = { title: 'Sapiens: A Brief History of Humankind', author: 'Yuval Noah Harari' };
+  assertEquals(pickMatch(row, [sapiens, full])?.id, 'full');
+  assertEquals(pickMatch(row, [sapiens])?.id, 'short', 'the row has the subtitle');
+  const hobbit = {
+    id: 'hobbit',
+    title: 'The Hobbit',
+    subtitle: 'or There and Back Again',
+    authors: ['J.R.R. Tolkien'],
+  };
+  assertEquals(
+    pickMatch({ title: 'The Hobbit', author: 'J. R. R. Tolkien' }, [hobbit])?.id,
+    'hobbit',
+    'the candidate has it',
+  );
+});

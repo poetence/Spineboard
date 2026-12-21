@@ -32,19 +32,21 @@ export async function findWorkFor(row: FindRow): Promise<string | null> {
 
   const query = [cleanTitle(row.title), row.author].filter(Boolean).join(' ');
   const local = await asCatalog((tx) =>
-    tx<{ work_id: string; title: string; authors: string[] }[]>`
-      select work_id, title, authors from private.search_catalog(${query}, 10)`
+    tx<{ work_id: string; title: string; subtitle: string | null; authors: string[] }[]>`
+      select work_id, title, subtitle, authors from private.search_catalog(${query}, 10)`
   );
   const known = pickMatch(
     row,
-    local.map((r) => ({ id: r.work_id, title: r.title, authors: r.authors })),
+    local.map((r) => ({ id: r.work_id, title: r.title, subtitle: r.subtitle, authors: r.authors })),
   );
   if (known) return known.id;
 
   const hits = olSearchToHits(await openLibrary.search(query, 10));
   const found = pickMatch(
     row,
-    hits.flatMap((h) => (h.ref ? [{ id: h.ref, title: h.title, authors: h.authors }] : [])),
+    hits.flatMap((h) =>
+      h.ref ? [{ id: h.ref, title: h.title, subtitle: h.subtitle, authors: h.authors }] : []
+    ),
   );
   return found ? await resolveOrNull(found.id) : null;
 }

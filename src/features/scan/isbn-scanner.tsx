@@ -1,10 +1,11 @@
 // Scanning a book's barcode: camera permission, then the viewfinder, then the book's page.
-// The camera only runs while this screen is open, and nothing is recorded.
+// The camera only runs while this screen is the one on top (not under another screen, and not
+// while the app is in the background), and nothing is recorded.
 import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'expo-camera';
-import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, useIsFocused } from 'expo-router';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, StyleSheet, View } from 'react-native';
 
 import { Announce } from '@/components/ui/announce';
 import { AppText } from '@/components/ui/app-text';
@@ -28,6 +29,11 @@ export function IsbnScanner() {
   const { t } = useTranslation();
   const colors = useColors();
   const [permission, requestPermission] = useCameraPermissions();
+  const focused = useIsFocused();
+  const active = useSyncExternalStore(
+    subscribeAppState,
+    () => !HIDDEN_STATES.has(AppState.currentState),
+  );
   const resolve = useResolveBook();
   const [status, setStatus] = useState<Status>({ kind: 'scanning', rejected: false });
   // The camera reports a barcode many times a second, often before the screen re-renders.
@@ -98,13 +104,15 @@ export function IsbnScanner() {
     <Screen underHeader>
       <AppText>{t('scan.instructions')}</AppText>
       <View style={[styles.viewfinder, { borderColor: colors.outline }]}>
-        <CameraView
-          style={StyleSheet.absoluteFill}
-          facing="back"
-          barcodeScannerSettings={{ barcodeTypes: ['ean13'] }}
-          onBarcodeScanned={status.kind === 'scanning' ? (r) => void scanned(r) : undefined}
-          accessibilityLabel={t('scan.viewfinder')}
-        />
+        {focused && active ? (
+          <CameraView
+            style={StyleSheet.absoluteFill}
+            facing="back"
+            barcodeScannerSettings={{ barcodeTypes: ['ean13'] }}
+            onBarcodeScanned={status.kind === 'scanning' ? (r) => void scanned(r) : undefined}
+            accessibilityLabel={t('scan.viewfinder')}
+          />
+        ) : null}
       </View>
       {message ? (
         <View style={styles.row}>
@@ -127,6 +135,14 @@ export function IsbnScanner() {
       <Button variant="ghost" label={t('scan.searchInstead')} onPress={() => router.back()} />
     </Screen>
   );
+}
+
+// 'unknown' (before the first report) counts as on screen.
+const HIDDEN_STATES = new Set<string | null | undefined>(['background', 'inactive']);
+
+function subscribeAppState(onChange: () => void) {
+  const subscription = AppState.addEventListener('change', onChange);
+  return () => subscription.remove();
 }
 
 const styles = StyleSheet.create({

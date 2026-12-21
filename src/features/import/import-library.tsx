@@ -44,7 +44,7 @@ type Phase =
   | { kind: 'reading' }
   | { kind: 'preview'; parsed: ParsedImport }
   | { kind: 'sending'; sent: number; total: number }
-  | { kind: 'processing'; importId: string; progress: ImportProgress | null }
+  | { kind: 'processing'; importId: string; total: number; progress: ImportProgress | null }
   | { kind: 'finished'; importId: string; progress: ImportProgress };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -98,10 +98,10 @@ export function ImportLibrary() {
     setPhase({ kind: 'choose' });
   }
 
-  async function processing(importId: string) {
+  async function processing(importId: string, total: number) {
     const mine = ++run.current;
     setError(null);
-    setPhase({ kind: 'processing', importId, progress: null });
+    setPhase({ kind: 'processing', importId, total, progress: null });
     while (run.current === mine) {
       let progress: ImportProgress;
       try {
@@ -116,7 +116,7 @@ export function ImportLibrary() {
         refresh();
         return;
       }
-      setPhase({ kind: 'processing', importId, progress });
+      setPhase({ kind: 'processing', importId, total, progress });
       if (progress.paused) await sleep(PAUSE_MS);
     }
   }
@@ -135,7 +135,7 @@ export function ImportLibrary() {
         sent += batch.length;
         setPhase({ kind: 'sending', sent, total });
       }
-      void processing(importId);
+      void processing(importId, total);
     } catch (err) {
       if (run.current !== mine) return;
       setError(errorMessage(t, err));
@@ -172,7 +172,7 @@ export function ImportLibrary() {
           ) : latest.data ? (
             <LatestImport
               latest={latest.data}
-              onContinue={(id) => void processing(id)}
+              onContinue={(id, total) => void processing(id, total)}
               onStop={(id) => void stop(id)}
             />
           ) : null}
@@ -199,15 +199,18 @@ export function ImportLibrary() {
           <Progress
             label={t('import.finding', {
               done: formatNumber(phase.progress ? settled(phase.progress) : 0),
-              total: formatNumber(phase.progress?.total ?? 0),
+              total: formatNumber(phase.total),
             })}
             done={phase.progress ? settled(phase.progress) : 0}
-            total={phase.progress?.total ?? 1}
+            total={phase.total}
             error={error}
             note={phase.progress?.paused ? t('import.paused') : null}
           />
           {error ? (
-            <Button label={t('common.tryAgain')} onPress={() => void processing(phase.importId)} />
+            <Button
+              label={t('common.tryAgain')}
+              onPress={() => void processing(phase.importId, phase.total)}
+            />
           ) : null}
           <Button
             variant="ghost"
@@ -243,7 +246,7 @@ function LatestImport({
   onStop,
 }: {
   latest: ImportSummary;
-  onContinue: (importId: string) => void;
+  onContinue: (importId: string, total: number) => void;
   onStop: (importId: string) => void;
 }) {
   const { t } = useTranslation();
@@ -257,7 +260,10 @@ function LatestImport({
           {complete ? t('import.resumeRunning', { source }) : t('import.resumeStalled', { source })}
         </AppText>
         {complete ? (
-          <Button label={t('import.continue')} onPress={() => onContinue(latest.id)} />
+          <Button
+            label={t('import.continue')}
+            onPress={() => onContinue(latest.id, latest.total)}
+          />
         ) : null}
         <Button variant="ghost" label={t('import.stop')} onPress={() => onStop(latest.id)} />
       </View>

@@ -9,6 +9,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { LiveRegion } from '@/components/ui/announce';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
@@ -96,6 +97,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="auth/callback" />
         <Stack.Screen name="reset-password" />
       </Stack>
+      <LiveRegion />
     </ThemeProvider>
   );
 }

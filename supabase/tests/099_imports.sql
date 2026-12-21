@@ -1,7 +1,7 @@
 -- Library import: starting, adding rows, applying them without overwriting what you logged or
 -- touching the feed, finishing and cancelling, and who can see or call any of it.
 begin;
-select plan(35);
+select plan(42);
 
 select tests.create_member('reader');
 select tests.create_member('other');
@@ -9,7 +9,9 @@ select tests.create_member('other');
 insert into public.works (id, title) values
   ('00000000-0000-0000-0000-0000000c0001', 'Fresh Import Book'),
   ('00000000-0000-0000-0000-0000000c0002', 'Already Shelved Book'),
-  ('00000000-0000-0000-0000-0000000c0003', 'Future Dated Book');
+  ('00000000-0000-0000-0000-0000000c0003', 'Future Dated Book'),
+  ('00000000-0000-0000-0000-0000000c0004', 'Wanted Book'),
+  ('00000000-0000-0000-0000-0000000c0005', 'Being Read Book');
 
 create temp table t (name text primary key, id uuid);
 grant all on t to app_writer, authenticated, anon;
@@ -151,6 +153,46 @@ select is(api.import_finish((select id from t where name = 'third'), true)::text
           true, 'an import can be cancelled');
 select is(pg_temp.item((select id from t where name = 'third'), 1), 'skipped:true',
           '... which skips what was left');
+
+-- Deferring and moving shelves on ----------------------------------------------------------------
+select tests.act_as('reader', 'app_writer');
+insert into t select 'fourth', id from api.import_start('goodreads', 3);
+select api.import_add_items((select id from t where name = 'fourth'), '[
+  {"position": 0, "title": "Flaky", "author": null, "isbn13": null,
+   "payload": {"shelf": "read", "reads": []}},
+  {"position": 1, "title": "Wanted Book", "author": null, "isbn13": null,
+   "payload": {"shelf": "read", "reads": [
+     {"status": "finished", "startedOn": null, "finishedOn": "2022-02-02", "rating": 4,
+      "review": null, "hasSpoilers": false, "isReread": false}]}},
+  {"position": 2, "title": "Being Read Book", "author": null, "isbn13": null,
+   "payload": {"shelf": "read", "reads": [
+     {"status": "finished", "startedOn": null, "finishedOn": "2022-03-03", "rating": null,
+      "review": null, "hasSpoilers": false, "isReread": false}]}}
+]');
+select is(api.import_defer((select id from t where name = 'fourth'), 0)::text, 'pending',
+          'a row a book source failed on waits');
+select is((select attempts from public.import_items
+           where import_id = (select id from t where name = 'fourth') and position = 0),
+          1::smallint, '... counting the attempt');
+select api.import_defer((select id from t where name = 'fourth'), 0);
+select is(api.import_defer((select id from t where name = 'fourth'), 0)::text, 'failed',
+          '... and fails on the third');
+select is(pg_temp.item((select id from t where name = 'fourth'), 0), 'failed:true',
+          '... dropping its details');
+
+select api.set_shelf('00000000-0000-0000-0000-0000000c0004', 'want_to_read', null);
+select api.set_shelf('00000000-0000-0000-0000-0000000c0005', 'reading', null);
+select is(api.import_apply((select id from t where name = 'fourth'), 1,
+                           '00000000-0000-0000-0000-0000000c0004')::text,
+          'imported', 'a finished read for a wanted book is imported');
+select is((select status::text from public.shelf_entries
+           where user_id = tests.uid('reader') and work_id = '00000000-0000-0000-0000-0000000c0004'),
+          'read', '... and moves it from want to read to read');
+select api.import_apply((select id from t where name = 'fourth'), 2,
+                        '00000000-0000-0000-0000-0000000c0005');
+select is((select status::text from public.shelf_entries
+           where user_id = tests.uid('reader') and work_id = '00000000-0000-0000-0000-0000000c0005'),
+          'reading', 'a book you are reading stays on reading');
 
 -- Who ------------------------------------------------------------------------------------------
 select tests.act_as('other', 'app_writer');

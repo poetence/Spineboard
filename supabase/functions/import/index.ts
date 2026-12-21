@@ -47,10 +47,29 @@ async function progress(tx: WriterTx, importId: string, paused: boolean): Promis
   return { status: imp.status, total: imp.total, counts, paused };
 }
 
+// The import was cancelled or replaced meanwhile (on another device, or by a new start).
+function importGone(err: unknown): boolean {
+  const code = fromDatabaseError(err)?.code;
+  return code === 'import_finished' || code === 'import_not_found';
+}
+
+// Settles a row; false when the import is gone, which ends this run quietly (the progress
+// returned then says it was cancelled).
+async function settle(claims: Claims, write: (tx: WriterTx) => Promise<unknown>): Promise<boolean> {
+  try {
+    await asWriter(claims, write);
+    return true;
+  } catch (err) {
+    if (importGone(err)) return false;
+    throw err;
+  }
+}
+
 async function processRows(claims: Claims, importId: string): Promise<ImportProgress> {
   const started = Date.now();
   let paused = false;
   for (let n = 0; n < MAX_ROWS_PER_CALL && Date.now() - started < BUDGET_MS; n++) {
+    // Rows a book source failed on wait until every other row has had as many tries.
     const [row] = await asWriter(
       claims,
       (tx) =>
@@ -58,7 +77,7 @@ async function processRows(claims: Claims, importId: string): Promise<ImportProg
         select i.position, i.title, i.author, i.isbn13
         from public.import_items i join public.imports imp on imp.id = i.import_id
         where i.import_id = ${importId} and i.status = 'pending' and imp.status = 'running'
-        order by i.position limit 1`,
+        order by i.attempts, i.position limit 1`,
     );
     if (!row) break;
 
@@ -67,11 +86,18 @@ async function processRows(claims: Claims, importId: string): Promise<ImportProg
       workId = await findWorkFor(row);
     } catch (err) {
       if (err instanceof AppError && err.code === 'upstream_unavailable') {
+        // To the back of the queue (failed on the third time), and a pause so a source that's
+        // down can recover. One bad row can't hold up the rest.
+        if (
+          !(await settle(claims, (tx) => tx`select api.import_defer(${importId}, ${row.position})`))
+        ) break;
         paused = true;
         break;
       }
       console.error('import: finding a book failed', err);
-      await asWriter(claims, (tx) => tx`select api.import_fail(${importId}, ${row.position})`);
+      if (
+        !(await settle(claims, (tx) => tx`select api.import_fail(${importId}, ${row.position})`))
+      ) break;
       continue;
     }
 
@@ -81,10 +107,11 @@ async function processRows(claims: Claims, importId: string): Promise<ImportProg
         (tx) => tx`select api.import_apply(${importId}, ${row.position}, ${workId}::uuid)`,
       );
     } catch (err) {
-      // The import itself is gone or over: stop and report it.
-      if (fromDatabaseError(err)?.code.startsWith('import_')) throw err;
+      if (importGone(err)) break;
       console.error('import: applying a row failed', err);
-      await asWriter(claims, (tx) => tx`select api.import_fail(${importId}, ${row.position})`);
+      if (
+        !(await settle(claims, (tx) => tx`select api.import_fail(${importId}, ${row.position})`))
+      ) break;
     }
   }
 

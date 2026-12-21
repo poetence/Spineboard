@@ -8,6 +8,8 @@
 --   * Imported activity is history, not news: it writes no feed events.
 --   * The rows' details (dates, ratings, reviews) are kept only until they're applied.
 --   * One running import per person; starting another cancels it.
+--   * A row a book source failed on goes to the back of the queue; after three failures it's
+--     marked failed, so one bad row can't hold up the rest.
 
 create type public.import_source as enum ('goodreads', 'storygraph');
 create type public.import_status as enum ('running', 'done', 'cancelled');
@@ -40,12 +42,14 @@ create table public.import_items (
   -- { shelf, reads: [...] } as checked by the function's Zod schema; null once applied.
   payload jsonb check (pg_column_size(payload) <= 262144),
   status public.import_item_status not null default 'pending',
+  -- Times a book source failed while finding this row (see api.import_defer).
+  attempts smallint not null default 0 check (attempts between 0 and 3),
   work_id uuid references public.works (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   primary key (import_id, position)
 );
-create index import_items_pending on public.import_items (import_id, position)
+create index import_items_pending on public.import_items (import_id, attempts, position)
   where status = 'pending';
 create index import_items_user_work on public.import_items (user_id, work_id)
   where work_id is not null;
@@ -182,6 +186,9 @@ declare
   result public.imports;
 begin
   if uid is null then perform private.raise_app_error('unauthenticated'); end if;
+  -- Two starts at once (a double tap) take turns, so the second cancels the first instead of
+  -- tripping the one-running-import index.
+  perform pg_advisory_xact_lock(hashtextextended('spineboard.import:' || uid::text, 0));
   update public.import_items set status = 'skipped', payload = null
   where user_id = uid and status = 'pending'
     and import_id in (select id from public.imports where user_id = uid and status = 'running');
@@ -244,6 +251,7 @@ declare
   v_status public.read_status;
   v_started date;
   v_finished date;
+  added public.read_status[] := '{}';
   changed boolean := false;
   outcome public.import_item_status;
 begin
@@ -290,8 +298,21 @@ begin
     values (uid, p_work_id, v_status, v_started, v_finished, (r->>'rating')::numeric,
             nullif(btrim(r->>'review'), ''), coalesce((r->>'hasSpoilers')::boolean, false),
             coalesce((r->>'isReread')::boolean, false));
+    added := added || v_status;
     changed := true;
   end loop;
+
+  -- Reads that say more than "want to read" (two rows for one book, say: one edition to-read,
+  -- another read) move the shelf on from want_to_read, the one change that loses nothing.
+  if cardinality(added) > 0 then
+    update public.shelf_entries
+    set status = case
+      when 'finished' = any(added) then 'read'
+      when 'in_progress' = any(added) then 'reading'
+      else 'dnf'
+    end::public.shelf_status
+    where user_id = uid and work_id = p_work_id and status = 'want_to_read';
+  end if;
 
   perform set_config('spineboard.importing', 'off', true);
   outcome := case when changed then 'imported' else 'already_there' end;
@@ -310,6 +331,27 @@ begin
   update public.import_items set status = 'failed', payload = null
   where import_id = p_import_id and position = p_position and user_id = private.uid()
     and status = 'pending';
+end;
+$$;
+
+-- A book source failed while finding this row: to the back of the queue, or failed after the
+-- third time. Returns the row's status.
+create function api.import_defer(p_import_id uuid, p_position integer)
+returns public.import_item_status
+language plpgsql security invoker set search_path = ''
+as $$
+declare
+  result public.import_item_status;
+begin
+  perform private.running_import(p_import_id);
+  update public.import_items
+  set attempts = attempts + 1,
+      status = case when attempts + 1 >= 3 then 'failed' else status end,
+      payload = case when attempts + 1 >= 3 then null else payload end
+  where import_id = p_import_id and position = p_position and user_id = private.uid()
+    and status = 'pending'
+  returning status into result;
+  return result;
 end;
 $$;
 
@@ -344,6 +386,7 @@ revoke all on function api.import_start(public.import_source, integer) from publ
 revoke all on function api.import_add_items(uuid, jsonb) from public;
 revoke all on function api.import_apply(uuid, integer, uuid) from public;
 revoke all on function api.import_fail(uuid, integer) from public;
+revoke all on function api.import_defer(uuid, integer) from public;
 revoke all on function api.import_finish(uuid, boolean) from public;
 grant execute on function private.importing() to app_writer;
 grant execute on function private.running_import(uuid) to app_writer;
@@ -351,4 +394,5 @@ grant execute on function api.import_start(public.import_source, integer) to app
 grant execute on function api.import_add_items(uuid, jsonb) to app_writer;
 grant execute on function api.import_apply(uuid, integer, uuid) to app_writer;
 grant execute on function api.import_fail(uuid, integer) to app_writer;
+grant execute on function api.import_defer(uuid, integer) to app_writer;
 grant execute on function api.import_finish(uuid, boolean) to app_writer;

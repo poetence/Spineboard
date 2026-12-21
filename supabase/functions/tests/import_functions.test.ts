@@ -217,3 +217,19 @@ Deno.test('an import can be cancelled, and only its owner can touch it', opts, a
   assertEquals(cancelled.body.counts.skipped, 1);
   assert((await call('import', { action: 'cancel', importId }, me)).status === 409, 'only once');
 });
+
+Deno.test('two starts at once leave one running import, without an error', opts, async () => {
+  const me = await signUp();
+  const [a, b] = await Promise.all([
+    call('import', { action: 'start', source: 'goodreads', total: 1 }, me),
+    call('import', { action: 'start', source: 'goodreads', total: 1 }, me),
+  ]);
+  assertEquals([a.status, b.status], [200, 200], JSON.stringify([a.body, b.body]));
+  const sql = postgres(DB_URL, { prepare: false, max: 1, onnotice: () => {} });
+  try {
+    const rows = await sql`select status::text from public.imports where user_id = ${me.userId}`;
+    assertEquals(rows.map((r) => r.status).sort(), ['cancelled', 'running']);
+  } finally {
+    await sql.end();
+  }
+});

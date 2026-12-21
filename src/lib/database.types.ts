@@ -303,6 +303,7 @@ export type Database = {
       };
       import_items: {
         Row: {
+          attempts: number;
           author: string | null;
           created_at: string;
           import_id: string;
@@ -317,6 +318,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          attempts?: number;
           author?: string | null;
           created_at?: string;
           import_id: string;
@@ -330,6 +332,7 @@ export type Database = {
           work_id?: string | null;
         };
         Update: {
+          attempts?: number;
           author?: string | null;
           created_at?: string;
           import_id?: string;

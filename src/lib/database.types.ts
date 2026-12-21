@@ -211,8 +211,9 @@ export type Database = {
           subject_user_id: string | null;
           type: Database['public']['Enums']['feed_event_type'];
           work_id: string | null;
+          user_cover_id: string | null;
         };
-        ComputedFields: never;
+        ComputedFields: 'user_cover_id';
         Insert: {
           actor_id: string;
           created_at?: string;
@@ -620,8 +621,9 @@ export type Database = {
           updated_at: string;
           user_id: string;
           work_id: string;
+          user_cover_id: string | null;
         };
-        ComputedFields: never;
+        ComputedFields: 'user_cover_id';
         Insert: {
           created_at?: string;
           edition_id?: string | null;
@@ -754,8 +756,9 @@ export type Database = {
           updated_at: string;
           user_id: string;
           work_id: string;
+          user_cover_id: string | null;
         };
-        ComputedFields: never;
+        ComputedFields: 'user_cover_id';
         Insert: {
           created_at?: string;
           edition_id?: string | null;
@@ -919,8 +922,9 @@ export type Database = {
           subject_user_id: string | null;
           type: Database['public']['Enums']['feed_event_type'];
           work_id: string | null;
+          user_cover_id: string | null;
         };
-        ComputedFields: never;
+        ComputedFields: 'user_cover_id';
         Insert: {
           actor_id?: string | null;
           created_at?: string | null;
@@ -982,8 +986,9 @@ export type Database = {
           score: number | null;
           user_id: string;
           work_id: string;
+          user_cover_id: string | null;
         };
-        ComputedFields: never;
+        ComputedFields: 'user_cover_id';
         Relationships: [
           {
             foreignKeyName: 'rankings_user_id_fkey';
@@ -1004,6 +1009,37 @@ export type Database = {
     };
     Functions: {
       profile_stats: { Args: { p_user_id: string; p_year: number }; Returns: Json };
+      user_cover_id:
+        | {
+            Args: { '': Database['public']['Tables']['feed_events']['Row'] };
+            Returns: {
+              error: true;
+            } & 'the function public.user_cover_id with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache';
+          }
+        | {
+            Args: { '': Database['public']['Views']['home_feed']['Row'] };
+            Returns: {
+              error: true;
+            } & 'the function public.user_cover_id with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache';
+          }
+        | {
+            Args: { '': Database['public']['Views']['ranked_books']['Row'] };
+            Returns: {
+              error: true;
+            } & 'the function public.user_cover_id with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache';
+          }
+        | {
+            Args: { '': Database['public']['Tables']['reads']['Row'] };
+            Returns: {
+              error: true;
+            } & 'the function public.user_cover_id with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache';
+          }
+        | {
+            Args: { '': Database['public']['Tables']['shelf_entries']['Row'] };
+            Returns: {
+              error: true;
+            } & 'the function public.user_cover_id with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache';
+          };
     };
     Enums: {
       author_role: 'author' | 'translator' | 'editor' | 'illustrator' | 'narrator';

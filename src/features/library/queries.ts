@@ -8,8 +8,9 @@ import type { Tables } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 import { isUuid } from '@/lib/uuid';
 
-export type ShelfEntry = Tables<'shelf_entries'>;
-export type Read = Tables<'reads'>;
+// Rows as `select('*')` returns them (the computed cover is asked for by name: OWNER_COVER).
+export type ShelfEntry = Omit<Tables<'shelf_entries'>, 'user_cover_id'>;
+export type Read = Omit<Tables<'reads'>, 'user_cover_id'>;
 
 export const libraryKeys = {
   all: ['library'] as const,

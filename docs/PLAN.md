@@ -241,6 +241,8 @@ Added in M1: `expo-apple-authentication`, `expo-crypto`, `expo-secure-store`, `e
 
 Added in M6: `expo-haptics` (planned), and `expo-image-picker` + `expo-image-manipulator` for profile photos (approved 2026-12-20). The ranking motion uses React Native's own `Animated`, so Reanimated stays unused.
 
+Added after M6: `@expo-google-fonts/google-sans` (approved 2026-12-20), only for the "Continue with Google" label, which Google's guidelines set in Google Sans Medium. It's a 2 MB font, so the Google button loads it itself instead of the app loading it at startup.
+
 **Costs you'll hit** (I won't sign up for any of them): Apple Developer Program ($99/yr) for iOS builds, the Google Play one-time fee ($25), and possibly EAS Build/Update beyond the free tier. Supabase's free tier pauses inactive projects, which is fine for dev, but production will likely need the Pro plan.
 
 ## 9. Decisions

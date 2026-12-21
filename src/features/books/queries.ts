@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 
 import { callFunction } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
+import { isUuid } from '@/lib/uuid';
 
 import { type Edition, sortEditions } from './editions';
 
@@ -52,15 +53,13 @@ export type Work = {
 
 // Ids come from URLs: anything that isn't a uuid can't be a book or author, so it's "not found"
 // without asking (Postgres would reject it as an invalid uuid, which reads as a server error).
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 // null: no such book (or a malformed id). Errors are only for failed loads, which can be retried.
 export function useWork(workId: string) {
   return useQuery({
     queryKey: bookKeys.work(workId),
     staleTime: 10 * MINUTE,
     queryFn: async (): Promise<Work | null> => {
-      if (!UUID.test(workId)) return null;
+      if (!isUuid(workId)) return null;
       const { data, error } = await supabase
         .from('works')
         .select(
@@ -101,6 +100,7 @@ export function useEditions(workId: string) {
     queryKey: bookKeys.editions(workId),
     staleTime: 10 * MINUTE,
     queryFn: async (): Promise<Edition[]> => {
+      if (!isUuid(workId)) return [];
       const { data, error } = await supabase.from('editions').select('*').eq('work_id', workId);
       if (error) throw error;
       return sortEditions(data);
@@ -129,7 +129,7 @@ export function useAuthor(authorId: string) {
     queryKey: bookKeys.author(authorId),
     staleTime: 10 * MINUTE,
     queryFn: async (): Promise<Author | null> => {
-      if (!UUID.test(authorId)) return null;
+      if (!isUuid(authorId)) return null;
       const { data, error } = await supabase
         .from('authors')
         .select(

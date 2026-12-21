@@ -253,7 +253,7 @@ function BucketStep({
         <BookCover
           title={subject.title}
           author={subject.author}
-          cover={olCover(subject.default_cover_id)}
+          cover={olCover(subject.cover_id)}
           width={64}
         />
         <View style={styles.flex}>
@@ -429,7 +429,7 @@ function Choice({ work, onPress }: { work: WorkSummary; onPress: () => void }) {
         <BookCover
           title={work.title}
           author={work.author}
-          cover={olCover(work.default_cover_id)}
+          cover={olCover(work.cover_id)}
           width={Math.min(width, 180)}
         />
       ) : null}
@@ -493,7 +493,7 @@ function RankResult({ subjectId, since }: { subjectId: string; since: number }) 
         <BookCover
           title={entry.work.title}
           author={entry.work.author}
-          cover={olCover(entry.work.default_cover_id)}
+          cover={olCover(entry.work.cover_id)}
           width={140}
         />
         <AppText variant="title" accessibilityRole="header" style={styles.center}>

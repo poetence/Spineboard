@@ -1,4 +1,10 @@
-import type { LogReadInput, ReadStatus, SetShelfInput, ShelfStatus } from '@shared/schemas/library';
+import type {
+  LogReadInput,
+  ReadStatus,
+  SetCoverInput,
+  SetShelfInput,
+  ShelfStatus,
+} from '@shared/schemas/library';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useUserId } from '@/features/auth/auth-provider';
@@ -8,8 +14,9 @@ import type { Tables } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
 import { isUuid } from '@/lib/uuid';
 
-export type ShelfEntry = Tables<'shelf_entries'>;
-export type Read = Tables<'reads'>;
+// Rows as `select('*')` returns them (the computed cover is asked for by name: OWNER_COVER).
+export type ShelfEntry = Omit<Tables<'shelf_entries'>, 'user_cover_id'>;
+export type Read = Omit<Tables<'reads'>, 'user_cover_id'>;
 
 export const libraryKeys = {
   all: ['library'] as const,
@@ -22,15 +29,20 @@ export const libraryKeys = {
   read: (readId: string) => ['library', 'read', readId] as const,
   diary: (userId: string) => ['library', 'diary', userId] as const,
   reviews: (workId: string) => ['library', 'reviews', workId] as const,
+  cover: (userId: string, workId: string) => ['library', 'cover', userId, workId] as const,
 };
 
-// A work as shown in lists: title, cover and primary author.
+// A work as shown in lists: title, cover and primary author. In someone's library the cover is
+// the one they chose (their shelf's edition), else the book's default.
 export type WorkSummary = {
   id: string;
   title: string;
-  default_cover_id: string | null;
+  cover_id: string | null;
   author: string | null;
 };
+
+// The library owner's cover for the row's book (a computed field: docs/PLAN.md §3.2).
+export const OWNER_COVER = 'cover:user_cover_id';
 
 export const WORK_SUMMARY =
   'works(id, title, default_cover_id, work_authors(position, authors(name)))';
@@ -42,12 +54,13 @@ export type RawWork = {
   work_authors: { position: number; authors: { name: string } | null }[];
 };
 
-export function toSummary(work: RawWork): WorkSummary {
+// `cover`: the owner's cover from OWNER_COVER, where the row belongs to someone's library.
+export function toSummary(work: RawWork, cover?: string | null): WorkSummary {
   const first = [...work.work_authors].sort((a, b) => a.position - b.position)[0];
   return {
     id: work.id,
     title: work.title,
-    default_cover_id: work.default_cover_id,
+    cover_id: cover ?? work.default_cover_id,
     author: first?.authors?.name ?? null,
   };
 }
@@ -70,6 +83,26 @@ export function useMyShelfEntry(workId: string) {
         .maybeSingle();
       if (error) throw error;
       return data;
+    },
+  });
+}
+
+// Someone's cover for a book: their shelf's edition, else the default (null when the book isn't
+// on their shelves, or their library is hidden from the viewer).
+export function useOwnerCover(userId: string | null, workId: string) {
+  return useQuery({
+    queryKey: libraryKeys.cover(userId ?? '', workId),
+    enabled: userId !== null,
+    queryFn: async (): Promise<string | null> => {
+      if (!isUuid(workId)) return null;
+      const { data, error } = await supabase
+        .from('shelf_entries')
+        .select(OWNER_COVER)
+        .eq('user_id', userId as string)
+        .eq('work_id', workId)
+        .returns<{ cover: string | null }[]>();
+      if (error) throw error;
+      return data[0]?.cover ?? null;
     },
   });
 }
@@ -124,16 +157,24 @@ export function useShelf(userId: string | null, status: ShelfStatus) {
     queryFn: async (): Promise<ShelfItem[]> => {
       const { data, error } = await supabase
         .from('shelf_entries')
-        .select(`status, updated_at, ${WORK_SUMMARY}`)
+        .select(`status, updated_at, ${OWNER_COVER}, ${WORK_SUMMARY}`)
         .eq('user_id', userId as string)
         .eq('status', status)
         .order('updated_at', { ascending: false })
         .limit(300)
-        .returns<{ status: ShelfStatus; updated_at: string; works: RawWork | null }[]>();
+        .returns<
+          { status: ShelfStatus; updated_at: string; cover: string | null; works: RawWork | null }[]
+        >();
       if (error) throw error;
       return data.flatMap((row) =>
         row.works
-          ? [{ status: row.status, updated_at: row.updated_at, work: toSummary(row.works) }]
+          ? [
+              {
+                status: row.status,
+                updated_at: row.updated_at,
+                work: toSummary(row.works, row.cover),
+              },
+            ]
           : [],
       );
     },
@@ -167,16 +208,16 @@ export function useDiary(userId: string | null) {
     queryFn: async (): Promise<DiaryEntry[]> => {
       const { data, error } = await supabase
         .from('reads')
-        .select(`*, ${WORK_SUMMARY}`)
+        .select(`*, ${OWNER_COVER}, ${WORK_SUMMARY}`)
         .eq('user_id', userId as string)
         .neq('status', 'in_progress')
         .order('finished_on', { ascending: false, nullsFirst: false })
         .order('created_at', { ascending: false })
         .limit(300)
-        .returns<(Read & { works: RawWork | null })[]>();
+        .returns<(Read & { cover: string | null; works: RawWork | null })[]>();
       if (error) throw error;
-      return data.flatMap(({ works, ...read }) =>
-        works ? [{ ...read, work: toSummary(works) }] : [],
+      return data.flatMap(({ works, cover, ...read }) =>
+        works ? [{ ...read, work: toSummary(works, cover) }] : [],
       );
     },
   });
@@ -225,6 +266,22 @@ export function useSetShelf() {
     mutationFn: (input: SetShelfInput) =>
       callFunction<{ shelf: ShelfEntry | null }>('set-shelf', input).then((r) => r.shelf),
     onSuccess: invalidate,
+  });
+}
+
+// Choose the edition whose cover a shelved book shows (null: the book's default). Covers show in
+// every list of the library, so the ranked list and the feed refresh too.
+export function useSetCover() {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateLibrary();
+  return useMutation({
+    mutationFn: (input: SetCoverInput) =>
+      callFunction<{ shelf: ShelfEntry }>('set-cover', input).then((r) => r.shelf),
+    onSuccess: () => {
+      // Literal key (rankingKeys.all): ranking's queries import this module.
+      void queryClient.invalidateQueries({ queryKey: ['ranking'] });
+      return invalidate();
+    },
   });
 }
 

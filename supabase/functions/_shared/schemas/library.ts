@@ -21,6 +21,12 @@ export const setShelfSchema = z.strictObject({
   editionId: z.uuid().nullable().optional(),
 });
 
+// The edition whose cover a shelved book shows; null goes back to the book's default.
+export const setCoverSchema = z.strictObject({
+  workId: z.uuid(),
+  editionId: z.uuid().nullable(),
+});
+
 export const logReadSchema = z
   .strictObject({
     readId: z.uuid().optional(),
@@ -54,4 +60,5 @@ export const deleteReadSchema = z.strictObject({ readId: z.uuid() });
 export type ShelfStatus = z.infer<typeof shelfStatusSchema>;
 export type ReadStatus = z.infer<typeof readStatusSchema>;
 export type SetShelfInput = z.input<typeof setShelfSchema>;
+export type SetCoverInput = z.input<typeof setCoverSchema>;
 export type LogReadInput = z.input<typeof logReadSchema>;

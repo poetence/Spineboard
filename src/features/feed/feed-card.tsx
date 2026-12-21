@@ -83,7 +83,7 @@ export function FeedCard({ item, viewerId }: { item: FeedItem; viewerId: string 
           <BookCover
             title={work.title}
             author={work.author}
-            cover={olCover(work.default_cover_id)}
+            cover={olCover(work.cover_id)}
             width={COVER_WIDTH}
           />
         </Pressable>

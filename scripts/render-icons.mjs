@@ -2,8 +2,10 @@
 // renders them to PNG with headless Chrome (no image dependency in the project).
 //   node scripts/render-icons.mjs [path-to-chrome]
 // The SVGs are written to assets/brand/ (the editable source), the PNGs to assets/images/.
+// Third-party sign-in marks in assets/brand/vendor/ are the providers' own files: they are only
+// rendered, never redrawn.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -92,29 +94,44 @@ const outputs = [
   },
 ];
 
+// Sign-in marks at 3x their 20pt button size.
+const marks = [{ name: 'google-g', size: 60 }];
+
+function render(work, name, size, source) {
+  const page = join(work, `${name}.html`);
+  writeFileSync(
+    page,
+    `<html><body style="margin:0;background:transparent">${source.replace(/<svg width="\d+" height="\d+"/, `<svg width="${size}" height="${size}"`)}</body></html>`,
+  );
+  execFileSync(
+    chrome,
+    [
+      '--headless',
+      '--disable-gpu',
+      '--hide-scrollbars',
+      '--default-background-color=00000000',
+      `--window-size=${size},${size}`,
+      `--screenshot=${join(root, 'assets/images', `${name}.png`)}`,
+      `file://${page}`,
+    ],
+    { stdio: 'ignore' },
+  );
+  console.log(`assets/images/${name}.png (${size}px)`);
+}
+
 const work = mkdtempSync(join(tmpdir(), 'icons-'));
 try {
   for (const { name, size, svg: source } of outputs) {
     writeFileSync(join(root, 'assets/brand', `${name}.svg`), source);
-    const page = join(work, `${name}.html`);
-    writeFileSync(
-      page,
-      `<html><body style="margin:0;background:transparent">${source.replace(/width="\d+" height="\d+"/, `width="${size}" height="${size}"`)}</body></html>`,
+    render(work, name, size, source);
+  }
+  for (const { name, size } of marks) {
+    render(
+      work,
+      name,
+      size,
+      readFileSync(join(root, 'assets/brand/vendor', `${name}.svg`), 'utf8'),
     );
-    execFileSync(
-      chrome,
-      [
-        '--headless',
-        '--disable-gpu',
-        '--hide-scrollbars',
-        '--default-background-color=00000000',
-        `--window-size=${size},${size}`,
-        `--screenshot=${join(root, 'assets/images', `${name}.png`)}`,
-        `file://${page}`,
-      ],
-      { stdio: 'ignore' },
-    );
-    console.log(`assets/images/${name}.png (${size}px)`);
   }
 } finally {
   rmSync(work, { recursive: true, force: true });

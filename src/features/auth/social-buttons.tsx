@@ -9,6 +9,7 @@ import { env } from '@/lib/env';
 import { errorMessage } from '@/lib/error-message';
 import { space } from '@/theme';
 
+import { GoogleButton } from './google-button';
 import { SignInCancelled, type SocialProvider, signInWithProvider } from './social-sign-in';
 
 // Apple is listed first: App Store guideline 4.8 requires offering it wherever other social
@@ -36,16 +37,19 @@ export function SocialButtons() {
   return (
     <View style={styles.container}>
       <FormMessage message={error} />
-      {providers.map((p) => (
-        <Button
-          key={p}
-          variant="secondary"
-          label={t(`auth.continueWith.${p}`)}
-          loading={pending === p}
-          disabled={pending !== null && pending !== p}
-          onPress={() => void start(p)}
-        />
-      ))}
+      {providers.map((p) => {
+        const props = {
+          label: t(`auth.continueWith.${p}`),
+          loading: pending === p,
+          disabled: pending !== null && pending !== p,
+          onPress: () => void start(p),
+        };
+        return p === 'google' ? (
+          <GoogleButton key={p} {...props} />
+        ) : (
+          <Button key={p} variant="secondary" {...props} />
+        );
+      })}
       <AppText variant="caption" color="fadedInk" style={styles.or}>
         {t('common.or')}
       </AppText>

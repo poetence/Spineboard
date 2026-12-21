@@ -1,7 +1,7 @@
 import { CLOTH_COLORS, COVER_INK } from '@/features/books/covers';
 
 import { contrastRatio } from './contrast';
-import { type ColorScheme, type Colors, palette } from './tokens';
+import { type ColorScheme, type Colors, palette, providerBrand } from './tokens';
 
 // WCAG AA: 4.5:1 for text, 3:1 for graphics that carry meaning (stars, chart bars, control
 // outlines, focus marks). Decorative pairs (rule lines, the empty-state spines) aren't listed.
@@ -35,6 +35,14 @@ describe.each(Object.keys(palette) as ColorScheme[])('%s palette', (scheme) => {
     'graphic %s on %s meets 3:1',
     (fg, bg) => expect(contrastRatio(colors[fg], colors[bg])).toBeGreaterThanOrEqual(GRAPHIC),
   );
+});
+
+describe.each(Object.keys(palette) as ColorScheme[])('Google button, %s', (scheme) => {
+  const google = providerBrand.google[scheme];
+  it('label meets 4.5:1 on its fill', () =>
+    expect(contrastRatio(google.text, google.fill)).toBeGreaterThanOrEqual(TEXT));
+  it('outline meets 3:1 on the page', () =>
+    expect(contrastRatio(google.stroke, palette[scheme].paper)).toBeGreaterThanOrEqual(GRAPHIC));
 });
 
 it.each(CLOTH_COLORS)('typographic cover text reads on %s', (cloth) => {

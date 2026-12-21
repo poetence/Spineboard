@@ -29,7 +29,7 @@ async function member(): Promise<Session> {
 }
 
 // prepare, then upload to the signed URL the way the app does (Storage's upload/sign endpoint).
-async function upload(session: Session, bytes: Uint8Array): Promise<string> {
+async function upload(session: Session, bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   const prepared = await call('avatar', { action: 'prepare' }, session);
   assertEquals(prepared.status, 200, JSON.stringify(prepared.body));
   const { path, token } = prepared.body;

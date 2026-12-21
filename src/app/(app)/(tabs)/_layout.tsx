@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
+import { Platform, Text, useWindowDimensions } from 'react-native';
 
 import { fontFamily, useColors } from '@/theme';
 
@@ -17,6 +18,12 @@ const ICONS: Record<string, IconName> = {
 export default function TabsLayout() {
   const { t } = useTranslation();
   const colors = useColors();
+  // On Android and web, SymbolView draws the icon as a font glyph that scales with the OS text
+  // size inside a fixed box, so large text clips it. Divide the glyph size by the font scale
+  // and keep the box at full size (its style wins over the size-derived one). iOS draws SF
+  // Symbols at the given size, whatever the text size, so it keeps the size as is.
+  const { fontScale } = useWindowDimensions();
+  const glyphScale = Platform.OS === 'ios' ? 1 : fontScale;
   return (
     <Tabs
       screenOptions={({ route }) => ({
@@ -25,10 +32,26 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: colors.paper, borderTopColor: colors.rule },
         tabBarActiveTintColor: colors.oxblood,
         tabBarInactiveTintColor: colors.fadedInk,
-        tabBarLabelStyle: { fontFamily: fontFamily.bodyMedium },
+        // Labels grow with the OS text size up to what the bar can hold under its icons.
+        tabBarLabel: ({ color, children }) => (
+          <Text
+            maxFontSizeMultiplier={1.3}
+            numberOfLines={1}
+            style={{ color, fontFamily: fontFamily.bodyMedium, fontSize: 11 }}
+          >
+            {children}
+          </Text>
+        ),
         tabBarIcon: ({ color, size }) => {
           const name = ICONS[route.name];
-          return name ? <SymbolView name={name} tintColor={color} size={size} /> : null;
+          return name ? (
+            <SymbolView
+              name={name}
+              tintColor={color}
+              size={size / glyphScale}
+              style={{ width: size, height: size }}
+            />
+          ) : null;
         },
       })}
     >

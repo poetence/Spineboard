@@ -12,6 +12,7 @@ import { Screen } from '@/components/ui/screen';
 import { BookCover } from '@/features/books/book-cover';
 import { authorPhotoUri, olCover } from '@/features/books/covers';
 import { type Author, useAuthor } from '@/features/books/queries';
+import { errorMessage } from '@/lib/error-message';
 import { space, useColors } from '@/theme';
 
 export default function AuthorPage() {
@@ -27,14 +28,21 @@ export default function AuthorPage() {
       </Screen>
     );
   }
-  if (author.isError) {
+  if (author.isError && author.data === undefined) {
     return (
       <Screen underHeader centered>
         <EmptyState
           title={t('author.loadFailed')}
-          body={t('errors.internal')}
+          body={errorMessage(t, author.error)}
           action={<Button label={t('common.tryAgain')} onPress={() => void author.refetch()} />}
         />
+      </Screen>
+    );
+  }
+  if (!author.data) {
+    return (
+      <Screen underHeader centered>
+        <EmptyState title={t('author.notFoundTitle')} body={t('author.notFoundBody')} />
       </Screen>
     );
   }

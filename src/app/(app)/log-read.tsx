@@ -10,6 +10,8 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { DateField } from '@/components/ui/date-field';
 import { FormMessage } from '@/components/ui/form-message';
+import { LoadError } from '@/components/ui/load-error';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
 import { Toggle } from '@/components/ui/toggle';
@@ -29,6 +31,7 @@ import { StarRatingInput } from '@/features/library/stars';
 import { formatNumber } from '@/i18n/format';
 import { todayIso } from '@/lib/dates';
 import { errorMessage, fieldErrors } from '@/lib/error-message';
+import { haptics } from '@/lib/haptics';
 import { radius, space, useColors } from '@/theme';
 
 export default function LogReadScreen() {
@@ -47,10 +50,25 @@ export default function LogReadScreen() {
       </Screen>
     );
   }
-  if (work.isError || reads.isError) {
+  // Only when there's nothing to show: a failed background refetch keeps the cached data, and
+  // must never throw away a half-written review.
+  if ((work.isError && !work.data) || (reads.isError && !reads.data)) {
     return (
       <Screen centered underHeader>
-        <FormMessage message={errorMessage(t, work.error ?? reads.error)} />
+        <LoadError
+          error={work.error ?? reads.error}
+          onRetry={() => {
+            void work.refetch();
+            void reads.refetch();
+          }}
+        />
+      </Screen>
+    );
+  }
+  if (!work.data || !reads.data) {
+    return (
+      <Screen centered underHeader>
+        <EmptyState title={t('books.notFoundTitle')} body={t('books.notFoundBody')} />
       </Screen>
     );
   }
@@ -165,6 +183,7 @@ function LogReadForm({
     setLocalErrors({});
     try {
       await logRead.mutateAsync(input);
+      haptics.success();
       // Finishing a book you haven't ranked yet goes straight to "How was it?" (PLAN §4.1).
       if (status === 'finished' && !isRanked) {
         router.replace({
@@ -230,7 +249,7 @@ function LogReadForm({
                   styles.segment,
                   {
                     backgroundColor: selected ? colors.oxblood : colors.shelf,
-                    borderColor: selected ? colors.oxblood : colors.rule,
+                    borderColor: selected ? colors.oxblood : colors.outline,
                   },
                 ]}
               >

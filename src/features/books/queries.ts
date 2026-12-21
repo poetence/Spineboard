@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 
 import { callFunction } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
+import { isUuid } from '@/lib/uuid';
 
 import { type Edition, sortEditions } from './editions';
 
@@ -50,11 +51,15 @@ export type Work = {
   editionCount: number;
 };
 
+// Ids come from URLs: anything that isn't a uuid can't be a book or author, so it's "not found"
+// without asking (Postgres would reject it as an invalid uuid, which reads as a server error).
+// null: no such book (or a malformed id). Errors are only for failed loads, which can be retried.
 export function useWork(workId: string) {
   return useQuery({
     queryKey: bookKeys.work(workId),
     staleTime: 10 * MINUTE,
-    queryFn: async (): Promise<Work> => {
+    queryFn: async (): Promise<Work | null> => {
+      if (!isUuid(workId)) return null;
       const { data, error } = await supabase
         .from('works')
         .select(
@@ -62,7 +67,7 @@ export function useWork(workId: string) {
             'work_authors(position, role, authors(id, name)), editions(count)',
         )
         .eq('id', workId)
-        .single<{
+        .maybeSingle<{
           id: string;
           title: string;
           subtitle: string | null;
@@ -77,6 +82,7 @@ export function useWork(workId: string) {
           editions: { count: number }[];
         }>();
       if (error) throw error;
+      if (!data) return null;
       const { work_authors: workAuthors, editions, ...work } = data;
       return {
         ...work,
@@ -94,6 +100,7 @@ export function useEditions(workId: string) {
     queryKey: bookKeys.editions(workId),
     staleTime: 10 * MINUTE,
     queryFn: async (): Promise<Edition[]> => {
+      if (!isUuid(workId)) return [];
       const { data, error } = await supabase.from('editions').select('*').eq('work_id', workId);
       if (error) throw error;
       return sortEditions(data);
@@ -116,11 +123,13 @@ export type Author = {
   works: AuthorWork[];
 };
 
+// null: no such author (or a malformed id).
 export function useAuthor(authorId: string) {
   return useQuery({
     queryKey: bookKeys.author(authorId),
     staleTime: 10 * MINUTE,
-    queryFn: async (): Promise<Author> => {
+    queryFn: async (): Promise<Author | null> => {
+      if (!isUuid(authorId)) return null;
       const { data, error } = await supabase
         .from('authors')
         .select(
@@ -128,7 +137,7 @@ export function useAuthor(authorId: string) {
             'work_authors(works(id, title, first_published_year, default_cover_id))',
         )
         .eq('id', authorId)
-        .single<{
+        .maybeSingle<{
           id: string;
           name: string;
           bio: string | null;
@@ -136,6 +145,7 @@ export function useAuthor(authorId: string) {
           work_authors: { works: AuthorWork | null }[];
         }>();
       if (error) throw error;
+      if (!data) return null;
       const { work_authors: workAuthors, ...author } = data;
       const works = new Map<string, AuthorWork>();
       for (const wa of workAuthors) if (wa.works) works.set(wa.works.id, wa.works);

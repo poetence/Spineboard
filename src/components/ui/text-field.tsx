@@ -34,7 +34,7 @@ export function TextField({ label, error, hint, ...inputProps }: Props) {
           {
             color: colors.ink,
             backgroundColor: colors.shelf,
-            borderColor: error ? colors.danger : colors.rule,
+            borderColor: error ? colors.danger : colors.outline,
           },
         ]}
       />

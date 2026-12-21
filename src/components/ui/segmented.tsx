@@ -16,7 +16,7 @@ export function Segmented<T extends string>({
 }) {
   const colors = useColors();
   return (
-    <View style={[styles.segmented, { borderColor: colors.rule }]} accessibilityRole="tablist">
+    <View style={[styles.segmented, { borderColor: colors.outline }]} accessibilityRole="tablist">
       {options.map((option) => {
         const selected = option.value === value;
         return (

@@ -47,7 +47,7 @@ export function DateField({ label, value, onChange, min, max, clearable = true, 
           accessibilityState={{ expanded: open }}
           style={[
             styles.button,
-            { backgroundColor: colors.shelf, borderColor: error ? colors.danger : colors.rule },
+            { backgroundColor: colors.shelf, borderColor: error ? colors.danger : colors.outline },
           ]}
         >
           <AppText color={value ? 'ink' : 'fadedInk'}>{display}</AppText>
@@ -172,6 +172,8 @@ function Calendar({
                     variant="label"
                     color={selected ? 'onOxblood' : disabled ? 'rule' : 'ink'}
                     style={styles.dayText}
+                    // Grows with the text size up to where two digits still fit the day's circle.
+                    maxFontSizeMultiplier={1.5}
                   >
                     {Number(iso.slice(8))}
                   </AppText>

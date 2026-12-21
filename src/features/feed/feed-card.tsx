@@ -32,7 +32,7 @@ export function FeedCard({ item, viewerId }: { item: FeedItem; viewerId: string 
     const subject = displayName(item.subject);
     return (
       <View style={[styles.card, styles.followRow, { borderColor: colors.rule }]}>
-        <Avatar name={actor} size={32} />
+        <Avatar name={actor} path={item.actor.avatar_path} size={32} />
         <AppText style={styles.flex}>{t('feed.followed', { actor, subject })}</AppText>
         <AppText variant="caption" color="fadedInk">
           {when}
@@ -61,7 +61,7 @@ export function FeedCard({ item, viewerId }: { item: FeedItem; viewerId: string 
         accessibilityRole="link"
         accessibilityLabel={`${verb}, ${when}`}
       >
-        <Avatar name={actor} size={28} />
+        <Avatar name={actor} path={item.actor.avatar_path} size={28} />
         <AppText variant="label" style={styles.flex} numberOfLines={2}>
           {verb}
         </AppText>

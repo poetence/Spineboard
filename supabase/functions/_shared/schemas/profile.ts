@@ -29,6 +29,29 @@ export const updateProfileSchema = z
 export type UpdateProfileInput = z.input<typeof updateProfileSchema>;
 export type UpdateProfilePatch = z.output<typeof updateProfileSchema>;
 
+// Profile photos (the avatar function). The app crops to a square and shrinks to AVATAR_SIZE
+// pixels before uploading; the bucket refuses anything over AVATAR_MAX_BYTES.
+export const AVATAR_SIZE = 512;
+export const AVATAR_MAX_BYTES = 1024 * 1024;
+
+// JPEG for photos. WebP when the picked image may be transparent (PNG, WebP, GIF), because JPEG
+// has no transparency and would turn it black; web draws those on white and sends a JPEG.
+export const AVATAR_FORMATS = ['jpeg', 'webp'] as const;
+export type AvatarFormat = (typeof AVATAR_FORMATS)[number];
+export const AVATAR_CONTENT_TYPE: Record<AvatarFormat, string> = {
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+};
+
+// prepare: a signed upload URL for a new photo. set: use the uploaded photo. remove: no photo.
+export const avatarSchema = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('prepare'), format: z.enum(AVATAR_FORMATS).default('jpeg') }),
+  z.strictObject({ action: z.literal('set'), path: z.string().min(1).max(100) }),
+  z.strictObject({ action: z.literal('remove') }),
+]);
+
+export type AvatarInput = z.input<typeof avatarSchema>;
+
 export const deleteAccountSchema = z.strictObject({
   confirm: z.literal(true),
 });

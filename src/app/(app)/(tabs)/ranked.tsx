@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 
 import { AppText } from '@/components/ui/app-text';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadError } from '@/components/ui/load-error';
 import { Screen } from '@/components/ui/screen';
 import { Segmented } from '@/components/ui/segmented';
 import { useUserId } from '@/features/auth/auth-provider';
@@ -31,6 +32,22 @@ export default function Ranked() {
     return (
       <Screen centered>
         <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+      </Screen>
+    );
+  }
+
+  // Nothing to show yet and a load failed: say so, never "no books ranked".
+  const failed = [ranked, read].find((q) => q.isError && q.data === undefined);
+  if (failed) {
+    return (
+      <Screen centered>
+        <LoadError
+          error={failed.error}
+          onRetry={() => {
+            void ranked.refetch();
+            void read.refetch();
+          }}
+        />
       </Screen>
     );
   }

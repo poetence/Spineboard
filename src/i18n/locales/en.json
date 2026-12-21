@@ -128,7 +128,10 @@
     "username": "Username",
     "usernameHint": "You can change your username once every 30 days.",
     "bio": "Bio",
-    "bioHint": "Up to {{max}} characters."
+    "bioHint": "Up to {{max}} characters.",
+    "addPhoto": "Add a photo",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo"
   },
   "settings": {
     "title": "Settings",
@@ -167,6 +170,8 @@
     "book_not_read": "Mark this book as read before ranking it.",
     "ranking_not_found": "That book isn’t in your ranking.",
     "follow_request_not_found": "That follow request is gone. They may have cancelled it.",
+    "avatar_invalid": "That photo couldn’t be used. Try a different one.",
+    "rate_limited": "That’s a lot in a short time. Try again in a few minutes.",
     "internal": "Something went wrong on our side. Please try again.",
     "network": "Can’t reach Spineboard. Check your connection.",
     "auth": {
@@ -211,14 +216,18 @@
       "ebook": "Ebook",
       "audiobook": "Audiobook",
       "other": "Other format"
-    }
+    },
+    "notFoundTitle": "Book not found",
+    "notFoundBody": "The link may be wrong, or the book is no longer in our catalog."
   },
   "author": {
     "photoAlt": "Photo of {{name}}",
     "about": "About",
     "worksTitle": "On Spineboard",
     "worksBody": "Books by {{name}} that readers have added so far.",
-    "loadFailed": "We couldn’t load this author."
+    "loadFailed": "We couldn’t load this author.",
+    "notFoundTitle": "Author not found",
+    "notFoundBody": "The link may be wrong, or the author is no longer in our catalog."
   },
   "dates": {
     "none": "No date",
@@ -301,10 +310,12 @@
     "remaining_one": "At most {{count}} more question",
     "remaining_other": "At most {{count}} more questions",
     "pick": "I liked {{title}} more",
+    "announcePair": "{{subject}} or {{opponent}}?",
     "tooClose": "Too close to call",
     "undo": "Undo",
     "skip": "Skip for now",
     "placing": "Finding its place…",
+    "placed": "{{title}} is placed.",
     "conflictNotice": "Your list changed on another device. We kept the answers that still apply.",
     "reloadFailed": "We couldn’t reload your list to finish placing this book. Check your connection and try again.",
     "placedLoadFailed": "Your book is placed, but we couldn’t load your list. Check your connection and try again.",

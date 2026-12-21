@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { type GestureResponderEvent, I18nManager, StyleSheet, Text, View } from 'react-native';
 
 import { formatNumber } from '@/i18n/format';
+import { haptics } from '@/lib/haptics';
 import { useColors } from '@/theme';
 
 import { ratingFromPosition, starFill, stepRating } from './rating';
@@ -86,6 +87,12 @@ export function StarRatingInput({ value, onChange, size = 36 }: InputProps) {
   const dragged = useRef(false);
   const rtl = I18nManager.isRTL;
 
+  // A selection tick for each half-star step, not for every pixel of a drag.
+  const change = (next: number | null) => {
+    if (next !== value) haptics.select();
+    onChange(next);
+  };
+
   const at = (e: GestureResponderEvent) => {
     const x = e.nativeEvent.locationX;
     return Number.isFinite(x) ? ratingFromPosition(x, width, rtl) : null;
@@ -104,7 +111,7 @@ export function StarRatingInput({ value, onChange, size = 36 }: InputProps) {
       }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) =>
-        onChange(stepRating(value, e.nativeEvent.actionName === 'increment' ? 1 : -1))
+        change(stepRating(value, e.nativeEvent.actionName === 'increment' ? 1 : -1))
       }
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       onStartShouldSetResponder={() => true}
@@ -118,19 +125,20 @@ export function StarRatingInput({ value, onChange, size = 36 }: InputProps) {
         const next = at(e);
         if (next === null) return;
         dragged.current = true;
-        if (next !== value) onChange(next);
+        if (next !== value) change(next);
       }}
       onResponderRelease={(e) => {
         const next = at(e);
         if (next === null) return;
         // A tap on the current rating clears it; the end of a drag never does.
-        onChange(!dragged.current && next === value ? null : next);
+        change(!dragged.current && next === value ? null : next);
       }}
       style={[styles.row, styles.input]}
     >
       {[0, 1, 2, 3, 4].map((i) => (
         <View key={i} pointerEvents="none">
-          <Star fill={starFill(value, i)} size={size} on={colors.gilt} off={colors.rule} />
+          {/* Empty stars are the control's only outline here, so they get the 3:1 outline color. */}
+          <Star fill={starFill(value, i)} size={size} on={colors.gilt} off={colors.outline} />
         </View>
       ))}
     </View>

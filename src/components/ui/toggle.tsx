@@ -11,7 +11,7 @@ export function Toggle(props: Omit<SwitchProps, 'trackColor' | 'thumbColor'>) {
     <Switch
       {...props}
       {...webOnly}
-      trackColor={{ true: colors.oxblood, false: colors.rule }}
+      trackColor={{ true: colors.oxblood, false: colors.outline }}
       thumbColor={colors.paper}
     />
   );

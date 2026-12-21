@@ -2,12 +2,14 @@ import '@/i18n';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, type Theme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { LiveRegion } from '@/components/ui/announce';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
@@ -17,7 +19,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { errorMessage } from '@/lib/error-message';
 import { queryClient } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
-import { useColors } from '@/theme';
+import { type Colors, useColors } from '@/theme';
 import { appFonts } from '@/theme/fonts';
 
 void SplashScreen.preventAutoHideAsync();
@@ -62,6 +64,11 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
     if (routes) void SplashScreen.hideAsync();
   }, [routes]);
 
+  // The native root view (behind the keyboard and screen edges) follows the theme too.
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(colors.paper);
+  }, [colors.paper]);
+
   // Only the very first load renders nothing (the splash screen is still up).
   if (!routes) return null;
   // Only when there is no profile at all: a failed background refetch keeps the cached profile
@@ -71,7 +78,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   }
 
   return (
-    <>
+    <ThemeProvider value={navigationTheme(scheme === 'dark', colors)}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}
@@ -90,8 +97,28 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="auth/callback" />
         <Stack.Screen name="reset-password" />
       </Stack>
-    </>
+      <LiveRegion />
+    </ThemeProvider>
   );
+}
+
+// The navigator's own surfaces (behind screen transitions, modals, default headers and tab
+// bars) in our palette, so nothing flashes white in dark mode.
+function navigationTheme(dark: boolean, colors: Colors): Theme {
+  const base = dark ? DarkTheme : DefaultTheme;
+  return {
+    ...base,
+    dark,
+    colors: {
+      ...base.colors,
+      primary: colors.oxblood,
+      background: colors.paper,
+      card: colors.paper,
+      text: colors.ink,
+      border: colors.rule,
+      notification: colors.oxblood,
+    },
+  };
 }
 
 function ProfileLoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {

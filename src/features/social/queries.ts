@@ -19,6 +19,7 @@ export type PersonSummary = {
   id: string;
   username: string;
   display_name: string | null;
+  avatar_path: string | null;
 };
 
 export type PublicProfile = PersonSummary & {
@@ -27,7 +28,7 @@ export type PublicProfile = PersonSummary & {
   created_at: string;
 };
 
-const PERSON = 'id, username, display_name';
+const PERSON = 'id, username, display_name, avatar_path';
 
 export const socialKeys = {
   all: ['social'] as const,

@@ -21,6 +21,8 @@ export const APP_ERROR_STATUS = {
   book_not_read: 409,
   ranking_not_found: 404,
   follow_request_not_found: 404,
+  avatar_invalid: 400,
+  rate_limited: 429,
   internal: 500,
 } as const;
 

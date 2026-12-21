@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/form-message';
 import { LoadError } from '@/components/ui/load-error';
 import { errorMessage } from '@/lib/error-message';
+import { haptics } from '@/lib/haptics';
 import { space } from '@/theme';
 
 import { useFollow, useRelationship } from './queries';
@@ -29,6 +30,7 @@ export function FollowButton({ userId, isPrivate }: { userId: string; isPrivate:
 
   function run(action: 'follow' | 'unfollow') {
     setConfirming(false);
+    haptics.tap();
     follow.mutate({ userId, action });
   }
 

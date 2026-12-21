@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
+import { LoadError } from '@/components/ui/load-error';
 import { StarDisplay } from '@/features/library/stars';
 import { formatNumber } from '@/i18n/format';
 import { radius, space, useColors } from '@/theme';
@@ -17,6 +18,9 @@ export function ProfileStats({ userId }: { userId: string }) {
   const colors = useColors();
   const stats = useProfileStats(userId);
   const s = stats.data;
+  if (stats.isError && !s) {
+    return <LoadError error={stats.error} onRetry={() => void stats.refetch()} />;
+  }
   if (!s || (s.books_read === 0 && s.ranked_count === 0)) return null;
 
   return (

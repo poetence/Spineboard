@@ -8,6 +8,7 @@ import { FormMessage } from '@/components/ui/form-message';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
 import { profilePatch } from '@/features/profile/patch';
+import { ProfilePhoto } from '@/features/profile/profile-photo';
 import { useMyProfile, useUpdateProfile } from '@/features/profile/queries';
 import { errorMessage, fieldErrors } from '@/lib/error-message';
 
@@ -46,6 +47,9 @@ export default function EditProfile() {
 
   return (
     <Screen underHeader>
+      {profile.username ? (
+        <ProfilePhoto profile={{ ...profile, username: profile.username }} />
+      ) : null}
       <FormMessage message={serverError} />
       <TextField
         label={t('profile.displayName')}

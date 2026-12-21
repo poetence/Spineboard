@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadError } from '@/components/ui/load-error';
 import { Screen } from '@/components/ui/screen';
 import { useUserId } from '@/features/auth/auth-provider';
 import { BookCover } from '@/features/books/book-cover';
@@ -46,6 +47,21 @@ export default function PersonBookScreen() {
   const ranked = useRankedBooks(userId);
   const reads = useReadsForWork(userId, workId ?? '');
 
+  // A failed load with nothing cached says so and offers a retry, never "not found" or "nothing
+  // yet". (The ranked list and reads only load once the person is known.)
+  const failed = [profile, work, ranked, reads].find((q) => q.isError && q.data === undefined);
+  if (failed) {
+    return (
+      <Screen centered underHeader>
+        <LoadError
+          error={failed.error}
+          onRetry={() => {
+            for (const q of [profile, work, ranked, reads]) if (q.isError) void q.refetch();
+          }}
+        />
+      </Screen>
+    );
+  }
   if (profile.isPending || work.isPending || (userId && (ranked.isPending || reads.isPending))) {
     return (
       <Screen centered underHeader>
@@ -53,10 +69,17 @@ export default function PersonBookScreen() {
       </Screen>
     );
   }
-  if (!profile.data || !work.data) {
+  if (!profile.data) {
     return (
       <Screen centered underHeader>
         <EmptyState title={t('social.notFoundTitle')} body={t('social.notFoundBody')} />
+      </Screen>
+    );
+  }
+  if (!work.data) {
+    return (
+      <Screen centered underHeader>
+        <EmptyState title={t('books.notFoundTitle')} body={t('books.notFoundBody')} />
       </Screen>
     );
   }
@@ -78,7 +101,7 @@ export default function PersonBookScreen() {
         accessibilityRole="link"
         accessibilityLabel={t('social.openProfile', { name, username: person.username })}
       >
-        <Avatar name={name} size={32} />
+        <Avatar name={name} path={person.avatar_path} size={32} />
         <AppText variant="label">{t('share.takeOn', { name })}</AppText>
       </Pressable>
 

@@ -105,7 +105,8 @@ select is((select count(*)::integer from public.reports), 2, 'reporters see thei
 -- Moderation view and access -----------------------------------------------------------------
 select tests.act_as_postgres();
 select results_eq(
-  $$ select target_username, reason::text, details from private.open_reports where target_type = 'profile' $$,
+  $$ select target_username, reason::text, details from private.open_reports
+     where target_type = 'profile' and reporter_username = 'self' $$,
   $$ values ('other'::text, 'spam'::text, 'Selling things'::text) $$,
   'open reports show who and what was reported, with details trimmed'
 );

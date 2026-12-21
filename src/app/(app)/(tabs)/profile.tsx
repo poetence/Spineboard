@@ -22,20 +22,28 @@ export default function Profile() {
   const ranked = useMyRankedBooks();
   const requests = useFollowRequests();
   if (!profile?.username) return null;
-  const read = counts.data?.read ?? 0;
-  const rankedCount = ranked.data?.length ?? 0;
+  // Counts appear once loaded: a "0" while loading (or after a failure) would be wrong.
+  const read = counts.data?.read;
+  const rankedCount = ranked.data?.length;
   const pending = requests.data?.length ?? 0;
 
   return (
     <Screen>
       <ProfileHeader profile={{ ...profile, username: profile.username }} showCounts>
         <View style={styles.row}>
-          <AppText variant="label" color="fadedInk">
-            {t('profile.booksRead', { count: read, formatted: formatNumber(read) })}
-          </AppText>
-          <AppText variant="label" color="fadedInk">
-            {t('profile.booksRanked', { count: rankedCount, formatted: formatNumber(rankedCount) })}
-          </AppText>
+          {read === undefined ? null : (
+            <AppText variant="label" color="fadedInk">
+              {t('profile.booksRead', { count: read, formatted: formatNumber(read) })}
+            </AppText>
+          )}
+          {rankedCount === undefined ? null : (
+            <AppText variant="label" color="fadedInk">
+              {t('profile.booksRanked', {
+                count: rankedCount,
+                formatted: formatNumber(rankedCount),
+              })}
+            </AppText>
+          )}
         </View>
         {pending > 0 ? (
           <Button

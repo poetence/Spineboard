@@ -34,6 +34,16 @@ jest.mock('@/lib/supabase', () => {
   return { supabase: pending };
 });
 jest.mock('@/features/auth/auth-provider', () => ({ useUserId: () => 'me' }));
+// Most tests are about the answers, so they run with reduce motion on (each pick lands at once).
+// The motion test turns it off.
+let mockReducedMotion = true;
+jest.mock('@/hooks/use-reduced-motion', () => ({ useReducedMotion: () => mockReducedMotion }));
+const mockHaptics = { select: jest.fn(), tap: jest.fn(), success: jest.fn() };
+jest.mock('@/lib/haptics', () => ({
+  get haptics() {
+    return mockHaptics;
+  },
+}));
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), replace: jest.fn(), push: jest.fn(), canGoBack: () => true },
 }));
@@ -252,5 +262,35 @@ describe('RankFlow', () => {
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'I liked Alpha more' })).toBeOnTheScreen();
     expect(mockCallFunction).toHaveBeenCalledTimes(1);
+  });
+
+  describe('with motion on', () => {
+    beforeEach(() => {
+      mockReducedMotion = false;
+      mockHaptics.select.mockClear();
+      jest.useFakeTimers();
+    });
+    afterEach(() => {
+      mockReducedMotion = true;
+      jest.useRealTimers();
+    });
+
+    it('settles the pick before the next pair, and ignores taps meanwhile', async () => {
+      await renderFlow();
+      await fireEvent.press(screen.getByRole('button', { name: 'Loved it' }));
+      const pick = screen.getByRole('button', { name: 'I liked The New Book more' });
+      await fireEvent.press(pick);
+      await fireEvent.press(pick);
+      await fireEvent.press(screen.getByRole('button', { name: 'I liked Bravo more' }));
+      expect(mockHaptics.select).toHaveBeenCalledTimes(2); // the bucket, then one pick
+      // Still on the first pair while the pick settles.
+      expect(screen.getByRole('button', { name: 'I liked Bravo more' })).toBeOnTheScreen();
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+      // One answer (better than Bravo): now asked about Alpha.
+      expect(screen.getByRole('button', { name: 'I liked Alpha more' })).toBeOnTheScreen();
+      expect(mockCallFunction).not.toHaveBeenCalled();
+    });
   });
 });

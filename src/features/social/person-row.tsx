@@ -24,7 +24,7 @@ export function PersonRow({ person, children }: { person: PersonSummary; childre
         accessibilityRole="link"
         accessibilityLabel={t('social.openProfile', { name, username: person.username })}
       >
-        <Avatar name={name} size={40} />
+        <Avatar name={name} path={person.avatar_path} size={40} />
         <View style={styles.names}>
           <AppText variant="bodyStrong" numberOfLines={1}>
             {name}

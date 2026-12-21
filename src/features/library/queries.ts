@@ -6,6 +6,7 @@ import { invalidateActivity } from '@/lib/activity';
 import { callFunction } from '@/lib/api';
 import type { Tables } from '@/lib/database.types';
 import { supabase } from '@/lib/supabase';
+import { isUuid } from '@/lib/uuid';
 
 export type ShelfEntry = Tables<'shelf_entries'>;
 export type Read = Tables<'reads'>;
@@ -60,6 +61,7 @@ export function useMyShelfEntry(workId: string) {
     queryKey: libraryKeys.shelfEntry(userId, workId),
     enabled: userId !== null,
     queryFn: async (): Promise<ShelfEntry | null> => {
+      if (!isUuid(workId)) return null;
       const { data, error } = await supabase
         .from('shelf_entries')
         .select('*')
@@ -82,6 +84,7 @@ export function useReadsForWork(userId: string | null, workId: string) {
     queryKey: libraryKeys.readsForWork(userId, workId),
     enabled: userId !== null,
     queryFn: async (): Promise<Read[]> => {
+      if (!isUuid(workId)) return [];
       const { data, error } = await supabase
         .from('reads')
         .select('*')
@@ -189,6 +192,7 @@ export function useWorkReviews(workId: string) {
   return useQuery({
     queryKey: libraryKeys.reviews(workId),
     queryFn: async (): Promise<Review[]> => {
+      if (!isUuid(workId)) return [];
       let query = supabase
         .from('reads')
         .select('*, profiles(username, display_name)')

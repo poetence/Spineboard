@@ -11,8 +11,8 @@ jest.mock('@/lib/env', () => ({
   env: { supabaseUrl: 'http://localhost', supabaseAnonKey: 'x'.repeat(20), authProviders: [] },
 }));
 
-const ada = { id: 'ada', username: 'ada', display_name: 'Ada' };
-const bo = { id: 'bo', username: 'bo', display_name: null };
+const ada = { id: 'ada', username: 'ada', display_name: 'Ada', avatar_path: null };
+const bo = { id: 'bo', username: 'bo', display_name: null, avatar_path: null };
 const work = { id: 'w1', title: 'Piranesi', default_cover_id: null, author: 'Susanna Clarke' };
 
 function item(overrides: Partial<FeedItem>): FeedItem {

@@ -48,6 +48,7 @@ Flow:
 - **Writes**: the client calls Edge Functions (`log-read`, `set-shelf`, `rank-insert`, `follow`, `report`, …). Each one verifies the JWT, parses the body with the shared Zod schema, then calls a Postgres function with the user's JWT, so **RLS still applies**.
 - _As built in M1_: the Edge Function opens a direct Postgres transaction, sets the verified claims and `set local role app_writer`, then calls a `SECURITY INVOKER` function in the unexposed `api` schema. RLS write policies are granted to `app_writer` and check `auth.uid()`. Direct `insert/update/delete` is **revoked from `anon` and `authenticated`** (a pgTAP test enforces it), so the client can't skip the Edge Function and its Zod check.
 - DB `CHECK` constraints are the last line of defense (rating range, text lengths, enum values).
+- _Files (since M6)_: profile photos are the one write that doesn't pass its bytes through a function. The `avatar` function picks the path (`<user id>/<random uuid>.jpg` in the public `avatars` bucket) and returns a signed upload URL for exactly that path. The client uploads to it, then calls `avatar` again, which checks the file (in the caller's folder, a JPEG, at most 1 MB) before recording it. No Storage policy lets `anon` or `authenticated` write, and a `CHECK` keeps `profiles.avatar_path` inside its owner's folder.
 
 ### 2.5 Feed
 
@@ -183,11 +184,13 @@ The feel is warm, editorial and bookish: a well-lit bookshop, not a SaaS dashboa
   | Shelf (surface)                                                      | `#EBE3D3` | `#221C17` |
   | Ink (text)                                                           | `#1E1A16` | `#EEE6D6` |
   | Faded ink (secondary)                                                | `#6B6158` | `#A89D8F` |
-  | Oxblood (primary accent, buttons)                                    | `#8E2C24` | `#C8564A` |
-  | Gilt (highlights, score chips, decorative only, never text on paper) | `#B8862B` | `#D4A94F` |
+  | Oxblood (primary accent, buttons)                                    | `#8E2C24` | `#CD665B` |
+  | Gilt (highlights, score chips, decorative only, never text on paper) | `#A77A27` | `#D4A94F` |
   | Bottle green (loved band)                                            | `#2E4B3C` | `#6E9C80` |
+  | Faded brick (disliked band)                                          | `#965949` | `#C98B78` |
+  | Outline (control borders; `rule` is for dividers only)               | `#8A7F70` | `#6F675F` |
 
-  Score bands: loved = bottle green, fine = gilt, disliked = faded brick `#A0604F`. Every pairing gets checked against WCAG AA in M6.
+  Score bands: loved = bottle green, fine = gilt, disliked = faded brick. Every pairing the UI uses meets WCAG AA (4.5:1 for text, 3:1 for meaningful graphics and control outlines), and `src/theme/contrast.test.ts` checks them. M6 moved dark oxblood (from `#C8564A`), light gilt (from `#B8862B`) and light faded brick (from `#A0604F`) just far enough to pass.
 
 - **Layout**: dense cover grids (3 columns on phone, more on web), covers at true aspect ratio with a subtle paper shadow, and generous serif headings. The comparison screen shows two big covers side by side: tap one, and it settles with a small, satisfying motion that respects reduced-motion.
 - No generic card-with-icon template look, no gradients and no stock illustrations. When a cover is missing, we generate a typographic cover (title in Fraunces on a color derived from the title) so the grid never shows a grey box.
@@ -235,6 +238,8 @@ Each milestone is a working vertical slice with tests. It's built as small commi
 ## 8. Dependencies to approve
 
 Added in M1: `expo-apple-authentication`, `expo-crypto`, `expo-secure-store`, `expo-localization`, `i18next` + `react-i18next` (approved for i18n), `@expo-google-fonts/fraunces`, `@expo-google-fonts/instrument-sans`, `@tanstack/react-query`, `zod`, `@supabase/supabase-js`, plus dev tools (`jest-expo`, `@testing-library/react-native`, `prettier`, `supabase` CLI). Google Sign-In and AsyncStorage were **not** needed. Still expected for M2–M5: `expo-image`, `react-native-reanimated` (ranking motion, already in the Expo template), `expo-haptics`. I'll ask again before adding anything outside this list.
+
+Added in M6: `expo-haptics` (planned), and `expo-image-picker` + `expo-image-manipulator` for profile photos (approved 2026-12-20). The ranking motion uses React Native's own `Animated`, so Reanimated stays unused.
 
 **Costs you'll hit** (I won't sign up for any of them): Apple Developer Program ($99/yr) for iOS builds, the Google Play one-time fee ($25), and possibly EAS Build/Update beyond the free tier. Supabase's free tier pauses inactive projects, which is fine for dev, but production will likely need the Pro plan.
 
@@ -363,3 +368,36 @@ Added in M1: `expo-apple-authentication`, `expo-crypto`, `expo-secure-store`, `e
   - Feed `ranked` events keep the rank and score from when the book was placed. They don't move when later books shift the list.
   - Signed-out visitors who tap a book on a public profile land on the welcome screen, because book pages are signed-in only.
   - `expo serve` reads `.env.local` at runtime, which points at the hosted dev project. To test server rendering against the local stack, set `EXPO_PUBLIC_SUPABASE_URL` and the key on the command line.
+- **After code review** (before merge): undone activity now retracts its feed events (a cleared shelf, a read edited away from finished, a cleared review), and refinishing a read never makes a second event. You can report someone you blocked. Failed loads show an error with Try again instead of an endless spinner or a false empty state. Sharing never claims a copy it didn't make. Link previews accept any username case and fall back to the default preview when Supabase is unreachable. The feed and stats refresh after logging, shelving and ranking.
+- **Deployed** 2026-12-20: migration and functions on the hosted dev project; the web app at `https://spineboard-web.spineboard.workers.dev` (the account's `workers.dev` subdomain was created by Wrangler's first deploy).
+
+### M6: Polish (done)
+
+- **Contrast**: every color pairing the UI uses meets WCAG AA, and `src/theme/contrast.test.ts` checks them all, typographic covers included. Dark oxblood, light gilt and light faded brick moved slightly. A new `outline` token (3:1) marks control boundaries: text and date fields, switches, segmented controls, chips, bucket choices and empty rating stars. `rule` is now only for dividers.
+- **Dark mode**: the navigator has a palette-based theme and the native root view follows the scheme, so transitions, modals and the area behind the keyboard never flash white.
+- **Ranking flow**:
+  - A pick lifts the chosen cover and fades the other, then the next pair fades in. This uses React Native's `Animated`, takes 180 ms, and is skipped entirely when reduce motion is on.
+  - Screen readers hear each new pair ("Piranesi or Circe? At most 2 more questions") and the placement. This uses announcements on native and a polite live region on web.
+- **Haptics** (phones only, never for errors): a selection tick for picks, buckets and star steps; a light tap for follow and shelving; success when a read is saved or a book is placed.
+- **States**:
+  - Every screen and section with server data tells loading, empty, missing and failed apart. A failure with nothing cached shows the error and Try again; it never shows an empty state or "not found".
+  - Missing or malformed book and author ids are "not found" rather than a retryable error.
+  - Offline database reads say "Can't reach Spineboard".
+  - A failed background refetch never throws away the log form.
+- **Accessibility**: every touchable has a role and a label (or its text). At large text sizes, the calendar's day numbers, tab labels and tab icons stay inside their shapes, and avatar initials are sized to their circles. Covers and stars already ignore font scaling and carry text labels.
+- **Profile photos** (moved from M1):
+  - Add, change or remove from Edit profile.
+  - The system photo picker needs no photo-library permission. The photo is cropped to a centered square and resized to a 512 px JPEG on the device, about 20 KB.
+  - It's stored through the `avatar` function (§2.4). Replaced photos are deleted, and so are an account's photos when it's deleted.
+  - Photos show on profiles, people lists, the feed and share pages.
+- **App icon, splash, favicon**: three book spines on a shelf and one leaning back against them, in the palette's colors. The Android adaptive icon has a monochrome layer, and there's a dark splash. `assets/brand/*.svg` is the source; `node scripts/render-icons.mjs` renders the PNGs with headless Chrome.
+- **Tests**:
+  - pgTAP for the avatars bucket: no direct writes or deletes, and the own-folder rule.
+  - Deno tests for `avatar`: auth, input, upload/replace/remove, someone else's file, traversal, a non-JPEG, and cleanup on account deletion.
+  - Jest: contrast for every pairing, the pick motion with reduce motion on and off, the photo controls, network error detection and base64.
+- **Checked by hand**:
+  - Web in dark mode: photo upload (a landscape JPEG and a 1400 px PNG both became 512 px JPEGs, and the replaced file was deleted), avatars in the header, feed and lists, the ranking motion (measured: 1.04× lift, other cover faded, next pair at about 360 ms), and the live-region text.
+  - Android in dark mode at 2× text: feed, Ranked, the comparison and result screens, the log sheet and calendar, and photo add (system picker and crop) and remove.
+- **Notes**:
+  - Expo Go shows its own icon and splash, so the new ones appear only in a native build.
+  - Haptics can't be felt on the emulator. They're covered by the ranking test (the pick fires once) and by reading the code.

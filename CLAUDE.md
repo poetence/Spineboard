@@ -40,6 +40,8 @@ src/i18n/                    i18next setup, locales/<lang>.json, locale-aware fo
 src/lib/                     supabase client, API helper, query client, env, generated DB types
 src/ranking/                 pure ranking logic (no React, no I/O)
 cloudflare/                  Workers entry and deploy script for the web app (wrangler.jsonc at the root)
+assets/brand/                SVG sources of the icon, splash and favicon (PNGs in assets/images/)
+scripts/                     render-icons.mjs (brand PNGs) and the function test runner
 supabase/migrations/         SQL migrations (the only way to change the schema)
 supabase/tests/              pgTAP tests (RLS especially); 000_setup.sql holds test helpers
 supabase/functions/          Edge Functions, one folder each, sharing deno.json
@@ -72,6 +74,7 @@ Local email confirmation is off, so sign-up signs you straight in. Emails (passw
 | DB / RLS tests                             | `npm run db:test`                                        |
 | App tests                                  | `npm test`                                               |
 | Edge Function tests (unit + stack + serve) | `npm run test:functions`                                 |
+| Re-render icon, splash and favicon PNGs    | `node scripts/render-icons.mjs` (uses local Chrome)      |
 | Edge Function typecheck, lint, format      | `npm run check:functions`                                |
 | Typecheck                                  | `npm run typecheck`                                      |
 | Lint / format                              | `npm run lint` / `npm run format`                        |
@@ -98,6 +101,8 @@ app → `callFunction('<name>', body)` (src/lib/api.ts) → Edge Function → `w
 - `anon`/`authenticated` have no write grants at all (a pgTAP test enforces this).
 - The `api` and `private` schemas aren't exposed by PostgREST. In `api` functions, use `private.uid()`, not `auth.uid()` (app_writer can't use the `auth` schema).
 - DB functions raise `private.raise_app_error('<code>')`. Codes live in `_shared/errors.ts` and each one needs an `errors.<code>` string in `en.json` (a test checks this).
+
+Files are the one exception to passing bytes through a function: for profile photos, the `avatar` function picks the Storage path and returns a signed upload URL, the client uploads to it, and `avatar` checks the file before recording it (PLAN §2.4). Never add Storage policies that let `anon` or `authenticated` write.
 
 To add a write: Zod schema in `_shared/schemas/`, an `api.*` function plus RLS policies plus grants in a migration, pgTAP tests, an Edge Function, an entry in `supabase/config.jsonc` `functions`, a Deno integration test, and a TanStack mutation in the feature's `queries.ts`.
 
@@ -130,7 +135,8 @@ To add a write: Zod schema in `_shared/schemas/`, an `api.*` function plus RLS p
 - Ranking math lives in `src/ranking/` as pure functions with exhaustive unit tests.
 - Spoilers are hidden by default anywhere review or comment text appears.
 - No dark patterns: no guilt-trip notifications, no pre-checked opt-ins, no contact upload without explicit opt-in, and account deletion is easy to find.
-- Accessibility: every touchable has an accessible label, covers have alt text (title + author), and we respect reduced-motion and dynamic type.
+- Accessibility: every touchable has an accessible label, covers have alt text (title + author), and we respect reduced-motion (`useReducedMotion`) and dynamic type. Colors come from the tokens only; add any new pairing to `src/theme/contrast.test.ts` (text 4.5:1, graphics and control outlines 3:1). Control borders use `outline`, never `rule`.
+- States: a query that failed with nothing cached shows `LoadError` (message + Try again), never an empty state or "not found".
 - Commits are small and reviewable, one logical change each, written in the imperative mood. Each milestone ends with a short summary of what changed.
 
 ## Ask first

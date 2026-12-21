@@ -102,7 +102,24 @@
     "noPeopleTitle": "Nobody by that name",
     "noPeopleBody": "No one matches “{{query}}”. Check the spelling, or try their username.",
     "peopleResults_one": "{{formatted}} person",
-    "peopleResults_other": "{{formatted}} people"
+    "peopleResults_other": "{{formatted}} people",
+    "scan": "Scan a barcode",
+    "scanHint": "Opens the camera to read the ISBN barcode on a book’s back cover."
+  },
+  "scan": {
+    "title": "Scan a barcode",
+    "instructions": "Point the camera at the barcode on the back cover.",
+    "viewfinder": "Camera view",
+    "permissionBody": "To scan a book’s barcode, Spineboard needs your camera. It’s only on while this screen is open, and nothing is recorded.",
+    "deniedBody": "Camera access is off for Spineboard. Turn it on in Settings to scan barcodes.",
+    "allow": "Allow camera",
+    "openSettings": "Open Settings",
+    "looking": "Looking up ISBN {{isbn}}…",
+    "notIsbn": "That barcode isn’t a book’s ISBN. Look for the one that starts with 978 or 979.",
+    "notFound": "We couldn’t find a book with ISBN {{isbn}}. Try searching by title instead.",
+    "again": "Scan again",
+    "searchInstead": "Search by title instead",
+    "webOnly": "Barcode scanning works in the Spineboard app on your phone."
   },
   "log": {
     "findBook": "Find a book to log",

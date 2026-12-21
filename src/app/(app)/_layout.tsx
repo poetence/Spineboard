@@ -21,6 +21,7 @@ export default function AppLayout() {
       <Stack.Screen name="profile/edit" options={{ title: t('profile.editTitle') }} />
       <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
       <Stack.Screen name="import" options={{ title: t('import.title') }} />
+      <Stack.Screen name="scan" options={{ title: t('scan.title'), presentation: 'modal' }} />
       <Stack.Screen name="book/[id]" options={{ title: '' }} />
       <Stack.Screen name="author/[id]" options={{ title: '' }} />
       <Stack.Screen

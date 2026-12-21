@@ -2,9 +2,10 @@ import type { SearchResult } from '@shared/books/types';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormMessage } from '@/components/ui/form-message';
 import { Screen } from '@/components/ui/screen';
@@ -73,6 +74,14 @@ export default function Search() {
         inputMode="search"
         clearButtonMode="while-editing"
       />
+      {mode === 'books' && Platform.OS !== 'web' ? (
+        <Button
+          variant="secondary"
+          label={t('search.scan')}
+          accessibilityHint={t('search.scanHint')}
+          onPress={() => router.push('/scan')}
+        />
+      ) : null}
       {mode === 'books' ? <BookResults query={debounced} /> : <PeopleResults query={debounced} />}
     </Screen>
   );

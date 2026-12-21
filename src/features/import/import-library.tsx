@@ -58,6 +58,8 @@ export function ImportLibrary() {
   // Each send or processing loop has a run number; starting another, stopping, or leaving the
   // screen moves it on, and a loop that sees a newer number stops.
   const run = useRef(0);
+  // A double tap on Start lands twice before the screen changes: send once.
+  const sending = useRef(false);
   useEffect(
     () => () => {
       run.current += 1;
@@ -122,6 +124,8 @@ export function ImportLibrary() {
   }
 
   async function send(parsed: ParsedImport) {
+    if (sending.current) return;
+    sending.current = true;
     const mine = ++run.current;
     setError(null);
     const total = parsed.rows.length;
@@ -140,6 +144,8 @@ export function ImportLibrary() {
       if (run.current !== mine) return;
       setError(errorMessage(t, err));
       setPhase({ kind: 'preview', parsed });
+    } finally {
+      sending.current = false;
     }
   }
 

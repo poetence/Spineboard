@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import '@/i18n';
 
@@ -143,6 +143,21 @@ describe('ImportLibrary', () => {
       pathname: '/search',
       params: { q: 'Obscure Pamphlet Anon Writer' },
     });
+  });
+
+  it('starts once on a double tap', async () => {
+    mockFile = [HEADER, '1,Dune,Frank Herbert,,,,,5,,,,,,,2024/01/01,,,,read,,,,1,0'].join('\n');
+    mockCallFunction.mockImplementation(() => new Promise(() => {}));
+    await renderImport();
+    await fireEvent.press(screen.getByRole('button', { name: 'Choose export file' }));
+    const start = await screen.findByRole('button', { name: 'Import 1 book' });
+    const onClick = start.props.onClick as (event: unknown) => void;
+    const event = { nativeEvent: {}, persist: () => {}, preventDefault: () => {} };
+    await act(async () => {
+      onClick(event);
+      onClick(event);
+    });
+    expect(mockCallFunction).toHaveBeenCalledTimes(1);
   });
 
   it('says so when the file is not an export', async () => {

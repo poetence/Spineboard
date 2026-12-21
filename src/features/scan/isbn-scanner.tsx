@@ -3,7 +3,7 @@
 // while the app is in the background), and nothing is recorded.
 import { type BarcodeScanningResult, CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useIsFocused } from 'expo-router';
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, AppState, Linking, StyleSheet, View } from 'react-native';
 
@@ -38,6 +38,17 @@ export function IsbnScanner() {
   const [status, setStatus] = useState<Status>({ kind: 'scanning', rejected: false });
   // The camera reports a barcode many times a second, often before the screen re-renders.
   const looking = useRef(false);
+  // A lookup that finishes after the scanner was left (or covered) mustn't navigate.
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = focused;
+  }, [focused]);
+  useEffect(
+    () => () => {
+      onScreen.current = false;
+    },
+    [],
+  );
 
   async function scanned({ data }: BarcodeScanningResult) {
     const isbn = isbnFromBarcode(data);
@@ -52,9 +63,17 @@ export function IsbnScanner() {
     haptics.select();
     try {
       const workId = await resolve.mutateAsync({ source: 'isbn', id: isbn });
+      if (!onScreen.current) {
+        setStatus({ kind: 'scanning', rejected: false });
+        return;
+      }
       haptics.success();
       router.replace({ pathname: '/book/[id]', params: { id: workId } });
     } catch (err) {
+      if (!onScreen.current) {
+        setStatus({ kind: 'scanning', rejected: false });
+        return;
+      }
       setStatus({
         kind: 'failed',
         message:

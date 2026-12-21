@@ -50,6 +50,7 @@ async function scan(data: string) {
 
 beforeEach(() => {
   mockCallFunction.mockReset();
+  jest.requireMock<{ router: { replace: jest.Mock } }>('expo-router').router.replace.mockReset();
   mockFocused = true;
   mockCameraMounted = false;
   mockOnScan = undefined;
@@ -98,6 +99,31 @@ describe('IsbnScanner', () => {
       ),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Scan again' })).toBeOnTheScreen();
+  });
+
+  it('does not open the book if the scanner was left while looking it up', async () => {
+    let finish: (value: { workId: string }) => void = () => {};
+    mockCallFunction.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const view = await renderScanner();
+    await scan('9780765326355');
+    // Another screen comes on top (Search, after "Search by title instead").
+    mockFocused = false;
+    await view.rerender(
+      <QueryClientProvider client={client}>
+        <IsbnScanner />
+      </QueryClientProvider>,
+    );
+    await act(async () => finish({ workId: 'w1' }));
+    const { router } = jest.requireMock<{ router: { replace: jest.Mock } }>('expo-router');
+    expect(router.replace).not.toHaveBeenCalled();
+    // Back on the scanner, it's ready to scan again.
+    mockFocused = true;
+    await view.rerender(
+      <QueryClientProvider client={client}>
+        <IsbnScanner />
+      </QueryClientProvider>,
+    );
+    expect(mockOnScan).toBeDefined();
   });
 
   it('keeps the camera off while another screen is on top', async () => {

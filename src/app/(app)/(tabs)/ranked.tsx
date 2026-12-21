@@ -9,12 +9,10 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError } from '@/components/ui/load-error';
 import { Screen } from '@/components/ui/screen';
 import { Segmented } from '@/components/ui/segmented';
-import { useUserId } from '@/features/auth/auth-provider';
 import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
-import { useShelf } from '@/features/library/queries';
 import { ShelfGrid } from '@/features/library/shelf-grid';
-import { useRankedBooks } from '@/features/ranking/queries';
+import { useUnrankedReads } from '@/features/ranking/queries';
 import { RankedList } from '@/features/ranking/ranked-list';
 import { formatNumber } from '@/i18n/format';
 import { SCORE_VISIBILITY_THRESHOLD } from '@/ranking/constants';
@@ -23,9 +21,7 @@ import { space, useColors } from '@/theme';
 export default function Ranked() {
   const { t } = useTranslation();
   const colors = useColors();
-  const userId = useUserId();
-  const ranked = useRankedBooks(userId);
-  const read = useShelf(userId, 'read');
+  const { ranked, read, unranked } = useUnrankedReads();
   const [view, setView] = useState<'list' | 'grid'>('list');
 
   if (ranked.isPending || read.isPending) {
@@ -53,8 +49,6 @@ export default function Ranked() {
   }
 
   const list = ranked.data ?? [];
-  const rankedIds = new Set(list.map((b) => b.workId));
-  const unranked = (read.data ?? []).map((item) => item.work).filter((w) => !rankedIds.has(w.id));
   const toGo = SCORE_VISIBILITY_THRESHOLD - list.length;
 
   return (

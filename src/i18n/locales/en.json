@@ -339,7 +339,9 @@
     "viewList": "List",
     "viewGrid": "Grid",
     "rankedBookLabel": "Number {{rank}}: {{title}}",
-    "rankedBookScoreLabel": "Number {{rank}}: {{title}}, scored {{score}}"
+    "rankedBookScoreLabel": "Number {{rank}}: {{title}}, scored {{score}}",
+    "rankNext_one": "Rank the next one ({{formatted}} left)",
+    "rankNext_other": "Rank the next one ({{formatted}} left)"
   },
   "feed": {
     "verbs": {

@@ -14,13 +14,17 @@ export const IMPORT_MAX_READS = 20;
 
 const isoDate = z.iso.date();
 
+// No lone UTF-16 surrogates (half an emoji): Postgres's jsonb refuses them.
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+const wellFormed = (value: string) => !LONE_SURROGATE.test(value);
+
 export const importReadSchema = z
   .strictObject({
     status: z.enum(READ_STATUSES),
     startedOn: isoDate.nullable(),
     finishedOn: isoDate.nullable(),
     rating: ratingSchema.nullable(),
-    review: z.string().max(REVIEW_MAX).nullable(),
+    review: z.string().max(REVIEW_MAX).refine(wellFormed).nullable(),
     hasSpoilers: z.boolean(),
     isReread: z.boolean(),
   })
@@ -35,8 +39,8 @@ export const importReadSchema = z
 
 export const importRowSchema = z.strictObject({
   position: z.number().int().min(0).max(IMPORT_MAX_ROWS - 1),
-  title: z.string().trim().min(1).max(500),
-  author: z.string().trim().min(1).max(300).nullable(),
+  title: z.string().trim().min(1).max(500).refine(wellFormed),
+  author: z.string().trim().min(1).max(300).refine(wellFormed).nullable(),
   isbn13: z.string().regex(/^97[89]\d{10}$/).nullable(),
   shelf: z.enum(SHELF_STATUSES),
   reads: z.array(importReadSchema).max(IMPORT_MAX_READS),

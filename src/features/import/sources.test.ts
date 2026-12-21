@@ -1,7 +1,15 @@
 import { importRowSchema } from '@shared/schemas/import';
 
 import { parseCsv } from './csv';
-import { dayOrder, halfStars, parseDate, parseExport, parseRanges, plainReview } from './sources';
+import {
+  clip,
+  dayOrder,
+  halfStars,
+  parseDate,
+  parseExport,
+  parseRanges,
+  plainReview,
+} from './sources';
 
 const GOODREADS_HEADER =
   'Book Id,Title,Author,Author l-f,Additional Authors,ISBN,ISBN13,My Rating,Average Rating,Publisher,Binding,Number of Pages,Year Published,Original Publication Year,Date Read,Date Added,Bookshelves,Bookshelves with positions,Exclusive Shelf,My Review,Spoiler,Private Notes,Read Count,Owned Copies';
@@ -98,6 +106,20 @@ describe('cells', () => {
       { startedOn: '2024-01-05', finishedOn: '2024-01-20', open: false },
     ]);
     expect(parseRanges('sometime, ', 'dmy')).toEqual([]);
+  });
+});
+
+describe('clip', () => {
+  it('never cuts an emoji in half', () => {
+    expect(clip('ab📚', 3)).toBe('ab');
+    expect(clip('ab📚', 4)).toBe('ab📚');
+    expect(clip('abc', 2)).toBe('ab');
+  });
+
+  it('keeps every row acceptable to the server, emoji at the limit or not', () => {
+    const title = 'x'.repeat(499) + '📚';
+    const { rows } = parsed(goodreads(`1,${title},Ann Author,,,,,0,,,,,,,,,,,to-read,,,,0,0`));
+    expect(at(rows, 0).title).toBe('x'.repeat(499));
   });
 });
 

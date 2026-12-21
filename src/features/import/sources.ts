@@ -35,9 +35,15 @@ function isbnCell(cell: string | undefined): string | null {
   return normalizeIsbn(raw);
 }
 
+// At most `max` UTF-16 units (the server's limit), never cutting an emoji in half.
+export function clip(value: string, max: number): string {
+  const cut = value.slice(0, max);
+  return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
+}
+
 function text(cell: string | undefined, max: number): string | null {
   const value = (cell ?? '').replace(/\s+/g, ' ').trim();
-  return value ? value.slice(0, max) : null;
+  return value ? clip(value, max).trim() || null : null;
 }
 
 const ENTITIES: Record<string, string> = {

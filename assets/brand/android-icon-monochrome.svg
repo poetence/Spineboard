@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  
+  <g transform="translate(76.80000000000001 76.80000000000001) scale(0.85)">
+  <g>
+    <rect x="252" y="340" width="104" height="404" rx="14" fill="#000000"/>
+    
+  </g>
+  <g>
+    <rect x="370" y="260" width="116" height="484" rx="14" fill="#000000"/>
+    
+  </g>
+  <g>
+    <rect x="500" y="380" width="96" height="364" rx="14" fill="#000000"/>
+    
+  </g>
+  <g transform="rotate(-12 675 744)">
+    <rect x="675" y="314" width="98" height="430" rx="14" fill="#000000"/>
+    
+  </g>
+  <rect x="228" y="744" width="567" height="26" rx="13" fill="#000000"/>
+  </g>
+</svg>

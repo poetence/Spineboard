@@ -48,7 +48,7 @@ Flow:
 - **Writes**: the client calls Edge Functions (`log-read`, `set-shelf`, `rank-insert`, `follow`, `report`, …). Each one verifies the JWT, parses the body with the shared Zod schema, then calls a Postgres function with the user's JWT, so **RLS still applies**.
 - _As built in M1_: the Edge Function opens a direct Postgres transaction, sets the verified claims and `set local role app_writer`, then calls a `SECURITY INVOKER` function in the unexposed `api` schema. RLS write policies are granted to `app_writer` and check `auth.uid()`. Direct `insert/update/delete` is **revoked from `anon` and `authenticated`** (a pgTAP test enforces it), so the client can't skip the Edge Function and its Zod check.
 - DB `CHECK` constraints are the last line of defense (rating range, text lengths, enum values).
-- _Files (since M6)_: profile photos are the one write that doesn't pass its bytes through a function. The `avatar` function picks the path (`<user id>/<random uuid>.jpg` in the public `avatars` bucket) and returns a signed upload URL for exactly that path. The client uploads to it, then calls `avatar` again, which checks the file (in the caller's folder, a JPEG, at most 1 MB) before recording it. No Storage policy lets `anon` or `authenticated` write, and a `CHECK` keeps `profiles.avatar_path` inside its owner's folder.
+- _Files (since M6)_: profile photos are the one write that doesn't pass its bytes through a function. The `avatar` function picks the path (`<user id>/<random uuid>.jpg|.webp` in the public `avatars` bucket) and returns a signed upload URL for exactly that path. The client uploads to it, then calls `avatar` again, which checks the file (in the caller's folder, a JPEG or WebP whose bytes match its name, at most 1 MB) before recording it. Uploads that never become a photo are capped (three in flight at once) and deleted once they are ten minutes old, so the bucket can't be used to host other files. No Storage policy lets `anon` or `authenticated` write, and a `CHECK` keeps `profiles.avatar_path` inside its owner's folder.
 
 ### 2.5 Feed
 
@@ -377,27 +377,29 @@ Added in M6: `expo-haptics` (planned), and `expo-image-picker` + `expo-image-man
 - **Dark mode**: the navigator has a palette-based theme and the native root view follows the scheme, so transitions, modals and the area behind the keyboard never flash white.
 - **Ranking flow**:
   - A pick lifts the chosen cover and fades the other, then the next pair fades in. This uses React Native's `Animated`, takes 180 ms, and is skipped entirely when reduce motion is on.
-  - Screen readers hear each new pair ("Piranesi or Circe? At most 2 more questions") and the placement. This uses announcements on native and a polite live region on web.
+  - Screen readers hear each new pair ("Piranesi or Circe? At most 2 more questions") and the placement. This uses announcements on native and, on web, one polite live region that stays on the page while its text changes (screen readers ignore a region that arrives with its text already in it).
 - **Haptics** (phones only, never for errors): a selection tick for picks, buckets and star steps; a light tap for follow and shelving; success when a read is saved or a book is placed.
 - **States**:
   - Every screen and section with server data tells loading, empty, missing and failed apart. A failure with nothing cached shows the error and Try again; it never shows an empty state or "not found".
-  - Missing or malformed book and author ids are "not found" rather than a retryable error.
+  - Missing or malformed book and author ids are "not found" rather than a retryable error, on every screen that takes one: queries keyed by a malformed id return nothing instead of asking Postgres.
   - Offline database reads say "Can't reach Spineboard".
   - A failed background refetch never throws away the log form.
-- **Accessibility**: every touchable has a role and a label (or its text). At large text sizes, the calendar's day numbers, tab labels and tab icons stay inside their shapes, and avatar initials are sized to their circles. Covers and stars already ignore font scaling and carry text labels.
+- **Accessibility**: every touchable has a role and a label (or its text). At large text sizes, the calendar's day numbers, tab labels and tab icons stay inside their shapes, and avatar initials are sized to their circles. (iOS draws tab icons at a fixed size, so they aren't scaled there.) Covers and stars already ignore font scaling and carry text labels.
 - **Profile photos** (moved from M1):
   - Add, change or remove from Edit profile.
   - The system photo picker needs no photo-library permission. The photo is cropped to a centered square and resized to a 512 px JPEG on the device, about 20 KB.
-  - It's stored through the `avatar` function (§2.4). Replaced photos are deleted, and so are an account's photos when it's deleted.
+  - JPEG has no transparency, so a PNG, WebP or GIF that may be transparent is drawn on `PHOTO_BACKDROP` (the light paper color) on web, and saved as WebP on phones, where avatars show it on the same color. A logo looks the same everywhere and never turns black.
+  - It's stored through the `avatar` function (§2.4). Replaced photos are deleted, and so are an account's photos when it's deleted. Setting a photo spares another device's upload that is still on its way to being set.
   - Photos show on profiles, people lists, the feed and share pages.
 - **App icon, splash, favicon**: three book spines on a shelf and one leaning back against them, in the palette's colors. The Android adaptive icon has a monochrome layer, and there's a dark splash. `assets/brand/*.svg` is the source; `node scripts/render-icons.mjs` renders the PNGs with headless Chrome.
 - **Tests**:
   - pgTAP for the avatars bucket: no direct writes or deletes, and the own-folder rule.
-  - Deno tests for `avatar`: auth, input, upload/replace/remove, someone else's file, traversal, a non-JPEG, and cleanup on account deletion.
-  - Jest: contrast for every pairing, the pick motion with reduce motion on and off, the photo controls, network error detection and base64.
+  - Deno tests for `avatar`: auth, input, upload/replace/remove, WebP, someone else's file, traversal, a file that isn't what its name says, the cap on pending uploads, two devices uploading at once, and cleanup on account deletion.
+  - Jest: contrast for every pairing, the pick motion with reduce motion on and off, the persistent web live region, the photo controls and format choice, uuid checks, network error detection and base64.
 - **Checked by hand**:
   - Web in dark mode: photo upload (a landscape JPEG and a 1400 px PNG both became 512 px JPEGs, and the replaced file was deleted), avatars in the header, feed and lists, the ranking motion (measured: 1.04× lift, other cover faded, next pair at about 360 ms), and the live-region text.
   - Android in dark mode at 2× text: feed, Ranked, the comparison and result screens, the log sheet and calendar, and photo add (system picker and crop) and remove.
+  - After code review: a transparent PNG became a WebP with transparency on Android and a JPEG on the backdrop color on web (not black), and the replaced file was deleted; `/u/<name>/book/foo` and `/log-read?workId=foo` say "Book not found"; on web one live region read "Timequake is placed", "Dune or Timequake? At most 1 more question" and "Dune is placed" across three screens.
 - **Notes**:
   - Expo Go shows its own icon and splash, so the new ones appear only in a native build.
   - Haptics can't be felt on the emulator. They're covered by the ranking test (the pick fires once) and by reading the code.

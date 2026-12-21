@@ -40,7 +40,8 @@ src/i18n/                    i18next setup, locales/<lang>.json, locale-aware fo
 src/lib/                     supabase client, API helper, query client, env, generated DB types
 src/ranking/                 pure ranking logic (no React, no I/O)
 cloudflare/                  Workers entry and deploy script for the web app (wrangler.jsonc at the root)
-assets/brand/                SVG sources of the icon, splash and favicon (PNGs in assets/images/)
+assets/brand/                SVG sources of the icon, splash and favicon (PNGs in assets/images/);
+  vendor/                    providers' official sign-in marks (rendered as-is, never edited)
 scripts/                     render-icons.mjs (brand PNGs) and the function test runner
 supabase/migrations/         SQL migrations (the only way to change the schema)
 supabase/tests/              pgTAP tests (RLS especially); 000_setup.sql holds test helpers
@@ -60,26 +61,26 @@ Local email confirmation is off, so sign-up signs you straight in. Emails (passw
 
 ## Commands
 
-| Task                                       | Command                                                  |
-| ------------------------------------------ | -------------------------------------------------------- |
-| Dev server                                 | `npx expo start` (web: `npx expo start --web`)           |
-| Web build (server output + Worker entry)   | `npm run web:build`                                      |
-| Web build in the Workers runtime, locally  | `npm run web:preview`                                    |
-| Deploy web to Cloudflare Workers           | `npm run web:deploy` (needs `npx wrangler login`)        |
-| Local Supabase                             | `npx supabase start` / `npx supabase stop`               |
-| Serve Edge Functions locally               | `npm run functions:serve`                                |
-| Reset local DB (applies migrations + seed) | `npm run db:reset`                                       |
-| New migration                              | `npx supabase migration new <name>`                      |
-| Regenerate DB types                        | `npm run db:types`                                       |
-| DB / RLS tests                             | `npm run db:test`                                        |
-| App tests                                  | `npm test`                                               |
-| Edge Function tests (unit + stack + serve) | `npm run test:functions`                                 |
-| Re-render icon, splash and favicon PNGs    | `node scripts/render-icons.mjs` (uses local Chrome)      |
-| Edge Function typecheck, lint, format      | `npm run check:functions`                                |
-| Typecheck                                  | `npm run typecheck`                                      |
-| Lint / format                              | `npm run lint` / `npm run format`                        |
-| App checks CI runs                         | `npm run check`                                          |
-| Install an Expo package                    | `npx expo install <pkg>` (picks SDK-compatible versions) |
+| Task                                           | Command                                                  |
+| ---------------------------------------------- | -------------------------------------------------------- |
+| Dev server                                     | `npx expo start` (web: `npx expo start --web`)           |
+| Web build (server output + Worker entry)       | `npm run web:build`                                      |
+| Web build in the Workers runtime, locally      | `npm run web:preview`                                    |
+| Deploy web to Cloudflare Workers               | `npm run web:deploy` (needs `npx wrangler login`)        |
+| Local Supabase                                 | `npx supabase start` / `npx supabase stop`               |
+| Serve Edge Functions locally                   | `npm run functions:serve`                                |
+| Reset local DB (applies migrations + seed)     | `npm run db:reset`                                       |
+| New migration                                  | `npx supabase migration new <name>`                      |
+| Regenerate DB types                            | `npm run db:types`                                       |
+| DB / RLS tests                                 | `npm run db:test`                                        |
+| App tests                                      | `npm test`                                               |
+| Edge Function tests (unit + stack + serve)     | `npm run test:functions`                                 |
+| Re-render icon, splash, favicon, sign-in marks | `node scripts/render-icons.mjs` (uses local Chrome)      |
+| Edge Function typecheck, lint, format          | `npm run check:functions`                                |
+| Typecheck                                      | `npm run typecheck`                                      |
+| Lint / format                                  | `npm run lint` / `npm run format`                        |
+| App checks CI runs                             | `npm run check`                                          |
+| Install an Expo package                        | `npx expo install <pkg>` (picks SDK-compatible versions) |
 
 **After every change, run `npm run typecheck`, `npm run lint` and the relevant tests.** If you touch `supabase/`, also run `npm run db:reset && npm run db:test`, and `npm run check:functions && npm run test:functions` for functions. Never call a change done while any of these fail. The Claude Code hooks lint each edited file and typecheck at the end of a turn, but they don't replace running the tests.
 

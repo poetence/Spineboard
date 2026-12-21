@@ -128,7 +128,10 @@
     "username": "Username",
     "usernameHint": "You can change your username once every 30 days.",
     "bio": "Bio",
-    "bioHint": "Up to {{max}} characters."
+    "bioHint": "Up to {{max}} characters.",
+    "addPhoto": "Add a photo",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo"
   },
   "settings": {
     "title": "Settings",

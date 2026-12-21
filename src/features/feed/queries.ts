@@ -54,8 +54,8 @@ export type FeedRow = {
 
 const SELECT = [
   'id, type, created_at, payload',
-  'actor:profiles!feed_events_actor_id_fkey(id, username, display_name)',
-  'subject:profiles!feed_events_subject_user_id_fkey(id, username, display_name)',
+  'actor:profiles!feed_events_actor_id_fkey(id, username, display_name, avatar_path)',
+  'subject:profiles!feed_events_subject_user_id_fkey(id, username, display_name, avatar_path)',
   WORK_SUMMARY,
   'reads(id, rating, review, has_spoilers, is_reread)',
 ].join(', ');

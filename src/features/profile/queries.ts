@@ -1,4 +1,4 @@
-import type { UpdateProfileInput } from '@shared/schemas/profile';
+import type { AvatarInput, UpdateProfileInput } from '@shared/schemas/profile';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useUserId } from '@/features/auth/auth-provider';
@@ -43,6 +43,48 @@ export function useUpdateProfile() {
     onSuccess: (profile) => {
       queryClient.setQueryData(profileKeys.me(userId), profile);
     },
+  });
+}
+
+// After a photo change: my profile, and everywhere my avatar shows (profiles, lists, the feed).
+function useAvatarChanged() {
+  const queryClient = useQueryClient();
+  const userId = useUserId();
+  return (profile: Profile) => {
+    queryClient.setQueryData(profileKeys.me(userId), profile);
+    void queryClient.invalidateQueries({ queryKey: ['social'] });
+    void queryClient.invalidateQueries({ queryKey: ['feed'] });
+  };
+}
+
+// A new profile photo (JPEG bytes from pickAvatarImage): the avatar function picks the path and
+// signs an upload URL, the photo goes straight to Storage, then the function checks and records it.
+export function useSetAvatar() {
+  const onChanged = useAvatarChanged();
+  return useMutation({
+    mutationFn: async (jpeg: ArrayBuffer) => {
+      const { path, token } = await callFunction<{ path: string; token: string }>('avatar', {
+        action: 'prepare',
+      } satisfies AvatarInput);
+      const { error } = await supabase.storage
+        .from('avatars')
+        .uploadToSignedUrl(path, token, jpeg, { contentType: 'image/jpeg' });
+      if (error) throw error;
+      const body: AvatarInput = { action: 'set', path };
+      return callFunction<{ profile: Profile }>('avatar', body).then((r) => r.profile);
+    },
+    onSuccess: onChanged,
+  });
+}
+
+export function useRemoveAvatar() {
+  const onChanged = useAvatarChanged();
+  return useMutation({
+    mutationFn: () =>
+      callFunction<{ profile: Profile }>('avatar', {
+        action: 'remove',
+      } satisfies AvatarInput).then((r) => r.profile),
+    onSuccess: onChanged,
   });
 }
 

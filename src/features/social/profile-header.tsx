@@ -12,7 +12,10 @@ import { displayName } from './names';
 import { type PublicProfile, useFollowCounts } from './queries';
 
 type Props = {
-  profile: Pick<PublicProfile, 'id' | 'username' | 'display_name' | 'bio' | 'is_private'>;
+  profile: Pick<
+    PublicProfile,
+    'id' | 'username' | 'display_name' | 'avatar_path' | 'bio' | 'is_private'
+  >;
   // Whether the viewer may see this person's follows (their own, public, or followed).
   showCounts: boolean;
   children?: ReactNode;
@@ -28,7 +31,7 @@ export function ProfileHeader({ profile, showCounts, children }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.top}>
-        <Avatar name={name} size={72} />
+        <Avatar name={name} path={profile.avatar_path} size={72} />
         <View style={styles.names}>
           <AppText variant="title" accessibilityRole="header">
             {name}

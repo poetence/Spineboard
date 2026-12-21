@@ -101,7 +101,7 @@ export default function PersonBookScreen() {
         accessibilityRole="link"
         accessibilityLabel={t('social.openProfile', { name, username: person.username })}
       >
-        <Avatar name={name} size={32} />
+        <Avatar name={name} path={person.avatar_path} size={32} />
         <AppText variant="label">{t('share.takeOn', { name })}</AppText>
       </Pressable>
 

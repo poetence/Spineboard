@@ -86,7 +86,7 @@ Local email confirmation is off, so sign-up signs you straight in. Emails (passw
 
 Book provider tests never call live APIs: normalizers run against recorded responses in `supabase/functions/tests/fixtures/`, and CI points `OPENLIBRARY_BASE_URL` at a closed port. To record a new fixture, fetch it once with the app's User-Agent and commit the JSON. Optional Edge Function secrets: `GOOGLE_BOOKS_API_KEY` (enables Google gap-fill), `OPENLIBRARY_USER_AGENT`, `OPENLIBRARY_BASE_URL`.
 
-To check Android locally: `npx expo start --android` with the `spineboard` emulator (Android SDK in `~/Library/Android/sdk`). Inside the emulator `127.0.0.1` is the emulator itself, so point `EXPO_PUBLIC_SUPABASE_URL` at your machine's LAN IP.
+To check Android locally: `npx expo start --android` with the `spineboard` emulator (Android SDK in `~/Library/Android/sdk`). Inside the emulator `127.0.0.1` is the emulator itself, so point `EXPO_PUBLIC_SUPABASE_URL` at your machine's LAN IP. The emulator's camera shows a test pattern, so barcode scanning needs a phone. Expo Go's file-system API can't read the document picker's cache folder on Android; read picked files with `fetch(uri)`.
 
 Web uses Expo Router's **server output**: every route is rendered on the server per request, then hydrates. Don't touch `window`, `document` or `localStorage` at module scope. `src/app/+html.tsx` is the document, and public routes export `generateMetadata` for link previews (`src/features/share/metadata.ts`, which reads as an anonymous visitor). The web app is hosted on **Cloudflare Workers** (free plan; see PLAN.md §9): `cloudflare/worker.js` runs expo-server's `workerd` adapter, and `dist/client` is served as static assets. The server reads `EXPO_PUBLIC_*` from `process.env` at runtime, so `web:deploy` passes the same values the client is built with. `wrangler dev` reads `.dev.vars` (git-ignored) for them.
 
@@ -102,6 +102,8 @@ app → `callFunction('<name>', body)` (src/lib/api.ts) → Edge Function → `w
 - `anon`/`authenticated` have no write grants at all (a pgTAP test enforces this).
 - The `api` and `private` schemas aren't exposed by PostgREST. In `api` functions, use `private.uid()`, not `auth.uid()` (app_writer can't use the `auth` schema).
 - DB functions raise `private.raise_app_error('<code>')`. Codes live in `_shared/errors.ts` and each one needs an `errors.<code>` string in `en.json` (a test checks this).
+
+Library imports are the one write that runs in steps: the app drives the `import` function (`start`, `add`, `process`, `cancel`) and each row is applied in its own transaction (PLAN §2.4). Imported activity sets `spineboard.importing` for its transaction so the feed triggers skip it; any new feed trigger must check `private.importing()` too.
 
 Files are the one exception to passing bytes through a function: for profile photos, the `avatar` function picks the Storage path and returns a signed upload URL, the client uploads to it, and `avatar` checks the file before recording it (PLAN §2.4). Never add Storage policies that let `anon` or `authenticated` write.
 

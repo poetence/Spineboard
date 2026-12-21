@@ -49,10 +49,11 @@ Flow:
 - _As built in M1_: the Edge Function opens a direct Postgres transaction, sets the verified claims and `set local role app_writer`, then calls a `SECURITY INVOKER` function in the unexposed `api` schema. RLS write policies are granted to `app_writer` and check `auth.uid()`. Direct `insert/update/delete` is **revoked from `anon` and `authenticated`** (a pgTAP test enforces it), so the client can't skip the Edge Function and its Zod check.
 - DB `CHECK` constraints are the last line of defense (rating range, text lengths, enum values).
 - _Files (since M6)_: profile photos are the one write that doesn't pass its bytes through a function. The `avatar` function picks the path (`<user id>/<random uuid>.jpg|.webp` in the public `avatars` bucket) and returns a signed upload URL for exactly that path. The client uploads to it, then calls `avatar` again, which checks the file (in the caller's folder, a JPEG or WebP whose bytes match its name, at most 1 MB) before recording it. Uploads that never become a photo are capped (three in flight at once) and deleted once they are ten minutes old, so the bucket can't be used to host other files. No Storage policy lets `anon` or `authenticated` write, and a `CHECK` keeps `profiles.avatar_path` inside its owner's folder.
+- _Long-running writes (since M7)_: a library import can be thousands of books, each needing a catalog lookup, so the app drives it in steps instead of one request: `import` `start` (cancels any running import), `add` (rows in batches of 200), `process` (finds and applies waiting rows for about 20 s, then reports progress), and `cancel`. Each row is applied in its own transaction by `api.import_apply`, so a closed app or a failed request loses nothing, and the import can be continued from the import screen.
 
 ### 2.5 Feed
 
-Fan-out on read. `feed_events` is written by DB triggers (finished a read, posted a review, ranked a book, started reading, followed someone). The home feed is one keyset-paginated query: events from people I follow (accepted) plus my own, minus mutes. RLS removes blocked and private content. Index on `(actor_id, created_at desc)`. This holds up to tens of thousands of users. Fan-out on write comes later if needed.
+Fan-out on read. `feed_events` is written by DB triggers (finished a read, posted a review, ranked a book, started reading, followed someone). The home feed is one keyset-paginated query: events from people I follow (accepted) plus my own, minus mutes. RLS removes blocked and private content. Index on `(actor_id, created_at desc)`. Imported history (M7) writes no events: `api.import_apply` sets a transaction-local flag the shelf and read triggers check, so importing a library doesn't flood friends' feeds. This holds up to tens of thousands of users. Fan-out on write comes later if needed.
 
 ## 3. Data model
 
@@ -86,6 +87,8 @@ Conventions: `uuid` PKs, `created_at`/`updated_at timestamptz`, and **RLS on eve
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `shelf_entries` | user_id, work_id, status enum (want_to_read, reading, read, dnf), edition_id null, updated_at                                                                                                                                                     | Unique `(user_id, work_id)`: one current status per book.                                                                                                |
 | `reads`         | id, user_id, work_id, edition_id null, started_on date null, finished_on date null, rating numeric(2,1) null (CHECK 0.5–5, step 0.5), review text null (≤ 20k chars), has_spoilers bool, is_reread bool, status enum (finished, dnf, in_progress) | One row per reading of a book, which is the diary. Re-reads are just more rows. Logging a finished read sets the shelf to `read` (in the same function). |
+
+Imports (M7), owner-only to read: `imports` (id, user_id, source enum goodreads/storygraph, status enum running/done/cancelled, total ≤ 5000; one running per person) and `import_items` (import_id + position, title, author, isbn13, payload jsonb, status enum pending/imported/already_there/not_found/failed/skipped, work_id). `payload` holds the row's shelf and reads until it's applied, then it's cleared; what stays is the title and author, so books we couldn't find can be searched for later. Applying never changes what you logged: a book already on a shelf keeps its shelf, and a read matching one you have (same status and finish date; any in-progress read) isn't added.
 
 ### 3.4 Ranking (see §4)
 
@@ -159,12 +162,12 @@ All of this is pure TypeScript in `src/ranking/` (`nextPivot`, `applyAnswer`, `i
 
 ## 5. Screens
 
-**Auth and onboarding**: Welcome (cover-wall hero) · Sign in · Sign up · Forgot password · Choose username (avatar upload in M6) · Optional "Import from Goodreads/StoryGraph" prompt (live in M7; hidden until then).
+**Auth and onboarding**: Welcome (cover-wall hero) · Sign in · Sign up · Forgot password · Choose username (avatar upload in M6) · Optional import: since M7, onboarding mentions that a Goodreads or StoryGraph library can be imported from the Log tab (also in Settings), without adding a step.
 
 **Tabs**
 
 1. **Home**: friends' feed (cover-forward cards: "Ana ranked _Piranesi_ #3 · 9.6"), plus an empty state that suggests people to follow and inviting friends.
-2. **Search**: books (title/author/ISBN), people. ISBN scan button in M7.
+2. **Search**: books (title/author/ISBN), people. Scan a barcode (phones, since M7).
 3. **Log (+)**: a quick sheet to log or shelve a book.
 4. **Ranked**: your ranked list as a poster wall (grid) or a numbered list, bucket filters, and an "Unranked" tray.
 5. **Profile**: header + stats, then tabs: Shelves (grid per status) · Diary · Reviews · Lists (v1.5).
@@ -233,7 +236,11 @@ Each milestone is a working vertical slice with tests. It's built as small commi
 
 - Empty/loading/error states everywhere, accessibility pass (labels, dynamic type, contrast, screen reader on the ranking flow), dark mode, app icon + splash, haptics.
 
-**M7 (later)**: Goodreads/StoryGraph CSV import (high priority for retention: map shelves, ratings, dates and reviews, then offer "rank your imported reads" in batches) · ISBN barcode scan (`expo-camera`) · Lists · likes · comments (v1.5; their tables are added then).
+**M7: Import and ISBN scan**
+
+- Goodreads/StoryGraph CSV import (high priority for retention: map shelves, ratings, dates and reviews, then offer "rank your imported reads" one after another) · ISBN barcode scan (`expo-camera`).
+
+**Later (v1.5)**: Lists · likes · comments (their tables are added then).
 
 ## 8. Dependencies to approve
 
@@ -242,6 +249,8 @@ Added in M1: `expo-apple-authentication`, `expo-crypto`, `expo-secure-store`, `e
 Added in M6: `expo-haptics` (planned), and `expo-image-picker` + `expo-image-manipulator` for profile photos (approved 2026-12-20). The ranking motion uses React Native's own `Animated`, so Reanimated stays unused.
 
 Added after M6: `@expo-google-fonts/google-sans` (approved 2026-12-20), only for the "Continue with Google" label, which Google's guidelines set in Google Sans Medium. It's a 2 MB font, so the Google button loads it itself instead of the app loading it at startup.
+
+Added in M7: `expo-camera` (barcode scanning) and `expo-document-picker` (choosing an export file), approved 2026-12-20. `expo-file-system` was added with them and then dropped: `fetch` reads the picked file on every platform, and Expo Go's file-system API refuses the picker's cache folder on Android. The web scanner would need `barcode-detector`'s WebAssembly fetched from a CDN in browsers without a native `BarcodeDetector`, so web has no scan button.
 
 **Costs you'll hit** (I won't sign up for any of them): Apple Developer Program ($99/yr) for iOS builds, the Google Play one-time fee ($25), and possibly EAS Build/Update beyond the free tier. Supabase's free tier pauses inactive projects, which is fine for dev, but production will likely need the Pro plan.
 
@@ -405,3 +414,24 @@ Added after M6: `@expo-google-fonts/google-sans` (approved 2026-12-20), only for
 - **Notes**:
   - Expo Go shows its own icon and splash, so the new ones appear only in a native build.
   - Haptics can't be felt on the emulator. They're covered by the ranking test (the pick fires once) and by reading the code.
+
+### M7: Import and ISBN scan (done)
+
+- **Import** (Log tab, Settings, and a hint on onboarding):
+  - Choose a Goodreads or StoryGraph export (CSV). The app reads it (quoted fields, line breaks in reviews, Excel's byte-order mark), says which service it's from and what's in it, and imports it in steps with a progress bar. It can be stopped, and continued later if the app was closed.
+  - Mapping: shelves (Goodreads' read, currently-reading, to-read and DNF-like custom shelves; StoryGraph's four statuses), every dated read (StoryGraph's ranges, rereads marked; Goodreads keeps only the latest), ratings to the nearest half star, reviews as plain text with paragraphs, Goodreads' spoiler flag. Day-first or month-first dates in older StoryGraph exports are worked out per file. Reviews over 20,000 characters are left out (and counted in the preview); dates in the future are dropped.
+  - Finding books: by ISBN first (catalog, then Open Library, then Google), then by title and author (catalog, then Open Library search), keeping only a strict match: the same title (Goodreads' series suffix and subtitles aside) and the same author surname. A wrong book on someone's shelf is worse than one they search for by hand, so anything else is "couldn't find", listed after the import with a Search button that fills in the title and author.
+  - Nothing you logged changes, re-importing adds nothing twice, imported activity makes no feed events, and the rows' details are cleared once applied (§2.4, §3.3).
+  - If a book source is down, the import pauses and tries again after 15 seconds instead of marking books not found.
+- **Rank your imported reads**: after an import, and on every rank result while unranked reads remain, "Rank the next one (N left)" goes straight to the next book.
+- **ISBN scan** (Android and iOS): Search → Scan a barcode. The camera explains itself before the system prompt, offers Settings if access was refused, reads EAN-13 barcodes starting 978/979, looks the ISBN up once and opens the book. The camera runs only while the scanner is the screen on top and the app is in the foreground.
+- **Tests**:
+  - pgTAP: starting (and cancelling a running import), adding rows (retries, positions, the ISBN check), applying (shelf kept, duplicate reads skipped, future reads dropped, no feed events, details cleared), finishing, failing, cancelling, and that nobody else can see or touch an import.
+  - Deno: title/author matching, and the `import` function over HTTP: auth, input, a whole import (by ISBN, by title and author, not found) with no feed events, cancelling, and someone else's import.
+  - Jest: the CSV reader and both mappings (every row checked against the server's schema), the import screen (preview, send, process to the end, the not-found search, continue and stop), "Rank the next one", and the scanner (non-ISBN barcodes, one lookup per book, not found, camera off when covered).
+- **Checked by hand**:
+  - Web: a Goodreads export (5 books) imported in about 10 seconds; the database had the shelves, dates, half-star ratings and the review's paragraphs and `&amp;`, and no feed events. Importing it again found all 4 "already in your library" with no duplicate reads. "Rank your imported reads" → rank → "Rank the next one (5 left)" → the next book. The not-found book's Search opened Search with its title and author.
+  - Android: a StoryGraph export from Downloads (BOM, "García Márquez", curly quotes) imported with two Circe reads (the later one a reread with the 3.75 → 4 rating), a DNF with dates and an in-progress read. The scanner's permission explanation and system prompt, and the camera stopping under another screen and in the background (checked with `dumpsys media.camera`).
+- **Notes**:
+  - The emulator's camera shows a test pattern, so decoding a real barcode needs a phone. The decision logic is covered by the scanner tests, and the lookup is the same `book-resolve` call Search uses for typed ISBNs.
+  - Imports run while the import screen is open, about a second or two per book that isn't in our catalog yet, so a 1,000-book library takes a while. That keeps us inside Open Library's rate limit; a background queue can come later if people need it.

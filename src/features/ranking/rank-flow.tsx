@@ -43,7 +43,7 @@ import {
 import { radius, space, useColors } from '@/theme';
 
 import { formatScore } from './format';
-import { type RankedBook, useMyRankedBooks, useRankInsert } from './queries';
+import { type RankedBook, useMyRankedBooks, useRankInsert, useUnrankedReads } from './queries';
 
 type Snapshot = {
   bucket: Bucket;
@@ -450,6 +450,9 @@ function RankResult({ subjectId, since }: { subjectId: string; since: number }) 
   const { t } = useTranslation();
   const colors = useColors();
   const ranked = useMyRankedBooks();
+  // Next up, for ranking a backlog (an import, say) one after another.
+  const toRank = useUnrankedReads().unranked.filter((w) => w.id !== subjectId);
+  const next = toRank[0];
   const list = ranked.data ?? [];
   const index = list.findIndex((b) => b.workId === subjectId);
   const entry = index >= 0 ? list[index] : null;
@@ -512,7 +515,16 @@ function RankResult({ subjectId, since }: { subjectId: string; since: number }) 
         </View>
       ) : null}
       <ShareRanking entry={entry} />
-      <Button label={t('common.done')} onPress={close} />
+      {next ? (
+        <Button
+          label={t('ranking.rankNext', {
+            count: toRank.length,
+            formatted: formatNumber(toRank.length),
+          })}
+          onPress={() => router.replace({ pathname: '/rank', params: { workId: next.id } })}
+        />
+      ) : null}
+      <Button variant={next ? 'ghost' : 'primary'} label={t('common.done')} onPress={close} />
     </Screen>
   );
 }

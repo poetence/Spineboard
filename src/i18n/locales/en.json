@@ -68,7 +68,8 @@
     "ageConfirm": "I’m 13 or older",
     "ageRequired": "You need to be 13 or older to use Spineboard.",
     "submit": "Start reading",
-    "signOut": "Use a different account"
+    "signOut": "Use a different account",
+    "importHint": "Coming from Goodreads or StoryGraph? Once you’re in, you can import your library from the Log tab."
   },
   "tabs": {
     "home": "Home",
@@ -101,14 +102,92 @@
     "noPeopleTitle": "Nobody by that name",
     "noPeopleBody": "No one matches “{{query}}”. Check the spelling, or try their username.",
     "peopleResults_one": "{{formatted}} person",
-    "peopleResults_other": "{{formatted}} people"
+    "peopleResults_other": "{{formatted}} people",
+    "scan": "Scan a barcode",
+    "scanHint": "Opens the camera to read the ISBN barcode on a book’s back cover."
+  },
+  "scan": {
+    "title": "Scan a barcode",
+    "instructions": "Point the camera at the barcode on the back cover.",
+    "viewfinder": "Camera view",
+    "permissionBody": "To scan a book’s barcode, Spineboard needs your camera. It’s only on while this screen is open, and nothing is recorded.",
+    "deniedBody": "Camera access is off for Spineboard. Turn it on in Settings to scan barcodes.",
+    "allow": "Allow camera",
+    "openSettings": "Open Settings",
+    "looking": "Looking up ISBN {{isbn}}…",
+    "notIsbn": "That barcode isn’t a book’s ISBN. Look for the one that starts with 978 or 979.",
+    "notFound": "We couldn’t find a book with ISBN {{isbn}}. Try searching by title instead.",
+    "again": "Scan again",
+    "searchInstead": "Search by title instead",
+    "webOnly": "Barcode scanning works in the Spineboard app on your phone."
   },
   "log": {
     "findBook": "Find a book to log",
     "currentlyReading": "Currently reading",
     "finish": "Finish",
     "emptyTitle": "Nothing on the go",
-    "emptyBody": "Start a book from its page, or log one you’ve already read."
+    "emptyBody": "Start a book from its page, or log one you’ve already read.",
+    "importLibrary": "Import from Goodreads or StoryGraph"
+  },
+  "import": {
+    "title": "Import your library",
+    "intro": "Bring your shelves, ratings, reviews and read dates over from Goodreads or StoryGraph.",
+    "howHeading": "Get your export file",
+    "howGoodreads": "Goodreads: My Books → Import and export → Export library, then download the file it makes.",
+    "howStorygraph": "StoryGraph: Manage account → Export StoryGraph library, then download the file it makes.",
+    "promise": "Books you’ve already logged here stay as they are, and imported reads don’t show up in anyone’s feed.",
+    "choose": "Choose export file",
+    "chooseAnother": "Choose a different file",
+    "readingFile": "Reading the file…",
+    "notAnExport": "That doesn’t look like a Goodreads or StoryGraph export. Choose the CSV file the export gives you.",
+    "empty": "That export has no books in it.",
+    "tooMany": "That export has more than {{max}} books, which is more than we can import at once.",
+    "tooBig": "That file is too big to be a library export.",
+    "unreadable": "That file couldn’t be read. Try choosing it again.",
+    "source": {
+      "goodreads": "Goodreads",
+      "storygraph": "StoryGraph"
+    },
+    "previewTitle": "{{source}} export",
+    "previewBooks_one": "{{formatted}} book",
+    "previewBooks_other": "{{formatted}} books",
+    "previewShelves": "Read: {{read}} · Reading: {{reading}} · Want to read: {{want}} · Didn’t finish: {{dnf}}",
+    "previewSkipped_one": "{{formatted}} row has no title and will be left out.",
+    "previewSkipped_other": "{{formatted}} rows have no title and will be left out.",
+    "longReviews_one": "{{formatted}} review is longer than {{max}} characters, so it won’t come over. Its rating and dates will.",
+    "longReviews_other": "{{formatted}} reviews are longer than {{max}} characters, so they won’t come over. Their ratings and dates will.",
+    "start_one": "Import {{formatted}} book",
+    "start_other": "Import {{formatted}} books",
+    "sending": "Sending your books… {{sent}} of {{total}}",
+    "finding": "Finding your books… {{done}} of {{total}}",
+    "progressLabel": "Import progress",
+    "keepOpen": "A big library takes a while. Keep this screen open; if you leave, you can continue from here later.",
+    "paused": "Book sources are busy right now. Trying again shortly…",
+    "stop": "Stop import",
+    "finishedTitle": "Import finished",
+    "stoppedTitle": "Import stopped",
+    "counts": {
+      "imported_one": "{{formatted}} book imported",
+      "imported_other": "{{formatted}} books imported",
+      "already_there_one": "{{formatted}} already in your library",
+      "already_there_other": "{{formatted}} already in your library",
+      "not_found_one": "{{formatted}} we couldn’t find",
+      "not_found_other": "{{formatted}} we couldn’t find",
+      "failed_one": "{{formatted}} couldn’t be imported",
+      "failed_other": "{{formatted}} couldn’t be imported",
+      "skipped_one": "{{formatted}} left out when the import stopped",
+      "skipped_other": "{{formatted}} left out when the import stopped"
+    },
+    "rankImported": "Rank your imported reads",
+    "problemsTitle_one": "{{formatted}} book we couldn’t find",
+    "problemsTitle_other": "{{formatted}} books we couldn’t find",
+    "problemsBody": "Search for these by hand to add them.",
+    "find": "Search",
+    "findLabel": "Search for {{title}}",
+    "resumeRunning": "Your import from {{source}} is part way through.",
+    "continue": "Continue import",
+    "resumeStalled": "Your last import from {{source}} stopped before every book was sent. Choose the same file again to finish it: books already imported won’t be added twice.",
+    "lastImport": "Last import: {{source}}, {{date}}."
   },
   "ranked": {
     "emptyTitle": "Nothing ranked yet",
@@ -139,6 +218,8 @@
     "privacyHeading": "Privacy",
     "privateLabel": "Private account",
     "privateBody": "Only people you approve can see your reads, reviews and rankings.",
+    "libraryHeading": "Your library",
+    "importLibrary": "Import from Goodreads or StoryGraph",
     "languageHeading": "Language",
     "languageBody": "Spineboard follows your device language.",
     "accountHeading": "Account",
@@ -172,6 +253,8 @@
     "follow_request_not_found": "That follow request is gone. They may have cancelled it.",
     "avatar_invalid": "That photo couldn’t be used. Try a different one.",
     "rate_limited": "That’s a lot in a short time. Try again in a few minutes.",
+    "import_not_found": "That import couldn’t be found.",
+    "import_finished": "That import has already finished.",
     "internal": "Something went wrong on our side. Please try again.",
     "network": "Can’t reach Spineboard. Check your connection.",
     "auth": {
@@ -337,7 +420,9 @@
     "viewList": "List",
     "viewGrid": "Grid",
     "rankedBookLabel": "Number {{rank}}: {{title}}",
-    "rankedBookScoreLabel": "Number {{rank}}: {{title}}, scored {{score}}"
+    "rankedBookScoreLabel": "Number {{rank}}: {{title}}, scored {{score}}",
+    "rankNext_one": "Rank the next one ({{formatted}} left)",
+    "rankNext_other": "Rank the next one ({{formatted}} left)"
   },
   "feed": {
     "verbs": {

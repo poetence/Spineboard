@@ -540,6 +540,11 @@
       "verify_jwt": true,
       "entrypoint": "./functions/avatar/index.ts",
     },
+    "import": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/import/index.ts",
+    },
     "set-shelf": {
       "enabled": true,
       "verify_jwt": true,

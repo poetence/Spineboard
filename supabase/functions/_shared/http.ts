@@ -31,7 +31,7 @@ function errorResponse(err: AppError): Response {
 }
 
 // Write functions raise `app:<code>` (SQLSTATE P0001) via private.raise_app_error.
-function fromDatabaseError(err: unknown): AppError | null {
+export function fromDatabaseError(err: unknown): AppError | null {
   if (typeof err !== 'object' || err === null) return null;
   const { code, message, detail } = err as { code?: string; message?: string; detail?: string };
   if (code !== 'P0001' || !message?.startsWith('app:')) return null;

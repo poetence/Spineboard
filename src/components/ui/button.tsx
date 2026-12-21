@@ -14,6 +14,8 @@ type Props = {
   loading?: boolean;
   disabled?: boolean;
   icon?: ReactNode;
+  // When the visible label alone is ambiguous (a list of "Search" buttons, say).
+  accessibilityLabel?: string;
   accessibilityHint?: string;
   testID?: string;
 };
@@ -25,6 +27,7 @@ export function Button({
   loading = false,
   disabled = false,
   icon,
+  accessibilityLabel,
   accessibilityHint,
   testID,
 }: Props) {
@@ -50,7 +53,7 @@ export function Button({
       onPress={onPress}
       disabled={inactive}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading }}
       style={({ pressed }) => [

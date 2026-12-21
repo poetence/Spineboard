@@ -67,6 +67,14 @@ export default function Settings() {
         />
       </Section>
 
+      <Section title={t('settings.libraryHeading')}>
+        <Button
+          variant="ghost"
+          label={t('settings.importLibrary')}
+          onPress={() => router.push('/import')}
+        />
+      </Section>
+
       <Section title={t('settings.languageHeading')}>
         <AppText color="fadedInk">{t('settings.languageBody')}</AppText>
       </Section>

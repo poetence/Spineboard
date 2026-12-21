@@ -6,6 +6,7 @@ import {
   libraryKeys,
   type RawWork,
   toSummary,
+  useShelf,
   WORK_SUMMARY,
   type WorkSummary,
 } from '@/features/library/queries';
@@ -75,6 +76,16 @@ export function useRankedBooks(userId: string | null) {
 
 export function useMyRankedBooks() {
   return useRankedBooks(useUserId());
+}
+
+// Books on my read shelf I haven't ranked yet, most recently shelved first.
+export function useUnrankedReads() {
+  const userId = useUserId();
+  const ranked = useRankedBooks(userId);
+  const read = useShelf(userId, 'read');
+  const rankedIds = new Set((ranked.data ?? []).map((b) => b.workId));
+  const unranked = (read.data ?? []).map((item) => item.work).filter((w) => !rankedIds.has(w.id));
+  return { ranked, read, unranked };
 }
 
 // The version the ranking flow starts from (optimistic concurrency, docs/PLAN.md §4.1).

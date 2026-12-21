@@ -101,6 +101,9 @@ export default function Onboarding() {
         disabled={!username}
         testID="onboarding-submit"
       />
+      <AppText variant="caption" color="fadedInk">
+        {t('onboarding.importHint')}
+      </AppText>
       <Button
         variant="ghost"
         label={t('onboarding.signOut')}

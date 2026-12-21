@@ -19,20 +19,30 @@ jest.mock('@/lib/env', () => ({
 // The result screen reads the refreshed list: it stays loading so tests stop at the submit, or
 // fails when mockListFails is set.
 let mockListFails = false;
-jest.mock('@/lib/supabase', () => {
-  const pending = {
-    from: () => pending,
-    select: () => pending,
-    eq: () => pending,
-    order: () => pending,
-    maybeSingle: () => pending,
-    returns: () => pending,
-    then: (_resolve: unknown, reject: (e: Error) => void) => {
-      if (mockListFails) reject(new Error('offline'));
+// Rows a table answers with; a table with none stays pending.
+let mockTables: Record<string, unknown[]> = {};
+jest.mock('@/lib/supabase', () => ({
+  supabase: {
+    from: (table: string) => {
+      const query = {
+        select: () => query,
+        eq: () => query,
+        order: () => query,
+        limit: () => query,
+        maybeSingle: () => query,
+        returns: () => query,
+        then: (
+          resolve: (r: { data: unknown[]; error: null }) => void,
+          reject: (e: Error) => void,
+        ) => {
+          if (mockListFails) reject(new Error('offline'));
+          else if (mockTables[table]) resolve({ data: mockTables[table], error: null });
+        },
+      };
+      return query;
     },
-  };
-  return { supabase: pending };
-});
+  },
+}));
 jest.mock('@/features/auth/auth-provider', () => ({ useUserId: () => 'me' }));
 // Most tests are about the answers, so they run with reduce motion on (each pick lands at once).
 // The motion test turns it off.
@@ -101,6 +111,7 @@ async function doubleTap(element: ReturnType<typeof screen.getByRole>) {
 beforeEach(() => {
   mockCallFunction.mockReset();
   mockListFails = false;
+  mockTables = {};
 });
 afterEach(() => client.clear());
 
@@ -188,6 +199,40 @@ describe('RankFlow', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Done' })).toBeOnTheScreen();
     expect(mockCallFunction).toHaveBeenCalledTimes(1);
+  });
+
+  it('after placing, offers the next unranked read', async () => {
+    const raw = (id: string, title: string) => ({
+      id,
+      title,
+      default_cover_id: null,
+      work_authors: [],
+    });
+    mockTables = {
+      ranked_books: [
+        {
+          work_id: 'new',
+          bucket: 'fine',
+          position: 0,
+          overall_rank: 1,
+          bucket_size: 1,
+          score: null,
+          works: raw('new', 'The New Book'),
+        },
+      ],
+      shelf_entries: [
+        { status: 'read', updated_at: '2026-01-02', works: raw('new', 'The New Book') },
+        { status: 'read', updated_at: '2026-01-01', works: raw('next', 'Next Up') },
+      ],
+    };
+    mockCallFunction.mockResolvedValue({ version: 8 });
+    await renderFlow();
+    await fireEvent.press(screen.getByRole('button', { name: 'It was fine' }));
+    const next = await screen.findByRole('button', { name: 'Rank the next one (1 left)' });
+    await fireEvent.press(next);
+    const { router } = jest.requireMock<{ router: { replace: jest.Mock } }>('expo-router');
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/rank', params: { workId: 'next' } });
+    expect(screen.getByRole('button', { name: 'Done' })).toBeOnTheScreen();
   });
 
   it('a double tap on the last answer submits once', async () => {

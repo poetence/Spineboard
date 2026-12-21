@@ -172,6 +172,8 @@ function Calendar({
                     variant="label"
                     color={selected ? 'onOxblood' : disabled ? 'rule' : 'ink'}
                     style={styles.dayText}
+                    // Grows with the text size up to where two digits still fit the day's circle.
+                    maxFontSizeMultiplier={1.5}
                   >
                     {Number(iso.slice(8))}
                   </AppText>

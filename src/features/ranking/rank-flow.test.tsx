@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import '@/i18n';
@@ -280,6 +280,24 @@ describe('RankFlow', () => {
       'rank-insert',
       expect.objectContaining({ position: 3, expectedVersion: 8 }),
     );
+  });
+
+  it("on a 409, reloads right away, without waiting for the app's own refresh", async () => {
+    // A mounted ranked list whose refresh never finishes (mockTables has no rows for it).
+    const reload = jest.fn().mockResolvedValue(null);
+    mockCallFunction.mockRejectedValueOnce(new ApiError('ranking_conflict', []));
+    await renderFlow(reload);
+    const stop = new QueryObserver(client, {
+      queryKey: ['ranking', 'list', 'me'],
+      queryFn: () => new Promise<never>(() => {}),
+      initialData: LIST,
+      staleTime: Infinity,
+    }).subscribe(() => {});
+    await fireEvent.press(screen.getByRole('button', { name: 'Loved it' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'I liked Bravo more' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'I liked Charlie more' }));
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    stop();
   });
 
   it('on a 409, asks again about a book it has no answer for', async () => {

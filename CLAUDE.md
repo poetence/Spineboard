@@ -134,7 +134,7 @@ To add a write: Zod schema in `_shared/schemas/`, an `api.*` function plus RLS p
 - Generated DB types live in `src/lib/database.types.ts` (`npm run db:types`). Regenerate after every migration and commit them together (CI fails if they drift).
 - Migrations are append-only. Never edit a migration that has been merged.
 - SQL style: snake_case and plural table names, `uuid` primary keys (`gen_random_uuid()`), `timestamptz` with `created_at`/`updated_at`, enums as Postgres enums, FKs with explicit `on delete` behavior.
-- Server state goes through TanStack Query, with query keys in each feature's `queries.ts`. No ad-hoc fetching in components.
+- Server state goes through TanStack Query, with query keys in each feature's `queries.ts`. No ad-hoc fetching in components. Retries and offline behavior are set once in `src/lib/query-client.ts` (the Supabase client's own retries are off), so don't add retries elsewhere.
 - Ranking math lives in `src/ranking/` as pure functions with exhaustive unit tests.
 - Spoilers are hidden by default anywhere review or comment text appears.
 - Lists of someone's books show their cover: select `OWNER_COVER` (`cover:user_cover_id`) and pass it to `toSummary` (src/features/library/queries.ts). A new table or view that lists books needs its own `user_cover_id` overload.

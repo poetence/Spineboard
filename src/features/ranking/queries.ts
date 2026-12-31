@@ -126,7 +126,11 @@ export function useRankInsert() {
   return useMutation({
     mutationFn: (input: RankInsertInput) =>
       callFunction<{ version: number }>('rank-insert', input).then((r) => r.version),
-    onSettled: invalidate,
+    // Not awaited: the ranking flow does its own waiting (for the reload after a conflict, or the
+    // new list on the result screen), and would otherwise sit through a failing refresh twice.
+    onSettled: () => {
+      void invalidate();
+    },
   });
 }
 

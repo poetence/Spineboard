@@ -8,6 +8,9 @@ import { secureStorage } from './secure-storage';
 const isWeb = Platform.OS === 'web';
 
 export const supabase = createClient<Database>(env.supabaseUrl, env.supabaseAnonKey, {
+  // Every read goes through TanStack Query, which does the retrying (src/lib/query-client.ts).
+  // Both together would take about 25 seconds to report a lost connection.
+  db: { retry: false },
   auth: {
     // Web uses localStorage (the default). Native uses the keychain/keystore.
     storage: isWeb ? undefined : secureStorage,

@@ -69,6 +69,24 @@ describe.each([
   });
 });
 
+it('coming back online retries a failed fetch even when the data is recent', async () => {
+  queryClient.mount();
+  queryClient.setQueryData(['books'], [{ id: 'old' }]);
+  const observer = new QueryObserver(queryClient, { queryKey: ['books'], queryFn: readBooks });
+  const stop = observer.subscribe(() => {});
+  onlineManager.setOnline(false);
+  void observer.refetch();
+  await jest.advanceTimersByTimeAsync(5_000);
+  expect(observer.getCurrentResult()).toMatchObject({ status: 'error', data: [{ id: 'old' }] });
+
+  mockFetch.mockImplementation(async () => new Response('[{"id":"1"}]', { status: 200 }));
+  onlineManager.setOnline(true);
+  await jest.advanceTimersByTimeAsync(100);
+  expect(observer.getCurrentResult()).toMatchObject({ status: 'success', data: [{ id: '1' }] });
+  stop();
+  queryClient.unmount();
+});
+
 it('coming back online loads what failed', async () => {
   onlineManager.setOnline(false);
   // The app's QueryClientProvider mounts the client, which is what listens for reconnects.

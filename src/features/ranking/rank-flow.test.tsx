@@ -108,6 +108,9 @@ async function doubleTap(element: ReturnType<typeof screen.getByRole>) {
   });
 }
 
+// Lets finished queries reach the screen (TanStack Query notifies on a timer).
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+
 beforeEach(() => {
   mockCallFunction.mockReset();
   mockListFails = false;
@@ -228,6 +231,12 @@ describe('RankFlow', () => {
     mockCallFunction.mockResolvedValue({ version: 8 });
     await renderFlow();
     await fireEvent.press(screen.getByRole('button', { name: 'It was fine' }));
+    // Not before the new version is in too: ranking the next book against the old one would
+    // report a conflict that never happened.
+    await waitFor(() => expect(client.getQueryData(['ranking', 'list', 'me'])).toHaveLength(1));
+    await settle();
+    expect(screen.queryByRole('button', { name: /Rank the next one/ })).toBeNull();
+    await act(async () => void client.setQueryData(['ranking', 'version', 'me'], 8));
     const next = await screen.findByRole('button', { name: 'Rank the next one (1 left)' });
     await fireEvent.press(next);
     const { router } = jest.requireMock<{ router: { replace: jest.Mock } }>('expo-router');

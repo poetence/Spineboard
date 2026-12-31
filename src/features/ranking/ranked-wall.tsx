@@ -1,13 +1,15 @@
 // The wall (docs/REDESIGN.md): ranked books hang together, a bigger cover is a higher rank, and
 // the frame's color says how you felt.
-import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
+import { Segmented } from '@/components/ui/segmented';
 import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
+import { useOpenBook } from '@/features/books/open-book';
 import { formatNumber } from '@/i18n/format';
+import { useDeviceSetting } from '@/lib/device-setting';
 import { BUCKETS } from '@/ranking/constants';
 import { WALL_GAP, wallRows } from '@/ranking/wall';
 import { fontFamily, space, useColors } from '@/theme';
@@ -38,12 +40,21 @@ export function WallRowView({ row, alone }: { row: WallRow; alone: boolean }) {
   );
 }
 
-function WallBook({ book, width }: { book: RankedBook; width: number }) {
+export function WallBook({
+  book,
+  width,
+  caption = true,
+}: {
+  book: RankedBook;
+  width: number;
+  caption?: boolean;
+}) {
   const { t } = useTranslation();
   const label = useRankedBookLabel();
+  const openBook = useOpenBook();
   return (
     <Pressable
-      onPress={() => router.push({ pathname: '/book/[id]', params: { id: book.workId } })}
+      onPress={() => openBook(book.workId)}
       accessibilityRole="button"
       accessibilityLabel={t('ranking.framedBookLabel', {
         book: label(book),
@@ -51,13 +62,21 @@ function WallBook({ book, width }: { book: RankedBook; width: number }) {
       })}
       style={({ pressed }) => ({ width, opacity: pressed ? 0.75 : 1 })}
     >
-      <FramedBook book={book} width={width} />
+      <FramedBook book={book} width={width} caption={caption} />
     </Pressable>
   );
 }
 
 // A cover in its frame, with its rank and score underneath.
-export function FramedBook({ book, width }: { book: RankedBook; width: number }) {
+export function FramedBook({
+  book,
+  width,
+  caption = true,
+}: {
+  book: RankedBook;
+  width: number;
+  caption?: boolean;
+}) {
   const colors = useColors();
   return (
     <View style={{ width }}>
@@ -70,17 +89,43 @@ export function FramedBook({ book, width }: { book: RankedBook; width: number })
           flat
         />
       </View>
-      <View style={styles.caption}>
-        <AppText variant="caption" style={styles.number}>
-          {formatNumber(book.overallRank)}
-        </AppText>
-        {book.score !== null ? (
-          <AppText variant="caption" color={book.bucket} style={styles.number}>
-            {formatScore(book.score)}
+      {caption ? (
+        <View style={styles.caption}>
+          <AppText variant="caption" style={styles.number}>
+            {formatNumber(book.overallRank)}
           </AppText>
-        ) : null}
-      </View>
+          {book.score !== null ? (
+            <AppText variant="caption" color={book.bucket} style={styles.number}>
+              {formatScore(book.score)}
+            </AppText>
+          ) : null}
+        </View>
+      ) : null}
     </View>
+  );
+}
+
+// The wall or the list: one choice for every ranking, remembered on the device.
+export const useRankedView = () => useDeviceSetting('ranked-view', ['wall', 'list']);
+export type RankedView = ReturnType<typeof useRankedView>[0];
+
+export function ViewSwitch({
+  value,
+  onChange,
+}: {
+  value: RankedView;
+  onChange: (view: RankedView) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Segmented
+      options={[
+        { value: 'wall', label: t('ranking.viewWall') },
+        { value: 'list', label: t('ranking.viewList') },
+      ]}
+      value={value}
+      onChange={onChange}
+    />
   );
 }
 

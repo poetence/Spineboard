@@ -26,7 +26,8 @@ import { BookCover, COVER_ASPECT } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
 import type { WorkSummary } from '@/features/library/queries';
 import { useMyProfile } from '@/features/profile/queries';
-import { personBookPath, publicUrl, type ShareOutcome, shareLink } from '@/features/share/share';
+import { personBookPath } from '@/features/share/share';
+import { ShareButton } from '@/features/share/share-button';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { formatNumber } from '@/i18n/format';
 import { ApiError } from '@/lib/api';
@@ -620,10 +621,8 @@ function Placed({ message }: { message: string }) {
 function ShareRanking({ entry }: { entry: RankedBook }) {
   const { t } = useTranslation();
   const { data: profile } = useMyProfile();
-  const [outcome, setOutcome] = useState<ShareOutcome | null>(null);
   if (!profile?.username) return null;
   const username = profile.username;
-  const url = publicUrl(personBookPath(username, entry.workId));
   const message =
     entry.score === null
       ? t('share.rankedMessage', { title: entry.work.title, rank: formatNumber(entry.overallRank) })
@@ -633,22 +632,11 @@ function ShareRanking({ entry }: { entry: RankedBook }) {
           score: formatScore(entry.score),
         });
   return (
-    <View style={styles.gap}>
-      <Button
-        variant="secondary"
-        label={t('share.action')}
-        onPress={() => void shareLink(message, url).then(setOutcome, () => setOutcome(null))}
-      />
-      {outcome === 'copied' ? <FormMessage tone="success" message={t('share.copied')} /> : null}
-      {outcome === 'manual' ? (
-        <View style={styles.gap}>
-          <AppText color="mutedInk">{t('share.copyManually')}</AppText>
-          <AppText selectable variant="label">
-            {url ? `${message} ${url}` : message}
-          </AppText>
-        </View>
-      ) : null}
-    </View>
+    <ShareButton
+      label={t('share.action')}
+      message={message}
+      path={personBookPath(username, entry.workId)}
+    />
   );
 }
 

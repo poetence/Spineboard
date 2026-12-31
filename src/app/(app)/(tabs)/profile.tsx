@@ -9,6 +9,9 @@ import { ProfileLibrary } from '@/features/library/profile-library';
 import { useShelfCounts } from '@/features/library/queries';
 import { useMyProfile } from '@/features/profile/queries';
 import { useMyRankedBooks } from '@/features/ranking/queries';
+import { WallPreview } from '@/features/ranking/wall-preview';
+import { personPath } from '@/features/share/share';
+import { ShareButton } from '@/features/share/share-button';
 import { ProfileHeader } from '@/features/social/profile-header';
 import { ProfileStats } from '@/features/social/profile-stats';
 import { useFollowRequests } from '@/features/social/queries';
@@ -28,7 +31,7 @@ export default function Profile() {
   const pending = requests.data?.length ?? 0;
 
   return (
-    <Screen>
+    <Screen inTabs>
       <ProfileHeader profile={{ ...profile, username: profile.username }} showCounts>
         <View style={styles.row}>
           {read === undefined ? null : (
@@ -52,11 +55,26 @@ export default function Profile() {
           />
         ) : null}
         <View style={styles.actions}>
-          <Button
-            variant="secondary"
-            label={t('profile.edit')}
-            onPress={() => router.push('/profile/edit')}
-          />
+          <View style={styles.pair}>
+            {/* A private wall has no public page to share. */}
+            {rankedCount && !profile.is_private ? (
+              <View style={styles.half}>
+                <ShareButton
+                  variant="primary"
+                  label={t('share.yourWall')}
+                  message={t('share.wallMessage')}
+                  path={personPath(profile.username)}
+                />
+              </View>
+            ) : null}
+            <View style={styles.half}>
+              <Button
+                variant="secondary"
+                label={t('profile.edit')}
+                onPress={() => router.push('/profile/edit')}
+              />
+            </View>
+          </View>
           <Button
             variant="ghost"
             label={t('profile.settings')}
@@ -65,6 +83,7 @@ export default function Profile() {
         </View>
       </ProfileHeader>
 
+      <WallPreview books={ranked.data ?? []} />
       <ProfileStats userId={profile.id} />
       <ProfileLibrary userId={profile.id} />
     </Screen>
@@ -73,5 +92,7 @@ export default function Profile() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xl },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  half: { flexGrow: 1, flexBasis: 160 },
   actions: { gap: space.sm },
 });

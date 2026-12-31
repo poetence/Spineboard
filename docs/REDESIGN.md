@@ -71,7 +71,6 @@ The two things that set us apart, so they come first.
 - Covers at their own shape on these large single views, instead of cropped to 2:3. Grids and lists stay 2:3 so rows line up.
 - Profile: a small wall on top (five or six best books), then the stats we already have. Chart bars take the band colors.
 - "Share your wall": the existing share sheet with a link to the public profile, which gets the wall too. Hidden for private accounts.
-- On Android, tab screens leave an empty strip above the tab bar (the bottom safe area is counted twice). Fix it here.
 - _Risks_: public profile pages are rendered on the server, so the wall must work without a measured width on first paint.
 
 ### Step 4: Search, logging, onboarding, settings, and launch art
@@ -92,4 +91,4 @@ Today the web app is the phone layout in a 560px column. The design has real des
 ## Open questions
 
 - Launch covers on the welcome screen (step 4).
-- Whether friends see the wall by default on your profile, or only the shelves (step 3; the plan assumes the wall).
+- Settled in step 3: visitors to a profile see the wall first.

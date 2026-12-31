@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -6,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
 import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
+import { useOpenBook } from '@/features/books/open-book';
 import { space } from '@/theme';
 
 import type { WorkSummary } from './queries';
@@ -15,6 +15,7 @@ const COLUMNS = 3;
 // Covers in a three-column grid at true aspect ratio. Cover art is the hero.
 export function ShelfGrid({ works }: { works: WorkSummary[] }) {
   const { t } = useTranslation();
+  const openBook = useOpenBook();
   const [width, setWidth] = useState(0);
   const coverWidth = width ? Math.floor((width - space.md * (COLUMNS - 1)) / COLUMNS) : 0;
   return (
@@ -23,7 +24,7 @@ export function ShelfGrid({ works }: { works: WorkSummary[] }) {
         ? works.map((work) => (
             <Pressable
               key={work.id}
-              onPress={() => router.push({ pathname: '/book/[id]', params: { id: work.id } })}
+              onPress={() => openBook(work.id)}
               accessibilityRole="button"
               accessibilityLabel={
                 work.author
@@ -56,12 +57,11 @@ export function WorkLine({
   onPress?: () => void;
 }) {
   const { t } = useTranslation();
+  const openBook = useOpenBook();
   return (
     <View style={styles.line}>
       <Pressable
-        onPress={
-          onPress ?? (() => router.push({ pathname: '/book/[id]', params: { id: work.id } }))
-        }
+        onPress={onPress ?? (() => openBook(work.id))}
         accessibilityRole="button"
         accessibilityLabel={
           work.author

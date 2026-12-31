@@ -20,6 +20,8 @@ export default function Home() {
   const feed = useHomeFeed();
   const items = feed.data?.pages.flatMap((page) => page.items) ?? [];
 
+  const newestBook = items.find((item) => item.work)?.id;
+
   const header = (
     <AppText variant="title" accessibilityRole="header" style={styles.title}>
       {t('tabs.home')}
@@ -34,7 +36,9 @@ export default function Home() {
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <FeedCard item={item} viewerId={viewer} />}
+        renderItem={({ item }) => (
+          <FeedCard item={item} viewerId={viewer} featured={item.id === newestBook} />
+        )}
         contentContainerStyle={styles.content}
         ListHeaderComponent={header}
         ListEmptyComponent={

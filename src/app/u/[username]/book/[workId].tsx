@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError } from '@/components/ui/load-error';
 import { Screen } from '@/components/ui/screen';
+import { behind, LAMP_SPACE, Spotlight } from '@/components/ui/spotlight';
 import { useUserId } from '@/features/auth/auth-provider';
 import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
@@ -107,14 +108,21 @@ export default function PersonBookScreen() {
         <AppText variant="label">{t('share.takeOn', { name })}</AppText>
       </Pressable>
 
-      <View style={styles.hero}>
-        <BookCover
-          title={book.title}
-          author={author}
-          cover={olCover(cover.data ?? book.default_cover_id)}
-          width={160}
-        />
-        <AppText variant="title" style={styles.center} accessibilityRole="header">
+      <View style={[styles.hero, behind]}>
+        <Spotlight>
+          <BookCover
+            title={book.title}
+            author={author}
+            cover={olCover(cover.data ?? book.default_cover_id)}
+            width={180}
+            natural
+          />
+        </Spotlight>
+        <AppText
+          variant="title"
+          style={[styles.center, styles.bookTitle]}
+          accessibilityRole="header"
+        >
           {book.title}
         </AppText>
         {author ? <AppText color="mutedInk">{author}</AppText> : null}
@@ -172,7 +180,8 @@ export default function PersonBookScreen() {
 
 const styles = StyleSheet.create({
   person: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  hero: { alignItems: 'center', gap: space.sm },
+  hero: { alignItems: 'center', gap: space.sm, paddingTop: LAMP_SPACE },
+  bookTitle: { marginTop: space.md },
   center: { textAlign: 'center', alignItems: 'center', gap: space.xs },
   chip: {
     paddingHorizontal: space.lg,

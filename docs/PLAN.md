@@ -458,3 +458,14 @@ Added in M7: `expo-camera` (barcode scanning) and `expo-document-picker` (choosi
 - The ranking flow is restyled: the lit book and frame-marked buttons, the lit pair, and a big rank between the framed neighbours. Its logic, motion and announcements are unchanged.
 - **Tests**: the wall layout for 1 to 500 books at seven widths, wall labels, the remembered view (including blocked storage), and contrast for frames and for text over the light.
 - **Checked by hand** with local data, ranking a book from start to finish: web in light and dark at phone width (and the wall at desktop width), and the Android emulator in dark mode. Not checked on iOS.
+
+### Redesign, step 3: Home, book and profile
+
+- **Home**: the newest book is large and lit; everything after it is a compact row.
+- **Book page**: the cover is lit (brighter for a higher score), then your rank, score and feeling, your shelf and reads, reviews, the description, and editions last.
+- **Covers at their own shape** on the featured feed book, the book page and shared pages. The cover fits a box of fixed size, so nothing moves when the image arrives. Grids and lists still crop to 2:3.
+- **Profile**: your six best books as a small wall above the stats, for you and for visitors. Visitors also get the full wall or list, 50 books at a time. Score bars wear their feeling's color.
+- **"Share your wall"** shares the public profile. It's hidden for private accounts and until something is ranked.
+- **Fixed along the way**: tab screens counted the bottom safe area twice, which left an empty strip above the tab bar on Android.
+- **Not built**: the mock-up's friends' average score and page count on the book page. The first needs a new database view, the second a choice of edition.
+- **Checked by hand** with local data: web at phone width in light and dark (signed in, signed out, and a private account), and the Android emulator in dark mode. Not checked on iOS.

@@ -9,15 +9,17 @@ import { radius, space, useColors } from '@/theme';
 const CHART_HEIGHT = 72;
 const MAX_BAR_WIDTH = 24;
 // The score bands, as runs of bins (0–3, 4–6, 7–10): named under the axis, so the band is read
-// from position and text, never from color.
+// from position and text; the bars' color only repeats it.
 const BANDS = [
   { key: 'disliked', bins: 4 },
   { key: 'fine', bins: 3 },
   { key: 'loved', bins: 4 },
 ] as const;
 
-// Scores in whole-point bins: 0–0.9 … 9–9.9, then 10. One series, one color. Tap a bar for its
-// exact count; each bar also has a full accessible label.
+const bandOf = (bin: number) => (bin < 4 ? 'disliked' : bin < 7 ? 'fine' : 'loved');
+
+// Scores in whole-point bins: 0–0.9 … 9–9.9, then 10. Bars wear their band's color. Tap a bar
+// for its exact count (it gets an outline); each bar also has a full accessible label.
 export function ScoreHistogram({ bins }: { bins: number[] }) {
   const { t } = useTranslation();
   const colors = useColors();
@@ -61,8 +63,8 @@ export function ScoreHistogram({ bins }: { bins: number[] }) {
                   styles.bar,
                   {
                     height: Math.max(4, Math.round((count / max) * CHART_HEIGHT)),
-                    backgroundColor: colors.accent,
-                    opacity: bin === shown ? 1 : 0.55,
+                    backgroundColor: colors[bandOf(bin)],
+                    borderColor: bin === shown ? colors.ink : 'transparent',
                   },
                 ]}
               />
@@ -104,6 +106,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 1,
   },
   bar: {
+    borderWidth: 2,
+    borderBottomWidth: 0,
     width: '100%',
     maxWidth: MAX_BAR_WIDTH,
     borderTopStartRadius: radius.sm,

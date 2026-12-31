@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
   },
   review: { gap: space.xs },
   reportLink: { alignSelf: 'flex-end' },

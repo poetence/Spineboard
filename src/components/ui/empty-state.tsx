@@ -10,7 +10,7 @@ type Props = { title: string; body: string; action?: ReactNode };
 // A quiet, typographic empty state: a stack of "spines" instead of a stock illustration.
 export function EmptyState({ title, body, action }: Props) {
   const colors = useColors();
-  const spines = [colors.accent, colors.loved, colors.fine, colors.disliked];
+  const spines = [colors.accent, colors.fine, colors.disliked, colors.outline];
   return (
     <View style={styles.container}>
       <View

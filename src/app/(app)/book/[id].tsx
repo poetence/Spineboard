@@ -82,7 +82,7 @@ function BookDetailBody({ work }: { work: Work }) {
             {work.title}
           </AppText>
           {work.subtitle ? (
-            <AppText variant="quote" color="mutedInk" style={styles.center}>
+            <AppText variant="lead" color="mutedInk" style={styles.center}>
               {work.subtitle}
             </AppText>
           ) : null}

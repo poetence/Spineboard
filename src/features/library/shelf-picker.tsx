@@ -36,7 +36,7 @@ export function ShelfPicker({ value, onChange, busy = false }: Props) {
               styles.chip,
               {
                 backgroundColor: selected ? colors.accent : 'transparent',
-                borderColor: selected ? colors.accent : colors.rule,
+                borderColor: selected ? colors.accent : colors.outline,
                 opacity: pressed ? 0.7 : 1,
               },
             ]}
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },
   chip: {
     borderWidth: 1,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     minHeight: 40,

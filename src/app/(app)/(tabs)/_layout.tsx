@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
 import { Platform, Text, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fontFamily, useColors } from '@/theme';
 
@@ -15,9 +16,13 @@ const ICONS: Record<string, IconName> = {
   profile: { ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' },
 };
 
+// The navigator's own 49pt cuts our labels off: icon 28 + label up to 18 at its largest + padding.
+const BAR_HEIGHT = 58;
+
 export default function TabsLayout() {
   const { t } = useTranslation();
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   // On Android and web, SymbolView draws the icon as a font glyph that scales with the OS text
   // size inside a fixed box, so large text clips it. Divide the glyph size by the font scale
   // and keep the box at full size (its style wins over the size-derived one). iOS draws SF
@@ -29,15 +34,19 @@ export default function TabsLayout() {
       screenOptions={({ route }) => ({
         headerShown: false,
         sceneStyle: { backgroundColor: colors.wall },
-        tabBarStyle: { backgroundColor: colors.wall, borderTopColor: colors.rule },
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.mutedInk,
+        tabBarStyle: {
+          backgroundColor: colors.bar,
+          borderTopColor: colors.rule,
+          height: BAR_HEIGHT + insets.bottom,
+        },
+        tabBarActiveTintColor: colors.onBarActive,
+        tabBarInactiveTintColor: colors.onBar,
         // Labels grow with the OS text size up to what the bar can hold under its icons.
         tabBarLabel: ({ color, children }) => (
           <Text
-            maxFontSizeMultiplier={1.3}
+            maxFontSizeMultiplier={1.2}
             numberOfLines={1}
-            style={{ color, fontFamily: fontFamily.bodyMedium, fontSize: 11 }}
+            style={{ color, fontFamily: fontFamily.bodyMedium, fontSize: 12, lineHeight: 15 }}
           >
             {children}
           </Text>

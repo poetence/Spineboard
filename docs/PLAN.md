@@ -178,27 +178,9 @@ All of this is pure TypeScript in `src/ranking/` (`nextPivot`, `applyAnswer`, `i
 
 ## 6. Design direction
 
-The feel is warm, editorial and bookish: a well-lit bookshop, not a SaaS dashboard. Covers do the visual work and the chrome stays quiet.
+**Replaced on 2026-12-31** by the owner's choice of "After hours" (dark), "Daylight" (light) and the ranked wall. The look, tokens and the step-by-step plan are in [REDESIGN.md](REDESIGN.md).
 
-- **Type**: **Fraunces** (display: titles, book names, the score numerals, using the `opsz` axis and a soft, slightly wonky serif) paired with **Instrument Sans** (UI and body). Both are OFL via `@expo-google-fonts`. If you want something more classic, the alternative is Newsreader + IBM Plex Sans.
-- **Palette** (light / dark):
-
-  | Role                                                                 | Light     | Dark      |
-  | -------------------------------------------------------------------- | --------- | --------- |
-  | Paper (background)                                                   | `#F5EFE3` | `#15110E` |
-  | Shelf (surface)                                                      | `#EBE3D3` | `#221C17` |
-  | Ink (text)                                                           | `#1E1A16` | `#EEE6D6` |
-  | Faded ink (secondary)                                                | `#6B6158` | `#A89D8F` |
-  | Oxblood (primary accent, buttons)                                    | `#8E2C24` | `#CD665B` |
-  | Gilt (highlights, score chips, decorative only, never text on paper) | `#A77A27` | `#D4A94F` |
-  | Bottle green (loved band)                                            | `#2E4B3C` | `#6E9C80` |
-  | Faded brick (disliked band)                                          | `#965949` | `#C98B78` |
-  | Outline (control borders; `rule` is for dividers only)               | `#8A7F70` | `#6F675F` |
-
-  Score bands: loved = bottle green, fine = gilt, disliked = faded brick. Every pairing the UI uses meets WCAG AA (4.5:1 for text, 3:1 for meaningful graphics and control outlines), and `src/theme/contrast.test.ts` checks them. M6 moved dark oxblood (from `#C8564A`), light gilt (from `#B8862B`) and light faded brick (from `#A0604F`) just far enough to pass.
-
-- **Layout**: dense cover grids (3 columns on phone, more on web), covers at true aspect ratio with a subtle paper shadow, and generous serif headings. The comparison screen shows two big covers side by side: tap one, and it settles with a small, satisfying motion that respects reduced-motion.
-- No generic card-with-icon template look, no gradients and no stock illustrations. When a cover is missing, we generate a typographic cover (title in Fraunces on a color derived from the title) so the grid never shows a grey box.
+Still true from the first design: covers do the visual work and the chrome stays quiet; dense cover grids; the comparison shows two big covers and settles with a small motion that respects reduced-motion; no template look and no stock illustrations; a book without a cover gets a typographic one, never a grey box; every pairing the UI uses meets WCAG AA, checked by `src/theme/contrast.test.ts`.
 
 ## 7. Milestones
 
@@ -251,6 +233,8 @@ Added in M1: `expo-apple-authentication`, `expo-crypto`, `expo-secure-store`, `e
 Added in M6: `expo-haptics` (planned), and `expo-image-picker` + `expo-image-manipulator` for profile photos (approved 2026-12-20). The ranking motion uses React Native's own `Animated`, so Reanimated stays unused.
 
 Added after M6: `@expo-google-fonts/google-sans` (approved 2026-12-20), only for the "Continue with Google" label, which Google's guidelines set in Google Sans Medium. It's a 2 MB font, so the Google button loads it itself instead of the app loading it at startup.
+
+Redesign step 1: `@expo-google-fonts/familjen-grotesk` and `@expo-google-fonts/figtree` (approved 2026-12-31) replaced `@expo-google-fonts/fraunces` and `@expo-google-fonts/instrument-sans`.
 
 Added in M7: `expo-camera` (barcode scanning) and `expo-document-picker` (choosing an export file), approved 2026-12-20. `expo-file-system` was added with them and then dropped: `fetch` reads the picked file on every platform, and Expo Go's file-system API refuses the picker's cache folder on Android. The web scanner would need `barcode-detector`'s WebAssembly fetched from a CDN in browsers without a native `BarcodeDetector`, so web has no scan button.
 
@@ -454,3 +438,13 @@ Added in M7: `expo-camera` (barcode scanning) and `expo-document-picker` (choosi
 - **After code review**: "Rank the next one" appears only once the new list version has loaded, so it can't report a conflict that never happened. Search offers Try again when it fails, and keeps results on screen when a background refresh fails. The feed's "load more failed" shows only when loading more failed.
 - **Known limit**: if the sign-in token has expired (about an hour away from the app) and there's no connection, Supabase Auth retries the refresh for up to about 25 seconds before anything else runs. It has no setting for this, and cutting it short could sign people out.
 - **Tests**: Jest runs the app's real query and Supabase clients against a failing network (reads, writes, reported offline or not, reconnecting), and the ranking flow with a refresh that never finishes.
+
+### Redesign, step 1: Foundations
+
+- New colors, fonts, corners and shared components on every screen, in light and dark. No layout changed.
+- Color tokens are named by role (`wall`, `accent`, `loved`), so a future palette change doesn't leave misleading names.
+- Covers have square corners and a thin edge, because many real covers are nearly black or white and melted into the page.
+- **Fixed along the way**: the switch's knob was invisible in dark mode, unselected shelf chips had a divider-colored border, and the tab bar was too short for its labels.
+- **Tests**: the contrast test covers the new pairings (ranking colors as text, segmented control, tab bar, danger buttons, switch knob).
+- **Checked by hand** (web, phone width, light and dark, local data): home, search, log, ranked, profile, edit profile, book, log a read, rank, settings, a share page, welcome and sign-in.
+- **Until step 4**: the app icon, splash and favicon keep the old colors.

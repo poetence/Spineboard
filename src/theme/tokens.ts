@@ -1,35 +1,51 @@
-// Design tokens. Palette and type pairing come from docs/PLAN.md §6. Change them here only:
-// contrast.test.ts checks every pairing the UI uses against WCAG AA.
+// Design tokens, from docs/REDESIGN.md: "After hours" (dark) and "Daylight" (light). Change them
+// here only: contrast.test.ts checks every pairing the UI uses against WCAG AA.
 
 export const palette = {
   light: {
-    wall: '#F5EFE3',
-    surface: '#EBE3D3',
-    ink: '#1E1A16',
-    mutedInk: '#6B6158',
+    wall: '#F6E9F0', // page background
+    surface: '#FFFFFF', // fields, tiles, cards
+    raised: '#FFFFFF', // secondary buttons, the selected segment
+    track: '#EAD6E3', // behind a segmented control
+    ink: '#2B1233',
+    mutedInk: '#6D5272',
     // Dividers only (decorative). Anything that marks out a control uses outline.
-    rule: '#D9CFBD',
-    outline: '#8A7F70',
-    accent: '#8E2C24',
-    onAccent: '#FBF7F0',
-    fine: '#A77A27',
-    loved: '#2E4B3C',
-    disliked: '#965949',
-    danger: '#9B2C1F',
+    rule: '#DDC5D6',
+    outline: '#8E6C91',
+    accent: '#B51F63', // actions, links, stars, focus and selection
+    onAccent: '#FFFFFF',
+    // How a ranked book felt. Always paired with a word or a position, never color alone.
+    loved: '#B51F63',
+    fine: '#7443B5',
+    disliked: '#3F6699',
+    knob: '#FFFFFF', // the moving part of a switch
+    success: '#2C6B45',
+    danger: '#A3261C',
+    // The tab bar: plum in both modes, like the gallery floor.
+    bar: '#2B1233',
+    onBar: '#D9C4DC',
+    onBarActive: '#FF9EC2',
   },
   dark: {
-    wall: '#15110E',
-    surface: '#221C17',
-    ink: '#EEE6D6',
-    mutedInk: '#A89D8F',
-    rule: '#3A322B',
-    outline: '#6F675F',
-    accent: '#CD665B',
-    onAccent: '#15110E',
-    fine: '#D4A94F',
-    loved: '#6E9C80',
-    disliked: '#C98B78',
-    danger: '#E07A6B',
+    wall: '#1B1220',
+    surface: '#2A1D31',
+    raised: '#3A2843',
+    track: '#2A1D31',
+    ink: '#F7EEF4',
+    mutedInk: '#BBA8BD',
+    rule: '#42304A',
+    outline: '#8C7593',
+    accent: '#FF9EC2',
+    onAccent: '#2A0E1C',
+    loved: '#FF9EC2',
+    fine: '#C9A3F0',
+    disliked: '#7FA6D9',
+    knob: '#F7EEF4',
+    success: '#8FCFA3',
+    danger: '#FF8F86',
+    bar: '#1B1220',
+    onBar: '#BBA8BD',
+    onBarActive: '#FF9EC2',
   },
 } as const;
 
@@ -51,14 +67,28 @@ export const providerBrand = {
 // the image on it before upload; native photos keep transparency and sit on it), so a logo
 // looks the same everywhere.
 export const PHOTO_BACKDROP = palette.light.wall;
+// A cover is an object on the wall: a thin edge, because many real covers are nearly black or
+// nearly white and would melt into it, and a shadow that lifts large covers more than small ones.
+export const coverLook = {
+  light: {
+    edge: 'rgba(43, 18, 51, 0.16)',
+    small: '0px 1px 3px rgba(60, 10, 60, 0.3)',
+    large: '0px 1px 2px rgba(60, 10, 60, 0.35), 0px 14px 18px -5px rgba(70, 20, 75, 0.35)',
+  },
+  dark: {
+    edge: 'rgba(255, 255, 255, 0.18)',
+    small: '0px 1px 3px rgba(0, 0, 0, 0.5)',
+    large: '0px 2px 2px rgba(0, 0, 0, 0.4), 0px 16px 22px -4px rgba(0, 0, 0, 0.55)',
+  },
+} as const satisfies Record<ColorScheme, { edge: string; small: string; large: string }>;
+
 export type Colors = { [K in keyof (typeof palette)['light']]: string };
 
 export const fontFamily = {
-  display: 'Fraunces_600SemiBold',
-  displayItalic: 'Fraunces_400Regular_Italic',
-  body: 'InstrumentSans_400Regular',
-  bodyMedium: 'InstrumentSans_500Medium',
-  bodySemiBold: 'InstrumentSans_600SemiBold',
+  display: 'FamiljenGrotesk_700Bold',
+  body: 'Figtree_400Regular',
+  bodyMedium: 'Figtree_500Medium',
+  bodySemiBold: 'Figtree_600SemiBold',
 } as const;
 
 export const space = {
@@ -73,22 +103,23 @@ export const space = {
 } as const;
 
 export const radius = {
-  sm: 4,
-  md: 8,
-  lg: 14,
+  sm: 3,
+  md: 4,
+  lg: 6,
+  // People, dates and progress tracks only.
   pill: 999,
 } as const;
 
 // Font sizes are in points and scale with the OS text-size setting (allowFontScaling stays on).
 export const typeScale = {
-  hero: { fontFamily: fontFamily.display, fontSize: 40, lineHeight: 46 },
-  title: { fontFamily: fontFamily.display, fontSize: 28, lineHeight: 34 },
-  heading: { fontFamily: fontFamily.display, fontSize: 21, lineHeight: 27 },
+  hero: { fontFamily: fontFamily.display, fontSize: 40, lineHeight: 44, letterSpacing: -0.8 },
+  title: { fontFamily: fontFamily.display, fontSize: 30, lineHeight: 34, letterSpacing: -0.6 },
+  heading: { fontFamily: fontFamily.display, fontSize: 21, lineHeight: 26, letterSpacing: -0.3 },
+  lead: { fontFamily: fontFamily.body, fontSize: 18, lineHeight: 26 },
   body: { fontFamily: fontFamily.body, fontSize: 16, lineHeight: 23 },
   bodyStrong: { fontFamily: fontFamily.bodySemiBold, fontSize: 16, lineHeight: 23 },
-  label: { fontFamily: fontFamily.bodyMedium, fontSize: 14, lineHeight: 19 },
-  caption: { fontFamily: fontFamily.body, fontSize: 13, lineHeight: 18 },
-  quote: { fontFamily: fontFamily.displayItalic, fontSize: 18, lineHeight: 26 },
+  label: { fontFamily: fontFamily.bodyMedium, fontSize: 15, lineHeight: 20 },
+  caption: { fontFamily: fontFamily.body, fontSize: 14, lineHeight: 19 },
 } as const;
 
 export type TypeVariant = keyof typeof typeScale;

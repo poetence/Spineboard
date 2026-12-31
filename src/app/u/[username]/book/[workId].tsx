@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: space.lg,
     paddingVertical: space.xs,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
   },
   read: { gap: space.sm },
   join: { gap: space.md },

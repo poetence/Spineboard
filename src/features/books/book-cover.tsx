@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { fontFamily, useColors } from '@/theme';
+import { fontFamily, useColors, useCoverLook } from '@/theme';
 
 import { COVER_INK, clothColor, type CoverSize, coverUri } from './covers';
 
@@ -17,11 +17,12 @@ type Props = {
 
 const ASPECT = 1.5; // height / width of a typical trade book
 
-// A book cover at true aspect ratio with a quiet paper shadow. Falls back to a typographic
+// A book cover hung on the wall: square corners, a thin edge and a shadow. Falls back to a typographic
 // cover when there's no image or it fails to load, so grids never show a grey box.
 export function BookCover({ title, author, cover, width }: Props) {
   const { t } = useTranslation();
   const colors = useColors();
+  const look = useCoverLook();
   // Open Library's S is ~40px wide and M ~180px: pick for 2–3× pixel density.
   const size: CoverSize = width > 90 ? 'L' : 'M';
   const uri = coverUri(cover, size);
@@ -36,7 +37,12 @@ export function BookCover({ title, author, cover, width }: Props) {
       accessibilityLabel={label}
       style={[
         styles.frame,
-        { width, height: Math.round(width * ASPECT), backgroundColor: colors.surface },
+        {
+          width,
+          height: Math.round(width * ASPECT),
+          backgroundColor: colors.surface,
+          boxShadow: width > 90 ? look.large : look.small,
+        },
       ]}
     >
       {uri ? (
@@ -44,6 +50,7 @@ export function BookCover({ title, author, cover, width }: Props) {
       ) : (
         <TypographicCover title={title} author={author} width={width} />
       )}
+      <View style={[StyleSheet.absoluteFill, styles.edge, { borderColor: look.edge }]} />
     </View>
   );
 }
@@ -121,10 +128,9 @@ function TypographicCover({
 
 const styles = StyleSheet.create({
   frame: {
-    borderRadius: 3,
     overflow: 'hidden',
-    boxShadow: '0px 2px 6px rgba(30, 26, 22, 0.22)',
   },
+  edge: { borderWidth: 1, pointerEvents: 'none' },
   typographic: { justifyContent: 'flex-start' },
   rule: { height: 1, backgroundColor: COVER_INK, opacity: 0.5, width: '40%' },
   title: { fontFamily: fontFamily.display, textAlign: 'auto' },

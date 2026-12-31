@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { fontFamily, radius, space, useColors } from '@/theme';
+import { radius, space, useColors } from '@/theme';
 
 import { AppText } from './app-text';
 
@@ -36,7 +36,7 @@ export function Button({
 
   const background = {
     primary: colors.accent,
-    secondary: 'transparent',
+    secondary: colors.raised,
     ghost: 'transparent',
     danger: colors.danger,
   }[variant];
@@ -59,7 +59,6 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         { backgroundColor: background },
-        variant === 'secondary' && { borderWidth: 1, borderColor: colors.ink },
         variant === 'ghost' && styles.ghost,
         pressed && styles.pressed,
         inactive && styles.inactive,
@@ -67,7 +66,7 @@ export function Button({
     >
       <View style={styles.content}>
         {loading ? <ActivityIndicator color={foreground} /> : icon}
-        <AppText variant="label" style={{ color: foreground, fontFamily: fontFamily.bodySemiBold }}>
+        <AppText variant="bodyStrong" style={[styles.label, { color: foreground }]}>
           {label}
         </AppText>
       </View>
@@ -78,7 +77,7 @@ export function Button({
 const styles = StyleSheet.create({
   base: {
     minHeight: 48,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     paddingHorizontal: space.xl,
     justifyContent: 'center',
   },
@@ -93,6 +92,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.sm,
   },
+  label: { flexShrink: 1, textAlign: 'center' },
   pressed: { opacity: 0.8 },
   inactive: { opacity: 0.5 },
 });

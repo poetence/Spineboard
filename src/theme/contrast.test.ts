@@ -10,19 +10,23 @@ const GRAPHIC = 3;
 type Key = keyof Colors;
 
 const textOn: [Key, Key[]][] = [
-  ['ink', ['wall', 'surface']],
-  ['mutedInk', ['wall', 'surface']],
+  ['ink', ['wall', 'surface', 'raised']], // raised: secondary buttons, the selected segment
+  ['mutedInk', ['wall', 'surface', 'track']], // track: the other segments
   ['accent', ['wall', 'surface']],
   ['danger', ['wall', 'surface']],
-  ['loved', ['wall', 'surface']], // success messages
-  ['onAccent', ['accent']], // primary buttons, selected chips and dates
-  ['wall', ['loved', 'accent', 'disliked']], // avatar initials
+  ['success', ['wall', 'surface']],
+  ['loved', ['wall', 'surface']], // scores and bucket headings
+  ['fine', ['wall', 'surface']],
+  ['disliked', ['wall', 'surface']],
+  ['onAccent', ['accent', 'danger']], // primary and danger buttons, selected chips and dates
+  ['wall', ['loved', 'fine', 'disliked', 'ink']], // avatar initials, rank chips
+  ['onBar', ['bar']],
+  ['onBarActive', ['bar']],
 ];
 const graphicOn: [Key, Key[]][] = [
-  ['fine', ['wall', 'surface']], // filled stars
-  ['accent', ['wall', 'surface']], // histogram bars, focus and selection borders
-  ['outline', ['wall', 'surface']], // text field, date field and switch outlines
-  ['ink', ['wall', 'surface']], // secondary button and checkbox borders
+  ['accent', ['wall', 'surface']], // filled stars, histogram bars, focus and selection borders
+  ['outline', ['wall', 'surface', 'track']], // field, switch and selected segment outlines
+  ['ink', ['wall', 'surface']], // checkbox borders
 ];
 
 describe.each(Object.keys(palette) as ColorScheme[])('%s palette', (scheme) => {

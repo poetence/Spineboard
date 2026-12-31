@@ -6,13 +6,13 @@ import { useColors } from '@/theme';
 // activeThumbColor prop (default teal), so it's passed explicitly there.
 export function Toggle(props: Omit<SwitchProps, 'trackColor' | 'thumbColor'>) {
   const colors = useColors();
-  const webOnly = Platform.OS === 'web' ? { activeThumbColor: colors.wall } : {};
+  const webOnly = Platform.OS === 'web' ? { activeThumbColor: colors.knob } : {};
   return (
     <Switch
       {...props}
       {...webOnly}
       trackColor={{ true: colors.accent, false: colors.outline }}
-      thumbColor={colors.wall}
+      thumbColor={colors.knob}
     />
   );
 }

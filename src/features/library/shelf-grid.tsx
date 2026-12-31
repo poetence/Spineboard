@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     start: space.xs,
     minWidth: 24,
     paddingHorizontal: space.xs,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     alignItems: 'center',
   },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md },

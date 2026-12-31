@@ -9,7 +9,7 @@ type Props = { message?: string | null; tone?: 'error' | 'success' };
 export function FormMessage({ message, tone = 'error' }: Props) {
   const colors = useColors();
   if (!message) return null;
-  const accent = tone === 'error' ? colors.danger : colors.loved;
+  const accent = tone === 'error' ? colors.danger : colors.success;
   return (
     <View
       accessibilityRole={tone === 'error' ? 'alert' : 'text'}

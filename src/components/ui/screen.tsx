@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { maxContentWidth, space, useColors } from '@/theme';
+import { maxContentWidth, space, useColors, wideContentWidth, widePadding } from '@/theme';
 
 type Props = {
   children: ReactNode;
@@ -15,6 +15,8 @@ type Props = {
   // For a virtualized list, which scrolls by itself: no column or scroll view. Give the list
   // screenColumn as its contentContainerStyle.
   bare?: boolean;
+  // Uses a wide window's width instead of the readable column.
+  wide?: boolean;
 };
 
 // Page wrapper: wall background, safe areas, readable max width, keyboard avoidance.
@@ -25,9 +27,12 @@ export function Screen({
   underHeader = false,
   inTabs = false,
   bare = false,
+  wide = false,
 }: Props) {
   const colors = useColors();
-  const body = <View style={[styles.column, centered && styles.centered]}>{children}</View>;
+  const body = (
+    <View style={[styles.column, wide && wideColumn, centered && styles.centered]}>{children}</View>
+  );
   return (
     <SafeAreaView
       edges={[
@@ -71,7 +76,10 @@ const styles = StyleSheet.create({
     paddingVertical: space.xl,
     gap: space.lg,
   },
+  wide: { maxWidth: wideContentWidth, paddingHorizontal: widePadding },
   centered: { justifyContent: 'center' },
 });
 
 export const screenColumn = styles.column;
+// Added to screenColumn when useWide() says so.
+export const wideColumn = styles.wide;

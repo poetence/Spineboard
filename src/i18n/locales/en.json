@@ -71,6 +71,11 @@
     "signOut": "Use a different account",
     "importHint": "Coming from Goodreads or StoryGraph? Once you’re in, you can import your library from the Log tab."
   },
+  "nav": {
+    "main": "Main",
+    "homeLink": "Spineboard, home",
+    "logBook": "Log a book"
+  },
   "tabs": {
     "home": "Home",
     "search": "Search",
@@ -79,6 +84,7 @@
     "profile": "Profile"
   },
   "home": {
+    "wideTitle": "What you and your friends are reading",
     "emptyTitle": "Your feed is quiet",
     "emptyBody": "When people you follow finish, review and rank books, they’ll show up here.",
     "findPeople": "Find people"

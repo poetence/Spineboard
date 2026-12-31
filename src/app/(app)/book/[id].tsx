@@ -20,6 +20,7 @@ import { BookLibrarySection, BookReviewsSection } from '@/features/library/book-
 import { useMyShelfEntry, useOwnerCover, useSetCover } from '@/features/library/queries';
 import { BookRankingSection } from '@/features/ranking/book-ranking-section';
 import { useMyRankedBooks } from '@/features/ranking/queries';
+import { useWide } from '@/hooks/use-wide';
 import { formatNumber } from '@/i18n/format';
 import { errorMessage } from '@/lib/error-message';
 import { space, useColors } from '@/theme';
@@ -61,6 +62,7 @@ export default function BookDetail() {
 function BookDetailBody({ work }: { work: Work }) {
   const { t } = useTranslation();
   const editions = useEditions(work.id);
+  const wide = useWide();
   const [showEditions, setShowEditions] = useState(false);
   const [editionId, setEditionId] = useState<string | null>(null);
   const edition = editions.data?.find((e) => e.id === editionId) ?? null;
@@ -79,97 +81,108 @@ function BookDetailBody({ work }: { work: Work }) {
   const chosen = editions.data?.find((e) => e.id === shelf.data?.cover_edition_id) ?? null;
 
   return (
-    <Screen underHeader>
-      <View style={[styles.hero, behind]}>
-        <Spotlight strength={light}>
-          <BookCover title={work.title} author={primaryAuthor} cover={cover} width={196} natural />
-        </Spotlight>
-      </View>
-      <View style={styles.heading}>
-        <AppText variant="title" accessibilityRole="header">
-          {work.title}
-        </AppText>
-        {work.subtitle ? (
-          <AppText variant="lead" color="mutedInk">
-            {work.subtitle}
-          </AppText>
-        ) : null}
-        {work.authors.length > 0 ? <AuthorLinks authors={work.authors} /> : null}
-        {work.first_published_year ? (
-          <AppText variant="caption" color="mutedInk">
-            {t('books.firstPublished', { year: work.first_published_year })}
-          </AppText>
-        ) : null}
-      </View>
-
-      <BookRankingSection workId={work.id} />
-      <BookLibrarySection workId={work.id} />
-      <BookReviewsSection workId={work.id} />
-
-      {work.description ? (
-        <View style={styles.section}>
-          <AppText variant="heading" accessibilityRole="header">
-            {t('books.about')}
-          </AppText>
-          <ExpandableText text={work.description} />
+    <Screen underHeader wide={wide}>
+      {/* A wide window puts the cover beside everything else. */}
+      <View style={wide ? [styles.beside, behind] : styles.column}>
+        <View style={[styles.hero, behind]}>
+          <Spotlight strength={light}>
+            <BookCover
+              title={work.title}
+              author={primaryAuthor}
+              cover={cover}
+              width={wide ? 350 : 196}
+              natural
+            />
+          </Spotlight>
         </View>
-      ) : null}
-
-      {summary ? (
-        <View style={styles.section}>
-          <AppText variant="label" color="mutedInk">
-            {t('books.selectedEdition')}
-          </AppText>
-          <AppText variant="bodyStrong">{summary.heading || t('books.unknownEdition')}</AppText>
-          {summary.publisher ? <AppText color="mutedInk">{summary.publisher}</AppText> : null}
-          {summary.details ? (
-            <AppText variant="caption" color="mutedInk">
-              {summary.details}
+        <View style={[styles.column, wide && styles.details]}>
+          <View style={styles.heading}>
+            <AppText variant={wide ? 'poster' : 'title'} accessibilityRole="header">
+              {work.title}
             </AppText>
-          ) : null}
-          {/* Until the shelf loads we can't say; BookLibrarySection shows its error. */}
-          {edition?.cover_id && userId && shelf.data !== undefined ? (
-            <CoverChoice
-              workId={work.id}
-              edition={edition}
-              shelved={shelf.data !== null}
-              isChosen={edition.id === chosen?.id}
-              onChosen={() => setEditionId(null)}
-            />
-          ) : null}
-        </View>
-      ) : chosen?.cover_id ? (
-        <YourCover workId={work.id} edition={chosen} />
-      ) : null}
+            {work.subtitle ? (
+              <AppText variant="lead" color="mutedInk">
+                {work.subtitle}
+              </AppText>
+            ) : null}
+            {work.authors.length > 0 ? <AuthorLinks authors={work.authors} /> : null}
+            {work.first_published_year ? (
+              <AppText variant="caption" color="mutedInk">
+                {t('books.firstPublished', { year: work.first_published_year })}
+              </AppText>
+            ) : null}
+          </View>
 
-      {work.editionCount > 0 ? (
-        <View style={styles.section}>
-          <Button
-            variant="secondary"
-            label={
-              showEditions
-                ? t('books.hideEditions')
-                : `${t('books.showEditions')} · ${t('books.editionCount', {
-                    count: work.editionCount,
-                    formatted: formatNumber(work.editionCount),
-                  })}`
-            }
-            onPress={() => setShowEditions((v) => !v)}
-          />
-          {showEditions && editions.data ? (
-            <EditionPicker
-              editions={editions.data}
-              workTitle={work.title}
-              workCoverId={work.default_cover_id}
-              selectedId={editionId}
-              onSelect={(e) => {
-                setEditionId(e.id);
-                setShowEditions(false);
-              }}
-            />
+          <BookRankingSection workId={work.id} />
+          <BookLibrarySection workId={work.id} />
+          <BookReviewsSection workId={work.id} />
+
+          {work.description ? (
+            <View style={styles.section}>
+              <AppText variant="heading" accessibilityRole="header">
+                {t('books.about')}
+              </AppText>
+              <ExpandableText text={work.description} />
+            </View>
+          ) : null}
+
+          {summary ? (
+            <View style={styles.section}>
+              <AppText variant="label" color="mutedInk">
+                {t('books.selectedEdition')}
+              </AppText>
+              <AppText variant="bodyStrong">{summary.heading || t('books.unknownEdition')}</AppText>
+              {summary.publisher ? <AppText color="mutedInk">{summary.publisher}</AppText> : null}
+              {summary.details ? (
+                <AppText variant="caption" color="mutedInk">
+                  {summary.details}
+                </AppText>
+              ) : null}
+              {/* Until the shelf loads we can't say; BookLibrarySection shows its error. */}
+              {edition?.cover_id && userId && shelf.data !== undefined ? (
+                <CoverChoice
+                  workId={work.id}
+                  edition={edition}
+                  shelved={shelf.data !== null}
+                  isChosen={edition.id === chosen?.id}
+                  onChosen={() => setEditionId(null)}
+                />
+              ) : null}
+            </View>
+          ) : chosen?.cover_id ? (
+            <YourCover workId={work.id} edition={chosen} />
+          ) : null}
+
+          {work.editionCount > 0 ? (
+            <View style={styles.section}>
+              <Button
+                variant="secondary"
+                label={
+                  showEditions
+                    ? t('books.hideEditions')
+                    : `${t('books.showEditions')} · ${t('books.editionCount', {
+                        count: work.editionCount,
+                        formatted: formatNumber(work.editionCount),
+                      })}`
+                }
+                onPress={() => setShowEditions((v) => !v)}
+              />
+              {showEditions && editions.data ? (
+                <EditionPicker
+                  editions={editions.data}
+                  workTitle={work.title}
+                  workCoverId={work.default_cover_id}
+                  selectedId={editionId}
+                  onSelect={(e) => {
+                    setEditionId(e.id);
+                    setShowEditions(false);
+                  }}
+                />
+              ) : null}
+            </View>
           ) : null}
         </View>
-      ) : null}
+      </View>
     </Screen>
   );
 }
@@ -269,6 +282,9 @@ function AuthorLinks({ authors }: { authors: Work['authors'] }) {
 }
 
 const styles = StyleSheet.create({
+  column: { gap: space.lg },
+  beside: { flexDirection: 'row', alignItems: 'flex-start', gap: 64, paddingStart: space.xxl },
+  details: { flex: 1, maxWidth: 640, paddingTop: LAMP_SPACE },
   hero: { paddingTop: LAMP_SPACE + space.md, paddingBottom: space.sm },
   heading: { gap: space.xs },
   authors: {

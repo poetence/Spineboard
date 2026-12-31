@@ -7,8 +7,9 @@ export const WALL_GAP = 14;
 // No cover narrower than this, so every one can be tapped (44pt) and fits its rank and score.
 const HOLD_WIDTH = 56;
 const MAX_PER_ROW = 10;
-// The top row's covers stay under this on average, so a wide wall starts with more of them.
-const TOP_WIDTH = 200;
+// The top row's covers stay under this on average, so a wide wall starts with more of them. A
+// desktop wall has room for bigger ones.
+const topWidth = (width: number) => (width >= 800 ? 290 : 200);
 // Within a shrinking row, the first cover is this much wider than average and the last narrower.
 const TAPER = 0.1;
 
@@ -21,7 +22,7 @@ export function wallRows(count: number, width: number): number[][] {
     Math.max(1, Math.floor((width + WALL_GAP) / (HOLD_WIDTH + WALL_GAP))),
   );
   let perRow = Math.min(2, hold);
-  while (perRow < hold && rowAverage(width, perRow) > TOP_WIDTH) perRow++;
+  while (perRow < hold && rowAverage(width, perRow) > topWidth(width)) perRow++;
   const grow = Math.max(1, Math.ceil((hold - perRow) / 3));
 
   const rows: number[][] = [];

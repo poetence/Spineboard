@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
+import { behind, LAMP_SPACE, Spotlight } from '@/components/ui/spotlight';
 import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
 import { ReviewText } from '@/features/library/review-text';
@@ -11,18 +12,28 @@ import { formatScore } from '@/features/ranking/format';
 import { Avatar } from '@/features/social/avatar';
 import { displayName } from '@/features/social/names';
 import { formatNumber, formatRelativeTime } from '@/i18n/format';
-import { radius, space, useColors } from '@/theme';
+import { space, useColors } from '@/theme';
 
 import type { FeedItem } from './queries';
 
 const COVER_WIDTH = 96;
+const FEATURED_WIDTH = 210;
 
 function openProfile(username: string) {
   router.push({ pathname: '/u/[username]', params: { username } });
 }
 
-// One feed event. Book events lead with the cover; "followed" is a line between two people.
-export function FeedCard({ item, viewerId }: { item: FeedItem; viewerId: string | null }) {
+// One feed event. Book events lead with the cover, and the featured one (the newest) is large and
+// lit; "followed" is a line between two people.
+export function FeedCard({
+  item,
+  viewerId,
+  featured = false,
+}: {
+  item: FeedItem;
+  viewerId: string | null;
+  featured?: boolean;
+}) {
   const { t } = useTranslation();
   const colors = useColors();
   const actor = displayName(item.actor);
@@ -53,24 +64,20 @@ export function FeedCard({ item, viewerId }: { item: FeedItem; viewerId: string 
   const openBook = () => router.push({ pathname: '/book/[id]', params: { id: work.id } });
   const ownReview = item.actor.id === viewerId;
 
+  const cover = (
+    <BookCover
+      title={work.title}
+      author={work.author}
+      cover={olCover(work.cover_id)}
+      width={featured ? FEATURED_WIDTH : COVER_WIDTH}
+      natural={featured}
+    />
+  );
+  const centered = featured && styles.centered;
+
   return (
     <View style={[styles.card, { borderColor: colors.rule }]}>
-      <Pressable
-        style={styles.header}
-        onPress={() => openProfile(item.actor.username)}
-        accessibilityRole="link"
-        accessibilityLabel={`${verb}, ${when}`}
-      >
-        <Avatar name={actor} path={item.actor.avatar_path} size={28} />
-        <AppText variant="label" style={styles.flex} numberOfLines={2}>
-          {verb}
-        </AppText>
-        <AppText variant="caption" color="mutedInk">
-          {when}
-        </AppText>
-      </Pressable>
-
-      <View style={styles.body}>
+      <View style={featured ? [styles.featured, behind] : styles.body}>
         <Pressable
           onPress={openBook}
           accessibilityRole="link"
@@ -79,29 +86,42 @@ export function FeedCard({ item, viewerId }: { item: FeedItem; viewerId: string 
               ? t('books.openBookBy', { title: work.title, author: work.author })
               : t('books.openBook', { title: work.title })
           }
+          style={featured && behind}
         >
-          <BookCover
-            title={work.title}
-            author={work.author}
-            cover={olCover(work.cover_id)}
-            width={COVER_WIDTH}
-          />
+          {featured ? <Spotlight>{cover}</Spotlight> : cover}
         </Pressable>
-        <View style={styles.details}>
+        <View style={[styles.details, featured && styles.featuredDetails]}>
           <Pressable onPress={openBook} accessibilityElementsHidden importantForAccessibility="no">
-            <AppText variant="heading" numberOfLines={3}>
+            <AppText variant={featured ? 'title' : 'heading'} numberOfLines={3} style={centered}>
               {work.title}
             </AppText>
             {work.author ? (
-              <AppText color="mutedInk" numberOfLines={1}>
+              <AppText color="mutedInk" numberOfLines={1} style={centered}>
                 {work.author}
               </AppText>
             ) : null}
           </Pressable>
 
+          <Pressable
+            style={styles.header}
+            onPress={() => openProfile(item.actor.username)}
+            accessibilityRole="link"
+            accessibilityLabel={`${verb}, ${when}`}
+          >
+            <Avatar name={actor} path={item.actor.avatar_path} size={24} />
+            <View style={styles.shrink}>
+              <AppText variant="label" numberOfLines={2}>
+                {verb}
+              </AppText>
+              <AppText variant="caption" color="mutedInk">
+                {when}
+              </AppText>
+            </View>
+          </Pressable>
+
           {item.ranked ? (
-            <View style={[styles.chip, { backgroundColor: colors.ink }]}>
-              <AppText variant="label" style={{ color: colors.wall }}>
+            <View style={styles.ranked}>
+              <AppText variant="heading" color={item.ranked.bucket}>
                 {item.ranked.score !== null
                   ? t('feed.rankScore', {
                       rank: formatNumber(item.ranked.rank),
@@ -109,15 +129,15 @@ export function FeedCard({ item, viewerId }: { item: FeedItem; viewerId: string 
                     })
                   : t('feed.rank', { rank: formatNumber(item.ranked.rank) })}
               </AppText>
+              <AppText variant="caption" color="mutedInk">
+                {t(`ranking.buckets.${item.ranked.bucket}`)}
+              </AppText>
             </View>
           ) : null}
-          {item.ranked ? (
-            <AppText variant="caption" color="mutedInk">
-              {t(`ranking.buckets.${item.ranked.bucket}`)}
-            </AppText>
-          ) : null}
 
-          {item.read?.rating ? <StarDisplay rating={item.read.rating} size={16} /> : null}
+          {item.read?.rating ? (
+            <StarDisplay rating={item.read.rating} size={featured ? 20 : 16} />
+          ) : null}
           {item.read?.is_reread && item.type === 'finished_read' ? (
             <AppText variant="caption" color="mutedInk">
               {t('feed.reread')}
@@ -163,12 +183,12 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   body: { flexDirection: 'row', gap: space.lg, alignItems: 'flex-start' },
   details: { flex: 1, gap: space.sm },
-  chip: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs,
-    borderRadius: radius.md,
-  },
+  featured: { alignItems: 'center', gap: space.lg, paddingTop: LAMP_SPACE },
+  featuredDetails: { flex: 0, alignItems: 'center' },
+  centered: { textAlign: 'center' },
+  shrink: { flexShrink: 1 },
+  // The rank, then the feeling in words on the same line.
+  ranked: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.sm },
   review: { gap: space.xs },
   reportLink: { alignSelf: 'flex-end' },
   flex: { flex: 1 },

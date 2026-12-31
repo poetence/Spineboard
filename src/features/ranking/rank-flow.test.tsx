@@ -244,6 +244,34 @@ describe('RankFlow', () => {
     expect(screen.getByRole('button', { name: 'Done' })).toBeOnTheScreen();
   });
 
+  it('says the rank and score of the books around the placed one', async () => {
+    const row = (id: string, title: string, rank: number, score: number) => ({
+      work_id: id,
+      bucket: 'fine',
+      position: rank - 1,
+      overall_rank: rank,
+      bucket_size: 3,
+      score,
+      works: { id, title, default_cover_id: null, work_authors: [] },
+    });
+    mockTables = {
+      ranked_books: [
+        row('a', 'Alpha', 1, 6.9),
+        row('new', 'The New Book', 2, 5.5),
+        row('b', 'Bravo', 3, 4),
+      ],
+      shelf_entries: [],
+    };
+    mockCallFunction.mockResolvedValue({ version: 8 });
+    await renderFlow();
+    await fireEvent.press(screen.getByRole('button', { name: 'It was fine' }));
+    await waitFor(() => expect(client.getQueryData(['ranking', 'list', 'me'])).toHaveLength(3));
+    await act(async () => void client.setQueryData(['ranking', 'version', 'me'], 8));
+    const above = await screen.findByLabelText('Just above. Number 1: Alpha, scored 6.9');
+    expect(above.props.role).toBe('group');
+    expect(screen.getByLabelText('Just below. Number 3: Bravo, scored 4.0')).toBeOnTheScreen();
+  });
+
   it('a double tap on the last answer submits once', async () => {
     mockCallFunction.mockResolvedValue({ version: 8 });
     await renderFlow();

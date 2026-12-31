@@ -82,6 +82,25 @@ export const coverLook = {
   },
 } as const satisfies Record<ColorScheme, { edge: string; small: string; large: string }>;
 
+// The light behind a cover that matters (components/ui/spotlight.tsx): a lamp's pool at night, sun
+// on the wall by day. Text can sit over its outer half, from `middle` outwards.
+export const spotlightLook = {
+  light: {
+    core: 'rgba(255, 255, 255, 1)',
+    middle: 'rgba(255, 250, 252, 0.75)',
+    edge: 'rgba(255, 250, 252, 0)',
+    lamp: null,
+    lampGlow: undefined,
+  },
+  dark: {
+    core: 'rgba(172, 104, 174, 0.95)',
+    middle: 'rgba(110, 62, 118, 0.6)',
+    edge: 'rgba(110, 62, 118, 0)',
+    lamp: '#FFD9E7',
+    lampGlow: '0px 0px 18px 4px rgba(255, 190, 215, 0.55)',
+  },
+} as const;
+
 export type Colors = { [K in keyof (typeof palette)['light']]: string };
 
 export const fontFamily = {

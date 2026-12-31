@@ -14,6 +14,8 @@ type Props = {
   loading?: boolean;
   disabled?: boolean;
   icon?: ReactNode;
+  // Ghost buttons sit at the start of the column; this centers one on a centered screen.
+  centered?: boolean;
   // When the visible label alone is ambiguous (a list of "Search" buttons, say).
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -27,6 +29,7 @@ export function Button({
   loading = false,
   disabled = false,
   icon,
+  centered = false,
   accessibilityLabel,
   accessibilityHint,
   testID,
@@ -60,6 +63,7 @@ export function Button({
         styles.base,
         { backgroundColor: background },
         variant === 'ghost' && styles.ghost,
+        centered && styles.centered,
         pressed && styles.pressed,
         inactive && styles.inactive,
       ]}
@@ -86,6 +90,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.sm,
     alignSelf: 'flex-start',
   },
+  centered: { alignSelf: 'center' },
   content: {
     flexDirection: 'row',
     alignItems: 'center',

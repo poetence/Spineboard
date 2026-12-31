@@ -10,10 +10,19 @@ type Props = {
   centered?: boolean;
   // For screens below a navigation header, which already pads for the status bar.
   underHeader?: boolean;
+  // For a virtualized list, which scrolls by itself: no column or scroll view. Give the list
+  // screenColumn as its contentContainerStyle.
+  bare?: boolean;
 };
 
 // Page wrapper: wall background, safe areas, readable max width, keyboard avoidance.
-export function Screen({ children, scroll = true, centered = false, underHeader = false }: Props) {
+export function Screen({
+  children,
+  scroll = true,
+  centered = false,
+  underHeader = false,
+  bare = false,
+}: Props) {
   const colors = useColors();
   const body = <View style={[styles.column, centered && styles.centered]}>{children}</View>;
   return (
@@ -25,7 +34,9 @@ export function Screen({ children, scroll = true, centered = false, underHeader 
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {scroll ? (
+        {bare ? (
+          children
+        ) : scroll ? (
           <ScrollView
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
@@ -54,3 +65,5 @@ const styles = StyleSheet.create({
   },
   centered: { justifyContent: 'center' },
 });
+
+export const screenColumn = styles.column;

@@ -445,3 +445,12 @@ Added in M7: `expo-camera` (barcode scanning) and `expo-document-picker` (choosi
 - Logging a read with an edition fills an empty choice but never replaces one (going back to the default counts as a choice). Changing a cover doesn't move a book up its shelf, make news, change your stats or change which edition you read.
 - **Tests**: pgTAP for choosing, clearing, coverless editions, what never replaces a choice, the shelf timestamp, no feed events, every listing as a follower and signed out, a private account's choice, and that only `app_writer` can write. Deno for `set-cover` over HTTP and the computed field through the REST API. Jest for the book page's controls, feed covers and the link preview.
 - **Checked by hand** (web): Dune's 2022 Orion edition chosen on its page showed on the profile shelf, in Ranked's "To rank" row and in the server-rendered link preview; "Use the default cover" put the default back.
+
+### After M7: Faster offline errors
+
+- With no connection, a screen now says so after about 3 seconds instead of about 25. The Supabase client's retries were stacked on TanStack Query's; only TanStack Query retries now (three tries).
+- When the browser itself reports being offline, reads and saves used to wait silently for the connection. They now fail with "Can't reach Spineboard", and a save never goes out later unasked. What's on screen reloads when the connection returns.
+- A ranking conflict reloads the list right away, instead of first waiting for the app's own refresh to fail.
+- **After code review**: "Rank the next one" appears only once the new list version has loaded, so it can't report a conflict that never happened. Search offers Try again when it fails, and keeps results on screen when a background refresh fails. The feed's "load more failed" shows only when loading more failed.
+- **Known limit**: if the sign-in token has expired (about an hour away from the app) and there's no connection, Supabase Auth retries the refresh for up to about 25 seconds before anything else runs. It has no setting for this, and cutting it short could sign people out.
+- **Tests**: Jest runs the app's real query and Supabase clients against a failing network (reads, writes, reported offline or not, reconnecting), and the ranking flow with a refresh that never finishes.

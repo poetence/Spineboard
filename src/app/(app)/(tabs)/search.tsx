@@ -8,6 +8,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormMessage } from '@/components/ui/form-message';
+import { LoadError } from '@/components/ui/load-error';
 import { Screen } from '@/components/ui/screen';
 import { Segmented } from '@/components/ui/segmented';
 import { TextField } from '@/components/ui/text-field';
@@ -127,8 +128,8 @@ function BookResults({ query }: { query: string }) {
           style={styles.loading}
           accessibilityLabel={t('common.loading')}
         />
-      ) : search.isError ? (
-        <EmptyState title={t('search.label')} body={errorMessage(t, search.error)} />
+      ) : search.isError && !search.data ? (
+        <LoadError error={search.error} onRetry={() => void search.refetch()} />
       ) : results.length === 0 ? (
         <EmptyState
           title={t('search.noResultsTitle')}
@@ -182,8 +183,8 @@ function PeopleResults({ query }: { query: string }) {
       />
     );
   }
-  if (search.isError) {
-    return <EmptyState title={t('search.peopleLabel')} body={errorMessage(t, search.error)} />;
+  if (search.isError && !search.data) {
+    return <LoadError error={search.error} onRetry={() => void search.refetch()} />;
   }
   const people = search.data ?? [];
   if (people.length === 0) {

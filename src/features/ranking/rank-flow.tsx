@@ -43,7 +43,13 @@ import {
 import { radius, space, useColors } from '@/theme';
 
 import { formatScore } from './format';
-import { type RankedBook, useMyRankedBooks, useRankInsert, useUnrankedReads } from './queries';
+import {
+  type RankedBook,
+  useMyRankedBooks,
+  useRankInsert,
+  useRankingVersion,
+  useUnrankedReads,
+} from './queries';
 
 type Snapshot = {
   bucket: Bucket;
@@ -450,6 +456,7 @@ function RankResult({ subjectId, since }: { subjectId: string; since: number }) 
   const { t } = useTranslation();
   const colors = useColors();
   const ranked = useMyRankedBooks();
+  const version = useRankingVersion();
   // Next up, for ranking a backlog (an import, say) one after another.
   const toRank = useUnrankedReads().unranked.filter((w) => w.id !== subjectId);
   const next = toRank[0];
@@ -461,16 +468,24 @@ function RankResult({ subjectId, since }: { subjectId: string; since: number }) 
   // (and their failures) don't matter. Until then: a spinner while it loads, and if it can't
   // load, say the book is placed and offer Try again or Done (never an endless spinner, never a
   // stale position: a re-ranked book is still at its old place in the cached list).
-  const fresh = ranked.dataUpdatedAt >= since;
+  // The version has to be new too: the next book is ranked against it, and an old one would look
+  // like a change made on another device.
+  const fresh = ranked.dataUpdatedAt >= since && version.dataUpdatedAt >= since;
   if (!fresh || !entry) {
     return (
       <Screen centered underHeader>
-        {ranked.isFetching ? (
+        {ranked.isFetching || version.isFetching ? (
           <ActivityIndicator accessibilityLabel={t('common.loading')} />
         ) : (
           <View style={styles.gap}>
             <FormMessage message={t('ranking.placedLoadFailed')} />
-            <Button label={t('common.tryAgain')} onPress={() => void ranked.refetch()} />
+            <Button
+              label={t('common.tryAgain')}
+              onPress={() => {
+                void ranked.refetch();
+                void version.refetch();
+              }}
+            />
             <Button variant="ghost" label={t('common.done')} onPress={close} />
           </View>
         )}

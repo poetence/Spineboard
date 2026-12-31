@@ -61,7 +61,7 @@ export default function Home() {
         ListFooterComponent={
           feed.isFetchingNextPage ? (
             <ActivityIndicator accessibilityLabel={t('common.loading')} style={styles.footer} />
-          ) : feed.isError && items.length > 0 ? (
+          ) : feed.isFetchNextPageError && items.length > 0 ? (
             <Button
               variant="ghost"
               label={t('feed.loadMoreFailed')}
@@ -70,7 +70,7 @@ export default function Home() {
           ) : undefined
         }
         onEndReached={() => {
-          if (feed.hasNextPage && !feed.isFetchingNextPage && !feed.isError)
+          if (feed.hasNextPage && !feed.isFetchingNextPage && !feed.isFetchNextPageError)
             void feed.fetchNextPage();
         }}
         onEndReachedThreshold={0.5}

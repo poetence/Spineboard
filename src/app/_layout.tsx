@@ -66,8 +66,8 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
   // The native root view (behind the keyboard and screen edges) follows the theme too.
   useEffect(() => {
-    void SystemUI.setBackgroundColorAsync(colors.paper);
-  }, [colors.paper]);
+    void SystemUI.setBackgroundColorAsync(colors.wall);
+  }, [colors.wall]);
 
   // Only the very first load renders nothing (the splash screen is still up).
   if (!routes) return null;
@@ -80,9 +80,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   return (
     <ThemeProvider value={navigationTheme(scheme === 'dark', colors)}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}
-      >
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.wall } }}>
         <Stack.Protected guard={!routes.signedIn}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
@@ -111,12 +109,12 @@ function navigationTheme(dark: boolean, colors: Colors): Theme {
     dark,
     colors: {
       ...base.colors,
-      primary: colors.oxblood,
-      background: colors.paper,
-      card: colors.paper,
+      primary: colors.accent,
+      background: colors.wall,
+      card: colors.wall,
       text: colors.ink,
       border: colors.rule,
-      notification: colors.oxblood,
+      notification: colors.accent,
     },
   };
 }

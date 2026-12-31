@@ -239,9 +239,9 @@ function Intro() {
       <AppText variant="heading" accessibilityRole="header">
         {t('import.howHeading')}
       </AppText>
-      <AppText color="fadedInk">{t('import.howGoodreads')}</AppText>
-      <AppText color="fadedInk">{t('import.howStorygraph')}</AppText>
-      <AppText color="fadedInk">{t('import.promise')}</AppText>
+      <AppText color="mutedInk">{t('import.howGoodreads')}</AppText>
+      <AppText color="mutedInk">{t('import.howStorygraph')}</AppText>
+      <AppText color="mutedInk">{t('import.promise')}</AppText>
     </View>
   );
 }
@@ -277,7 +277,7 @@ function LatestImport({
   }
   return (
     <View style={styles.gap}>
-      <AppText color="fadedInk">
+      <AppText color="mutedInk">
         {t('import.lastImport', { source, date: formatDate(latest.created_at) })}
       </AppText>
       <Problems importId={latest.id} />
@@ -308,7 +308,7 @@ function Preview({
       <AppText variant="bodyStrong">
         {t('import.previewBooks', { count, formatted: formatNumber(count) })}
       </AppText>
-      <AppText color="fadedInk">
+      <AppText color="mutedInk">
         {t('import.previewShelves', {
           read: formatNumber(shelves.read),
           reading: formatNumber(shelves.reading),
@@ -317,7 +317,7 @@ function Preview({
         })}
       </AppText>
       {parsed.skipped > 0 ? (
-        <AppText color="fadedInk">
+        <AppText color="mutedInk">
           {t('import.previewSkipped', {
             count: parsed.skipped,
             formatted: formatNumber(parsed.skipped),
@@ -325,7 +325,7 @@ function Preview({
         </AppText>
       ) : null}
       {parsed.longReviews > 0 ? (
-        <AppText color="fadedInk">
+        <AppText color="mutedInk">
           {t('import.longReviews', {
             count: parsed.longReviews,
             formatted: formatNumber(parsed.longReviews),
@@ -333,7 +333,7 @@ function Preview({
           })}
         </AppText>
       ) : null}
-      <AppText color="fadedInk">{t('import.promise')}</AppText>
+      <AppText color="mutedInk">{t('import.promise')}</AppText>
       <FormMessage message={error} />
       <Button
         label={t('import.start', { count, formatted: formatNumber(count) })}
@@ -371,16 +371,14 @@ function Progress({
         accessibilityValue={{ min: 0, max: total, now: done }}
         style={[styles.track, { borderColor: colors.outline }]}
       >
-        <View
-          style={[styles.fill, { backgroundColor: colors.oxblood, width: `${share * 100}%` }]}
-        />
+        <View style={[styles.fill, { backgroundColor: colors.accent, width: `${share * 100}%` }]} />
       </View>
-      {note ? <AppText color="fadedInk">{note}</AppText> : null}
+      {note ? <AppText color="mutedInk">{note}</AppText> : null}
       <FormMessage message={error} />
       {!error && !note ? (
-        <ActivityIndicator color={colors.oxblood} accessibilityElementsHidden />
+        <ActivityIndicator color={colors.accent} accessibilityElementsHidden />
       ) : null}
-      <AppText color="fadedInk">{t('import.keepOpen')}</AppText>
+      <AppText color="mutedInk">{t('import.keepOpen')}</AppText>
     </View>
   );
 }
@@ -442,7 +440,7 @@ function Problems({ importId }: { importId: string }) {
       <AppText variant="heading" accessibilityRole="header">
         {t('import.problemsTitle', { count: list.length, formatted: formatNumber(list.length) })}
       </AppText>
-      <AppText color="fadedInk">{t('import.problemsBody')}</AppText>
+      <AppText color="mutedInk">{t('import.problemsBody')}</AppText>
       {list.map((item) => (
         <View key={item.position} style={[styles.problem, { borderColor: colors.rule }]}>
           <View style={styles.flex}>
@@ -450,7 +448,7 @@ function Problems({ importId }: { importId: string }) {
               {item.title}
             </AppText>
             {item.author ? (
-              <AppText variant="caption" color="fadedInk" numberOfLines={1}>
+              <AppText variant="caption" color="mutedInk" numberOfLines={1}>
                 {item.author}
               </AppText>
             ) : null}

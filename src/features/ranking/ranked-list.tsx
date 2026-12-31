@@ -35,7 +35,7 @@ export function RankedList({ books }: { books: RankedBook[] }) {
             {newBucket ? (
               <AppText
                 variant="label"
-                color="fadedInk"
+                color="mutedInk"
                 accessibilityRole="header"
                 style={styles.heading}
               >
@@ -65,13 +65,13 @@ export function RankedList({ books }: { books: RankedBook[] }) {
                   {book.work.title}
                 </AppText>
                 {book.work.author ? (
-                  <AppText variant="caption" color="fadedInk" numberOfLines={1}>
+                  <AppText variant="caption" color="mutedInk" numberOfLines={1}>
                     {book.work.author}
                   </AppText>
                 ) : null}
               </View>
               {book.score !== null ? (
-                <AppText variant="heading" color="oxblood">
+                <AppText variant="heading" color="accent">
                   {formatScore(book.score)}
                 </AppText>
               ) : null}

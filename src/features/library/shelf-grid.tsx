@@ -56,7 +56,7 @@ export function ShelfGrid({
                   importantForAccessibility="no-hide-descendants"
                   accessibilityElementsHidden
                 >
-                  <AppText variant="caption" style={{ color: colors.paper }}>
+                  <AppText variant="caption" style={{ color: colors.wall }}>
                     {badges[i]}
                   </AppText>
                 </View>
@@ -104,7 +104,7 @@ export function WorkLine({
             {work.title}
           </AppText>
           {work.author ? (
-            <AppText variant="caption" color="fadedInk" numberOfLines={1}>
+            <AppText variant="caption" color="mutedInk" numberOfLines={1}>
               {work.author}
             </AppText>
           ) : null}

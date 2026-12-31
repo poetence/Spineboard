@@ -42,7 +42,7 @@ export default function BlockedAccounts() {
   }
   return (
     <Screen underHeader>
-      <AppText color="fadedInk">{t('social.blockedExplainer')}</AppText>
+      <AppText color="mutedInk">{t('social.blockedExplainer')}</AppText>
       {unblock.error ? <FormMessage message={errorMessage(t, unblock.error)} /> : null}
       {accounts.map((account) => {
         const name = displayName({ username: account.username, display_name: account.displayName });
@@ -54,7 +54,7 @@ export default function BlockedAccounts() {
                 {name}
               </AppText>
               {account.displayName ? (
-                <AppText variant="caption" color="fadedInk">
+                <AppText variant="caption" color="mutedInk">
                   @{account.username}
                 </AppText>
               ) : null}

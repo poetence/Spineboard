@@ -28,7 +28,7 @@ export function Avatar({
   const colors = useColors();
   const [failed, setFailed] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
-  const backgrounds = [colors.bottleGreen, colors.oxblood, colors.fadedBrick];
+  const backgrounds = [colors.loved, colors.accent, colors.disliked];
   const background = backgrounds[hashString(name) % backgrounds.length];
   const showPhoto = path !== null && failed !== path;
   // Once the photo is up, the circle is the backdrop too, so no colored rim shows at its edge.
@@ -43,7 +43,7 @@ export function Avatar({
       <AppText
         allowFontScaling={false}
         style={{
-          color: colors.paper,
+          color: colors.wall,
           fontFamily: fontFamily.display,
           fontSize: Math.round(size * 0.45),
           lineHeight: Math.round(size * 0.6),

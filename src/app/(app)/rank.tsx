@@ -43,7 +43,7 @@ export default function RankScreen() {
             }}
           />
         ) : (
-          <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+          <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
         )}
       </Screen>
     );
@@ -59,7 +59,7 @@ export default function RankScreen() {
   if (reads.isPending) {
     return (
       <Screen centered underHeader>
-        <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+        <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
       </Screen>
     );
   }

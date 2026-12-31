@@ -3,32 +3,32 @@
 
 export const palette = {
   light: {
-    paper: '#F5EFE3',
-    shelf: '#EBE3D3',
+    wall: '#F5EFE3',
+    surface: '#EBE3D3',
     ink: '#1E1A16',
-    fadedInk: '#6B6158',
+    mutedInk: '#6B6158',
     // Dividers only (decorative). Anything that marks out a control uses outline.
     rule: '#D9CFBD',
     outline: '#8A7F70',
-    oxblood: '#8E2C24',
-    onOxblood: '#FBF7F0',
-    gilt: '#A77A27',
-    bottleGreen: '#2E4B3C',
-    fadedBrick: '#965949',
+    accent: '#8E2C24',
+    onAccent: '#FBF7F0',
+    fine: '#A77A27',
+    loved: '#2E4B3C',
+    disliked: '#965949',
     danger: '#9B2C1F',
   },
   dark: {
-    paper: '#15110E',
-    shelf: '#221C17',
+    wall: '#15110E',
+    surface: '#221C17',
     ink: '#EEE6D6',
-    fadedInk: '#A89D8F',
+    mutedInk: '#A89D8F',
     rule: '#3A322B',
     outline: '#6F675F',
-    oxblood: '#CD665B',
-    onOxblood: '#15110E',
-    gilt: '#D4A94F',
-    bottleGreen: '#6E9C80',
-    fadedBrick: '#C98B78',
+    accent: '#CD665B',
+    onAccent: '#15110E',
+    fine: '#D4A94F',
+    loved: '#6E9C80',
+    disliked: '#C98B78',
     danger: '#E07A6B',
   },
 } as const;
@@ -50,7 +50,7 @@ export const providerBrand = {
 // What shows through the clear parts of a transparent profile photo, in both themes (web draws
 // the image on it before upload; native photos keep transparency and sit on it), so a logo
 // looks the same everywhere.
-export const PHOTO_BACKDROP = palette.light.paper;
+export const PHOTO_BACKDROP = palette.light.wall;
 export type Colors = { [K in keyof (typeof palette)['light']]: string };
 
 export const fontFamily = {

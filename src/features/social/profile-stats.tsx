@@ -45,12 +45,12 @@ export function ProfileStats({ userId }: { userId: string }) {
           </>
         ) : null}
         {s.average_rating !== null ? (
-          <View style={[styles.tile, { backgroundColor: colors.shelf }]}>
+          <View style={[styles.tile, { backgroundColor: colors.surface }]}>
             <AppText variant="title">
               {formatNumber(s.average_rating, { maximumFractionDigits: 1 })}
             </AppText>
             <StarDisplay rating={Math.round(s.average_rating * 2) / 2} size={14} />
-            <AppText variant="caption" color="fadedInk">
+            <AppText variant="caption" color="mutedInk">
               {t('social.stats.averageRating', {
                 count: s.ratings_count,
                 formatted: formatNumber(s.ratings_count),
@@ -62,7 +62,7 @@ export function ProfileStats({ userId }: { userId: string }) {
 
       {s.top_authors.length > 0 ? (
         <View style={styles.section}>
-          <AppText variant="label" color="fadedInk">
+          <AppText variant="label" color="mutedInk">
             {t('social.stats.topAuthors')}
           </AppText>
           {s.top_authors.map((author) => (
@@ -75,7 +75,7 @@ export function ProfileStats({ userId }: { userId: string }) {
               <AppText variant="bodyStrong" style={styles.flex} numberOfLines={1}>
                 {author.name}
               </AppText>
-              <AppText color="fadedInk">
+              <AppText color="mutedInk">
                 {t('social.stats.authorBooks', {
                   count: author.books,
                   formatted: formatNumber(author.books),
@@ -88,13 +88,13 @@ export function ProfileStats({ userId }: { userId: string }) {
 
       {s.score_distribution ? (
         <View style={styles.section}>
-          <AppText variant="label" color="fadedInk">
+          <AppText variant="label" color="mutedInk">
             {t('social.stats.scores')}
           </AppText>
           <ScoreHistogram bins={s.score_distribution} />
         </View>
       ) : s.ranked_count > 0 ? (
-        <AppText color="fadedInk">
+        <AppText color="mutedInk">
           {t('social.stats.bucketCounts', {
             loved: formatNumber(s.bucket_counts.loved),
             fine: formatNumber(s.bucket_counts.fine),
@@ -109,9 +109,9 @@ export function ProfileStats({ userId }: { userId: string }) {
 function Tile({ value, label }: { value: string; label: string }) {
   const colors = useColors();
   return (
-    <View style={[styles.tile, { backgroundColor: colors.shelf }]}>
+    <View style={[styles.tile, { backgroundColor: colors.surface }]}>
       <AppText variant="title">{value}</AppText>
-      <AppText variant="caption" color="fadedInk">
+      <AppText variant="caption" color="mutedInk">
         {label}
       </AppText>
     </View>

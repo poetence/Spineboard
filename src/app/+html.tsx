@@ -5,10 +5,10 @@ import { palette } from '@/theme/tokens';
 
 // The web document, rendered on the server for every request. headNodes carries each route's
 // generateMetadata (title, Open Graph, Twitter) so shared links preview with a cover and title.
-// The paper background is set here so there's no white flash before the app's styles load.
+// The wall background is set here so there's no white flash before the app's styles load.
 const background = `
-body { background-color: ${palette.light.paper}; }
-@media (prefers-color-scheme: dark) { body { background-color: ${palette.dark.paper}; } }
+body { background-color: ${palette.light.wall}; }
+@media (prefers-color-scheme: dark) { body { background-color: ${palette.dark.wall}; } }
 `;
 
 export default function Root({ children }: PropsWithChildren) {

@@ -42,7 +42,7 @@ export function ScoreHistogram({ bins }: { bins: number[] }) {
 
   return (
     <View style={styles.container}>
-      <AppText variant="caption" color="fadedInk" accessibilityLiveRegion="polite">
+      <AppText variant="caption" color="mutedInk" accessibilityLiveRegion="polite">
         {describe(shown)}
       </AppText>
       <View style={[styles.plot, { borderColor: colors.rule }]}>
@@ -61,7 +61,7 @@ export function ScoreHistogram({ bins }: { bins: number[] }) {
                   styles.bar,
                   {
                     height: Math.max(4, Math.round((count / max) * CHART_HEIGHT)),
-                    backgroundColor: colors.oxblood,
+                    backgroundColor: colors.accent,
                     opacity: bin === shown ? 1 : 0.55,
                   },
                 ]}
@@ -77,7 +77,7 @@ export function ScoreHistogram({ bins }: { bins: number[] }) {
       >
         {BANDS.map((band) => (
           <View key={band.key} style={[styles.band, { flex: band.bins, borderColor: colors.rule }]}>
-            <AppText variant="caption" color="fadedInk" numberOfLines={1}>
+            <AppText variant="caption" color="mutedInk" numberOfLines={1}>
               {t(`ranking.buckets.${band.key}`)}
             </AppText>
           </View>

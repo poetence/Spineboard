@@ -48,7 +48,7 @@ export default function Report() {
           ? t('report.titleReview', { name: name ?? '' })
           : t('report.titleProfile', { name: name ?? '' })}
       </AppText>
-      <AppText color="fadedInk">{t('report.intro')}</AppText>
+      <AppText color="mutedInk">{t('report.intro')}</AppText>
       <View accessibilityRole="radiogroup" style={styles.reasons}>
         {REPORT_REASONS.map((r) => {
           const selected = r === reason;
@@ -62,7 +62,7 @@ export default function Report() {
                 styles.reason,
                 {
                   borderColor: selected ? colors.ink : colors.rule,
-                  backgroundColor: selected ? colors.shelf : 'transparent',
+                  backgroundColor: selected ? colors.surface : 'transparent',
                 },
               ]}
             >

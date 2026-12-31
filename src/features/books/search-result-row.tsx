@@ -41,17 +41,17 @@ export function SearchResultRow({ result, onPress, busy = false, disabled = fals
           {result.title}
         </AppText>
         {result.subtitle ? (
-          <AppText variant="caption" color="fadedInk" numberOfLines={1}>
+          <AppText variant="caption" color="mutedInk" numberOfLines={1}>
             {result.subtitle}
           </AppText>
         ) : null}
         {meta ? (
-          <AppText variant="caption" color="fadedInk" numberOfLines={1}>
+          <AppText variant="caption" color="mutedInk" numberOfLines={1}>
             {meta}
           </AppText>
         ) : null}
       </View>
-      {busy ? <ActivityIndicator color={colors.oxblood} /> : null}
+      {busy ? <ActivityIndicator color={colors.accent} /> : null}
     </Pressable>
   );
 }

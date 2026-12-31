@@ -44,7 +44,7 @@ export function ReadRow({ read, title, onEdit }: Props) {
               {title}
             </AppText>
           ) : null}
-          <AppText variant="caption" color="fadedInk">
+          <AppText variant="caption" color="mutedInk">
             {[readDateLine(t, read), read.is_reread ? t('library.reread') : null]
               .filter(Boolean)
               .join(' · ')}
@@ -58,7 +58,7 @@ export function ReadRow({ read, title, onEdit }: Props) {
             accessibilityLabel={t('library.editRead')}
             hitSlop={8}
           >
-            <AppText variant="label" color="oxblood">
+            <AppText variant="label" color="accent">
               {t('library.edit')}
             </AppText>
           </Pressable>

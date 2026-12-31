@@ -36,7 +36,7 @@ export function BookCover({ title, author, cover, width }: Props) {
       accessibilityLabel={label}
       style={[
         styles.frame,
-        { width, height: Math.round(width * ASPECT), backgroundColor: colors.shelf },
+        { width, height: Math.round(width * ASPECT), backgroundColor: colors.surface },
       ]}
     >
       {uri ? (

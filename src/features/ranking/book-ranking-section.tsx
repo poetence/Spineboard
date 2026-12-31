@@ -48,7 +48,7 @@ export function BookRankingSection({ workId }: { workId: string }) {
               score: formatScore(entry.score),
             })}
       </AppText>
-      <AppText color="fadedInk">{t(`ranking.buckets.${entry.bucket}`)}</AppText>
+      <AppText color="mutedInk">{t(`ranking.buckets.${entry.bucket}`)}</AppText>
       <View style={styles.row}>
         <View style={styles.flex}>
           <Button variant="secondary" label={t('ranking.rerank')} onPress={openRank} />

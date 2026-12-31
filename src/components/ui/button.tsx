@@ -35,16 +35,16 @@ export function Button({
   const inactive = disabled || loading;
 
   const background = {
-    primary: colors.oxblood,
+    primary: colors.accent,
     secondary: 'transparent',
     ghost: 'transparent',
     danger: colors.danger,
   }[variant];
   const foreground = {
-    primary: colors.onOxblood,
+    primary: colors.onAccent,
     secondary: colors.ink,
-    ghost: colors.oxblood,
-    danger: colors.onOxblood,
+    ghost: colors.accent,
+    danger: colors.onAccent,
   }[variant];
 
   return (

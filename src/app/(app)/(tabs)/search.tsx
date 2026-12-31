@@ -124,7 +124,7 @@ function BookResults({ query }: { query: string }) {
         <EmptyState title={t('search.emptyTitle')} body={t('search.emptyBody')} />
       ) : search.isPending ? (
         <ActivityIndicator
-          color={colors.oxblood}
+          color={colors.accent}
           style={styles.loading}
           accessibilityLabel={t('common.loading')}
         />
@@ -137,14 +137,14 @@ function BookResults({ query }: { query: string }) {
         />
       ) : (
         <View style={styles.results}>
-          <AppText variant="caption" color="fadedInk" accessibilityLiveRegion="polite">
+          <AppText variant="caption" color="mutedInk" accessibilityLiveRegion="polite">
             {t('search.results', {
               count: results.length,
               formatted: formatNumber(results.length),
             })}
           </AppText>
           {search.data?.partial ? (
-            <AppText variant="caption" color="fadedInk">
+            <AppText variant="caption" color="mutedInk">
               {t('search.partial')}
             </AppText>
           ) : null}
@@ -177,7 +177,7 @@ function PeopleResults({ query }: { query: string }) {
   if (search.isPending) {
     return (
       <ActivityIndicator
-        color={colors.oxblood}
+        color={colors.accent}
         style={styles.loading}
         accessibilityLabel={t('common.loading')}
       />
@@ -197,7 +197,7 @@ function PeopleResults({ query }: { query: string }) {
   }
   return (
     <View style={styles.results}>
-      <AppText variant="caption" color="fadedInk" accessibilityLiveRegion="polite">
+      <AppText variant="caption" color="mutedInk" accessibilityLiveRegion="polite">
         {t('search.peopleResults', {
           count: people.length,
           formatted: formatNumber(people.length),

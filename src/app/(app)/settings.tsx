@@ -28,7 +28,7 @@ export default function Settings() {
   return (
     <Screen underHeader>
       {session?.user.email ? (
-        <AppText color="fadedInk">
+        <AppText color="mutedInk">
           {t('settings.signedInAs', { email: session.user.email })}
         </AppText>
       ) : null}
@@ -37,7 +37,7 @@ export default function Settings() {
         <View style={styles.switchRow}>
           <View style={styles.flex}>
             <AppText variant="bodyStrong">{t('settings.privateLabel')}</AppText>
-            <AppText variant="caption" color="fadedInk">
+            <AppText variant="caption" color="mutedInk">
               {t('settings.privateBody')}
             </AppText>
           </View>
@@ -76,7 +76,7 @@ export default function Settings() {
       </Section>
 
       <Section title={t('settings.languageHeading')}>
-        <AppText color="fadedInk">{t('settings.languageBody')}</AppText>
+        <AppText color="mutedInk">{t('settings.languageBody')}</AppText>
       </Section>
 
       <Section title={t('settings.accountHeading')}>

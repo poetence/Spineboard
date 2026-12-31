@@ -20,10 +20,10 @@ export function ReviewText({ review, hasSpoilers }: { review: string; hasSpoiler
         accessibilityRole="button"
         accessibilityLabel={t('library.spoilerReveal')}
         accessibilityHint={t('library.spoilerHint')}
-        style={[styles.veil, { backgroundColor: colors.shelf, borderColor: colors.rule }]}
+        style={[styles.veil, { backgroundColor: colors.surface, borderColor: colors.rule }]}
       >
         <AppText variant="label">{t('library.spoilerWarning')}</AppText>
-        <AppText variant="caption" color="oxblood">
+        <AppText variant="caption" color="accent">
           {t('library.spoilerReveal')}
         </AppText>
       </Pressable>

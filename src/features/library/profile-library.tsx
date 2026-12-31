@@ -60,11 +60,11 @@ function Shelves({ userId }: { userId: string }) {
                 styles.chip,
                 {
                   borderColor: selected ? colors.ink : colors.outline,
-                  backgroundColor: selected ? colors.shelf : 'transparent',
+                  backgroundColor: selected ? colors.surface : 'transparent',
                 },
               ]}
             >
-              <AppText variant="label" color={selected ? 'ink' : 'fadedInk'}>
+              <AppText variant="label" color={selected ? 'ink' : 'mutedInk'}>
                 {t(`library.shelves.${s}`)}
                 {count === undefined ? '' : ` · ${formatNumber(count)}`}
               </AppText>
@@ -73,7 +73,7 @@ function Shelves({ userId }: { userId: string }) {
         })}
       </View>
       {shelf.isPending ? (
-        <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+        <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
       ) : shelf.isError && !shelf.data ? (
         <LoadError error={shelf.error} onRetry={() => void shelf.refetch()} />
       ) : shelf.data && shelf.data.length > 0 ? (
@@ -91,7 +91,7 @@ function Diary({ userId }: { userId: string }) {
   const me = useUserId();
   const diary = useDiary(userId);
   if (diary.isPending) {
-    return <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />;
+    return <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />;
   }
   if (diary.isError && !diary.data) {
     return <LoadError error={diary.error} onRetry={() => void diary.refetch()} />;

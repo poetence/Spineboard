@@ -36,9 +36,9 @@ export function ProfileHeader({ profile, showCounts, children }: Props) {
           <AppText variant="title" accessibilityRole="header">
             {name}
           </AppText>
-          {profile.display_name ? <AppText color="fadedInk">@{profile.username}</AppText> : null}
+          {profile.display_name ? <AppText color="mutedInk">@{profile.username}</AppText> : null}
           {profile.is_private ? (
-            <AppText variant="caption" color="oxblood">
+            <AppText variant="caption" color="accent">
               {t('profile.privateBadge')}
             </AppText>
           ) : null}

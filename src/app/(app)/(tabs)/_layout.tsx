@@ -28,10 +28,10 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={({ route }) => ({
         headerShown: false,
-        sceneStyle: { backgroundColor: colors.paper },
-        tabBarStyle: { backgroundColor: colors.paper, borderTopColor: colors.rule },
-        tabBarActiveTintColor: colors.oxblood,
-        tabBarInactiveTintColor: colors.fadedInk,
+        sceneStyle: { backgroundColor: colors.wall },
+        tabBarStyle: { backgroundColor: colors.wall, borderTopColor: colors.rule },
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.mutedInk,
         // Labels grow with the OS text size up to what the bar can hold under its icons.
         tabBarLabel: ({ color, children }) => (
           <Text

@@ -10,19 +10,19 @@ const GRAPHIC = 3;
 type Key = keyof Colors;
 
 const textOn: [Key, Key[]][] = [
-  ['ink', ['paper', 'shelf']],
-  ['fadedInk', ['paper', 'shelf']],
-  ['oxblood', ['paper', 'shelf']],
-  ['danger', ['paper', 'shelf']],
-  ['bottleGreen', ['paper', 'shelf']], // success messages
-  ['onOxblood', ['oxblood']], // primary buttons, selected chips and dates
-  ['paper', ['bottleGreen', 'oxblood', 'fadedBrick']], // avatar initials
+  ['ink', ['wall', 'surface']],
+  ['mutedInk', ['wall', 'surface']],
+  ['accent', ['wall', 'surface']],
+  ['danger', ['wall', 'surface']],
+  ['loved', ['wall', 'surface']], // success messages
+  ['onAccent', ['accent']], // primary buttons, selected chips and dates
+  ['wall', ['loved', 'accent', 'disliked']], // avatar initials
 ];
 const graphicOn: [Key, Key[]][] = [
-  ['gilt', ['paper', 'shelf']], // filled stars
-  ['oxblood', ['paper', 'shelf']], // histogram bars, focus and selection borders
-  ['outline', ['paper', 'shelf']], // text field, date field and switch outlines
-  ['ink', ['paper', 'shelf']], // secondary button and checkbox borders
+  ['fine', ['wall', 'surface']], // filled stars
+  ['accent', ['wall', 'surface']], // histogram bars, focus and selection borders
+  ['outline', ['wall', 'surface']], // text field, date field and switch outlines
+  ['ink', ['wall', 'surface']], // secondary button and checkbox borders
 ];
 
 describe.each(Object.keys(palette) as ColorScheme[])('%s palette', (scheme) => {
@@ -42,7 +42,7 @@ describe.each(Object.keys(palette) as ColorScheme[])('Google button, %s', (schem
   it('label meets 4.5:1 on its fill', () =>
     expect(contrastRatio(google.text, google.fill)).toBeGreaterThanOrEqual(TEXT));
   it('outline meets 3:1 on the page', () =>
-    expect(contrastRatio(google.stroke, palette[scheme].paper)).toBeGreaterThanOrEqual(GRAPHIC));
+    expect(contrastRatio(google.stroke, palette[scheme].wall)).toBeGreaterThanOrEqual(GRAPHIC));
 });
 
 it.each(CLOTH_COLORS)('typographic cover text reads on %s', (cloth) => {

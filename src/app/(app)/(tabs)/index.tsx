@@ -29,7 +29,7 @@ export default function Home() {
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
-      style={[styles.flex, { backgroundColor: colors.paper }]}
+      style={[styles.flex, { backgroundColor: colors.wall }]}
     >
       <FlatList
         data={items}
@@ -39,7 +39,7 @@ export default function Home() {
         ListHeaderComponent={header}
         ListEmptyComponent={
           feed.isPending ? (
-            <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+            <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
           ) : feed.isError ? (
             <View style={styles.gap}>
               <FormMessage message={errorMessage(t, feed.error)} />
@@ -78,7 +78,7 @@ export default function Home() {
           <RefreshControl
             refreshing={feed.isRefetching && !feed.isFetchingNextPage}
             onRefresh={() => void feed.refetch()}
-            tintColor={colors.oxblood}
+            tintColor={colors.accent}
           />
         }
       />

@@ -89,7 +89,7 @@ export function IsbnScanner() {
   if (!permission) {
     return (
       <Screen centered underHeader>
-        <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+        <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
       </Screen>
     );
   }
@@ -135,8 +135,8 @@ export function IsbnScanner() {
       </View>
       {message ? (
         <View style={styles.row}>
-          {status.kind === 'looking' ? <ActivityIndicator color={colors.oxblood} /> : null}
-          <AppText color="fadedInk" style={styles.flex}>
+          {status.kind === 'looking' ? <ActivityIndicator color={colors.accent} /> : null}
+          <AppText color="mutedInk" style={styles.flex}>
             {message}
           </AppText>
           <Announce message={message} />

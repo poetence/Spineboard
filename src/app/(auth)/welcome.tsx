@@ -9,9 +9,9 @@ import { radius, space, useColors } from '@/theme';
 
 // A wall of placeholder "covers" in the palette, until real covers arrive in M2.
 const WALL = [
-  ['oxblood', 'gilt', 'bottleGreen', 'fadedBrick'],
-  ['bottleGreen', 'shelf', 'oxblood', 'gilt'],
-  ['fadedBrick', 'oxblood', 'shelf', 'bottleGreen'],
+  ['accent', 'fine', 'loved', 'disliked'],
+  ['loved', 'surface', 'accent', 'fine'],
+  ['disliked', 'accent', 'surface', 'loved'],
 ] as const;
 
 export default function Welcome() {
@@ -44,7 +44,7 @@ export default function Welcome() {
           {t('common.appName')}
         </AppText>
         <AppText variant="quote">{t('auth.welcome.tagline')}</AppText>
-        <AppText color="fadedInk">{t('auth.welcome.body')}</AppText>
+        <AppText color="mutedInk">{t('auth.welcome.body')}</AppText>
       </View>
       <View style={styles.actions}>
         <Button label={t('auth.welcome.createAccount')} onPress={() => router.push('/sign-up')} />

@@ -37,7 +37,7 @@ export default function Log() {
       />
 
       {reading.isPending ? (
-        <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+        <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
       ) : reading.isError && !reading.data ? (
         <LoadError error={reading.error} onRetry={() => void reading.refetch()} />
       ) : reading.data && reading.data.length > 0 ? (

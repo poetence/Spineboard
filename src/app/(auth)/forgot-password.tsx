@@ -57,7 +57,7 @@ export default function ForgotPassword() {
       <AppText variant="title" accessibilityRole="header">
         {t('auth.forgot.title')}
       </AppText>
-      <AppText color="fadedInk">{t('auth.forgot.body')}</AppText>
+      <AppText color="mutedInk">{t('auth.forgot.body')}</AppText>
       <FormMessage message={error} />
       <TextField
         label={t('auth.fields.email')}

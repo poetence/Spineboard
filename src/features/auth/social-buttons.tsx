@@ -50,7 +50,7 @@ export function SocialButtons() {
           <Button key={p} variant="secondary" {...props} />
         );
       })}
-      <AppText variant="caption" color="fadedInk" style={styles.or}>
+      <AppText variant="caption" color="mutedInk" style={styles.or}>
         {t('common.or')}
       </AppText>
     </View>

@@ -27,7 +27,7 @@ export function Segmented<T extends string>({
             accessibilityState={{ selected }}
             style={[styles.segment, selected && { backgroundColor: colors.ink }]}
           >
-            <AppText variant="label" style={{ color: selected ? colors.paper : colors.ink }}>
+            <AppText variant="label" style={{ color: selected ? colors.wall : colors.ink }}>
               {option.label}
             </AppText>
           </Pressable>

@@ -62,8 +62,8 @@ export function EditionPicker({ editions, workTitle, workCoverId, selectedId, on
             style={({ pressed }) => [
               styles.row,
               {
-                backgroundColor: selected ? colors.shelf : 'transparent',
-                borderColor: selected ? colors.oxblood : colors.rule,
+                backgroundColor: selected ? colors.surface : 'transparent',
+                borderColor: selected ? colors.accent : colors.rule,
                 opacity: pressed ? 0.7 : 1,
               },
             ]}
@@ -74,12 +74,12 @@ export function EditionPicker({ editions, workTitle, workCoverId, selectedId, on
                 {summary.heading || t('books.unknownEdition')}
               </AppText>
               {summary.publisher ? (
-                <AppText variant="caption" color="fadedInk" numberOfLines={1}>
+                <AppText variant="caption" color="mutedInk" numberOfLines={1}>
                   {summary.publisher}
                 </AppText>
               ) : null}
               {summary.details ? (
-                <AppText variant="caption" color="fadedInk" numberOfLines={2}>
+                <AppText variant="caption" color="mutedInk" numberOfLines={2}>
                   {summary.details}
                 </AppText>
               ) : null}

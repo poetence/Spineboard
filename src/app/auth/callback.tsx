@@ -60,7 +60,7 @@ export default function AuthCallback() {
 
   return (
     <Screen centered>
-      <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('auth.callback.working')} />
+      <ActivityIndicator color={colors.accent} accessibilityLabel={t('auth.callback.working')} />
     </Screen>
   );
 }

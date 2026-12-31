@@ -49,7 +49,7 @@ export default function Onboarding() {
       <AppText variant="title" accessibilityRole="header">
         {t('onboarding.title')}
       </AppText>
-      <AppText color="fadedInk">{t('onboarding.body')}</AppText>
+      <AppText color="mutedInk">{t('onboarding.body')}</AppText>
       <FormMessage message={serverError} />
       <TextField
         label={t('onboarding.username')}
@@ -82,10 +82,10 @@ export default function Onboarding() {
           style={[
             styles.checkbox,
             { borderColor: ageError ? colors.danger : colors.ink },
-            ageConfirmed && { backgroundColor: colors.oxblood, borderColor: colors.oxblood },
+            ageConfirmed && { backgroundColor: colors.accent, borderColor: colors.accent },
           ]}
         >
-          {ageConfirmed ? <AppText style={{ color: colors.onOxblood }}>✓</AppText> : null}
+          {ageConfirmed ? <AppText style={{ color: colors.onAccent }}>✓</AppText> : null}
         </View>
         <AppText>{t('onboarding.ageConfirm')}</AppText>
       </Pressable>
@@ -101,7 +101,7 @@ export default function Onboarding() {
         disabled={!username}
         testID="onboarding-submit"
       />
-      <AppText variant="caption" color="fadedInk">
+      <AppText variant="caption" color="mutedInk">
         {t('onboarding.importHint')}
       </AppText>
       <Button

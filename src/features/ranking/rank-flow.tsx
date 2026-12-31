@@ -213,7 +213,7 @@ export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
         ) : (
           <View style={styles.placing}>
             <ActivityIndicator accessibilityLabel={t('ranking.placing')} />
-            <AppText color="fadedInk">{t('ranking.placing')}</AppText>
+            <AppText color="mutedInk">{t('ranking.placing')}</AppText>
           </View>
         )}
       </Screen>
@@ -266,13 +266,13 @@ function BucketStep({
           <AppText variant="heading" numberOfLines={2}>
             {subject.title}
           </AppText>
-          {subject.author ? <AppText color="fadedInk">{subject.author}</AppText> : null}
+          {subject.author ? <AppText color="mutedInk">{subject.author}</AppText> : null}
         </View>
       </View>
       <AppText variant="title" accessibilityRole="header">
         {t('ranking.howWasIt')}
       </AppText>
-      {reranking ? <AppText color="fadedInk">{t('ranking.rerankHint')}</AppText> : null}
+      {reranking ? <AppText color="mutedInk">{t('ranking.rerankHint')}</AppText> : null}
       <View style={styles.gap}>
         {BUCKETS.map((bucket) => {
           const isSuggested = bucket === suggested;
@@ -292,15 +292,15 @@ function BucketStep({
               style={({ pressed }) => [
                 styles.bucket,
                 {
-                  borderColor: isSuggested ? colors.oxblood : colors.outline,
-                  backgroundColor: isSuggested ? colors.shelf : 'transparent',
+                  borderColor: isSuggested ? colors.accent : colors.outline,
+                  backgroundColor: isSuggested ? colors.surface : 'transparent',
                   opacity: pressed ? 0.7 : 1,
                 },
               ]}
             >
               <AppText variant="heading">{t(`ranking.buckets.${bucket}`)}</AppText>
               {isSuggested ? (
-                <AppText variant="caption" color="oxblood">
+                <AppText variant="caption" color="accent">
                   {reranking ? t('ranking.currentBucket') : t('ranking.suggested')}
                 </AppText>
               ) : null}
@@ -389,10 +389,10 @@ function CompareStep({
       <AppText variant="title" accessibilityRole="header">
         {t('ranking.whichMore')}
       </AppText>
-      <AppText variant="caption" color="fadedInk">
+      <AppText variant="caption" color="mutedInk">
         {t('ranking.remaining', { count: remaining })}
       </AppText>
-      {notice ? <AppText color="oxblood">{notice}</AppText> : null}
+      {notice ? <AppText color="accent">{notice}</AppText> : null}
       <View style={styles.pair}>
         <Animated.View style={[styles.flex, motion('better')]}>
           <Choice work={subject} onPress={() => choose('better')} />
@@ -443,7 +443,7 @@ function Choice({ work, onPress }: { work: WorkSummary; onPress: () => void }) {
         {work.title}
       </AppText>
       {work.author ? (
-        <AppText variant="caption" color="fadedInk" numberOfLines={1} style={styles.center}>
+        <AppText variant="caption" color="mutedInk" numberOfLines={1} style={styles.center}>
           {work.author}
         </AppText>
       ) : null}
@@ -514,7 +514,7 @@ function RankResult({ subjectId, since }: { subjectId: string; since: number }) 
         <AppText variant="title" accessibilityRole="header" style={styles.center}>
           {headline}
         </AppText>
-        <AppText color="fadedInk" style={styles.center}>
+        <AppText color="mutedInk" style={styles.center}>
           {entry.score === null
             ? t('ranking.scoresSoon', {
                 count: SCORE_VISIBILITY_THRESHOLD - list.length,
@@ -577,7 +577,7 @@ function ShareRanking({ entry }: { entry: RankedBook }) {
       {outcome === 'copied' ? <FormMessage tone="success" message={t('share.copied')} /> : null}
       {outcome === 'manual' ? (
         <View style={styles.gap}>
-          <AppText color="fadedInk">{t('share.copyManually')}</AppText>
+          <AppText color="mutedInk">{t('share.copyManually')}</AppText>
           <AppText selectable variant="label">
             {url ? `${message} ${url}` : message}
           </AppText>
@@ -590,7 +590,7 @@ function ShareRanking({ entry }: { entry: RankedBook }) {
 function Neighbour({ label, book }: { label: string; book: RankedBook }) {
   return (
     <View style={styles.neighbour}>
-      <AppText variant="caption" color="fadedInk">
+      <AppText variant="caption" color="mutedInk">
         {label}
       </AppText>
       <AppText numberOfLines={1}>

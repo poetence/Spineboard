@@ -67,7 +67,7 @@ export default function PersonBookScreen() {
   if (profile.isPending || work.isPending || (userId && (ranked.isPending || reads.isPending))) {
     return (
       <Screen centered underHeader>
-        <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+        <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
       </Screen>
     );
   }
@@ -117,11 +117,11 @@ export default function PersonBookScreen() {
         <AppText variant="title" style={styles.center} accessibilityRole="header">
           {book.title}
         </AppText>
-        {author ? <AppText color="fadedInk">{author}</AppText> : null}
+        {author ? <AppText color="mutedInk">{author}</AppText> : null}
         {entry ? (
           <View style={styles.center}>
             <View style={[styles.chip, { backgroundColor: colors.ink }]}>
-              <AppText variant="heading" style={{ color: colors.paper }}>
+              <AppText variant="heading" style={{ color: colors.wall }}>
                 {entry.score !== null
                   ? t('feed.rankScore', {
                       rank: formatNumber(entry.overallRank),
@@ -130,7 +130,7 @@ export default function PersonBookScreen() {
                   : t('feed.rank', { rank: formatNumber(entry.overallRank) })}
               </AppText>
             </View>
-            <AppText variant="caption" color="fadedInk" style={styles.center}>
+            <AppText variant="caption" color="mutedInk" style={styles.center}>
               {t('share.rankedOf', {
                 bucket: t(`ranking.buckets.${entry.bucket}`),
                 total: formatNumber(ranked.data?.length ?? 0),
@@ -142,14 +142,14 @@ export default function PersonBookScreen() {
 
       {read ? (
         <View style={styles.read}>
-          <AppText variant="caption" color="fadedInk">
+          <AppText variant="caption" color="mutedInk">
             {readDateLine(t, read)}
           </AppText>
           <StarDisplay rating={read.rating === null ? null : Number(read.rating)} />
           {read.review ? <ReviewText review={read.review} hasSpoilers={read.has_spoilers} /> : null}
         </View>
       ) : !entry ? (
-        <AppText color="fadedInk" style={styles.center}>
+        <AppText color="mutedInk" style={styles.center}>
           {person.is_private ? t('social.privateBody', { name }) : t('share.nothingYet', { name })}
         </AppText>
       ) : null}

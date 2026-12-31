@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ExpandableText } from '@/components/ui/expandable-text';
 import { FormMessage } from '@/components/ui/form-message';
 import { Screen } from '@/components/ui/screen';
+import { behind, LAMP_SPACE, Spotlight } from '@/components/ui/spotlight';
 import { useUserId } from '@/features/auth/auth-provider';
 import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
@@ -18,6 +19,7 @@ import { type Work, useEditions, useWork } from '@/features/books/queries';
 import { BookLibrarySection, BookReviewsSection } from '@/features/library/book-library-section';
 import { useMyShelfEntry, useOwnerCover, useSetCover } from '@/features/library/queries';
 import { BookRankingSection } from '@/features/ranking/book-ranking-section';
+import { useMyRankedBooks } from '@/features/ranking/queries';
 import { formatNumber } from '@/i18n/format';
 import { errorMessage } from '@/lib/error-message';
 import { space, useColors } from '@/theme';
@@ -65,6 +67,9 @@ function BookDetailBody({ work }: { work: Work }) {
   const userId = useUserId();
   const shelf = useMyShelfEntry(work.id);
   const myCover = useOwnerCover(userId, work.id);
+  // The better you scored it, the brighter its light.
+  const score = useMyRankedBooks().data?.find((b) => b.workId === work.id)?.score;
+  const light = score == null ? 0.7 : 0.5 + score / 20;
   const primaryAuthor = work.authors[0]?.name ?? null;
   // The edition being looked at, else the cover your library shows, else the book's default.
   const cover = olCover(
@@ -75,28 +80,40 @@ function BookDetailBody({ work }: { work: Work }) {
 
   return (
     <Screen underHeader>
-      <View style={styles.hero}>
-        <BookCover title={work.title} author={primaryAuthor} cover={cover} width={176} />
-        <View style={styles.heading}>
-          <AppText variant="title" accessibilityRole="header" style={styles.center}>
-            {work.title}
+      <View style={[styles.hero, behind]}>
+        <Spotlight strength={light}>
+          <BookCover title={work.title} author={primaryAuthor} cover={cover} width={196} natural />
+        </Spotlight>
+      </View>
+      <View style={styles.heading}>
+        <AppText variant="title" accessibilityRole="header">
+          {work.title}
+        </AppText>
+        {work.subtitle ? (
+          <AppText variant="lead" color="mutedInk">
+            {work.subtitle}
           </AppText>
-          {work.subtitle ? (
-            <AppText variant="lead" color="mutedInk" style={styles.center}>
-              {work.subtitle}
-            </AppText>
-          ) : null}
-          {work.authors.length > 0 ? <AuthorLinks authors={work.authors} /> : null}
-          {work.first_published_year ? (
-            <AppText variant="caption" color="mutedInk" style={styles.center}>
-              {t('books.firstPublished', { year: work.first_published_year })}
-            </AppText>
-          ) : null}
-        </View>
+        ) : null}
+        {work.authors.length > 0 ? <AuthorLinks authors={work.authors} /> : null}
+        {work.first_published_year ? (
+          <AppText variant="caption" color="mutedInk">
+            {t('books.firstPublished', { year: work.first_published_year })}
+          </AppText>
+        ) : null}
       </View>
 
-      <BookLibrarySection workId={work.id} />
       <BookRankingSection workId={work.id} />
+      <BookLibrarySection workId={work.id} />
+      <BookReviewsSection workId={work.id} />
+
+      {work.description ? (
+        <View style={styles.section}>
+          <AppText variant="heading" accessibilityRole="header">
+            {t('books.about')}
+          </AppText>
+          <ExpandableText text={work.description} />
+        </View>
+      ) : null}
 
       {summary ? (
         <View style={styles.section}>
@@ -153,17 +170,6 @@ function BookDetailBody({ work }: { work: Work }) {
           ) : null}
         </View>
       ) : null}
-
-      {work.description ? (
-        <View style={styles.section}>
-          <AppText variant="heading" accessibilityRole="header">
-            {t('books.about')}
-          </AppText>
-          <ExpandableText text={work.description} />
-        </View>
-      ) : null}
-
-      <BookReviewsSection workId={work.id} />
     </Screen>
   );
 }
@@ -263,13 +269,11 @@ function AuthorLinks({ authors }: { authors: Work['authors'] }) {
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: space.lg, paddingTop: space.sm },
-  heading: { alignItems: 'center', gap: space.xs },
-  center: { textAlign: 'center' },
+  hero: { paddingTop: LAMP_SPACE + space.md, paddingBottom: space.sm },
+  heading: { gap: space.xs },
   authors: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
     columnGap: space.xs,
   },
   section: { gap: space.sm },

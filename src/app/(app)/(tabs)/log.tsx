@@ -21,7 +21,7 @@ export default function Log() {
   const reading = useShelf(userId, 'reading');
 
   return (
-    <Screen>
+    <Screen inTabs>
       <AppText variant="title" accessibilityRole="header">
         {t('tabs.log')}
       </AppText>

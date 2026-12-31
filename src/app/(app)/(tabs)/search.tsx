@@ -52,7 +52,7 @@ export default function Search() {
   }
 
   return (
-    <Screen>
+    <Screen inTabs>
       <AppText variant="title" accessibilityRole="header">
         {t('tabs.search')}
       </AppText>

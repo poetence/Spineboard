@@ -7,6 +7,11 @@ export function personBookPath(username: string, workId: string): string {
   return `/u/${encodeURIComponent(username)}/book/${encodeURIComponent(workId)}`;
 }
 
+// The public page for one person: their wall, stats and shelves.
+export function personPath(username: string): string {
+  return `/u/${encodeURIComponent(username)}`;
+}
+
 // Absolute URL for a public path: EXPO_PUBLIC_WEB_URL, else (on web) the current origin.
 export function publicUrl(path: string, base: string | undefined = env.webUrl): string | null {
   const origin =

@@ -10,6 +10,8 @@ type Props = {
   centered?: boolean;
   // For screens below a navigation header, which already pads for the status bar.
   underHeader?: boolean;
+  // Above the tab bar, which already pads for the bottom safe area.
+  inTabs?: boolean;
   // For a virtualized list, which scrolls by itself: no column or scroll view. Give the list
   // screenColumn as its contentContainerStyle.
   bare?: boolean;
@@ -21,13 +23,19 @@ export function Screen({
   scroll = true,
   centered = false,
   underHeader = false,
+  inTabs = false,
   bare = false,
 }: Props) {
   const colors = useColors();
   const body = <View style={[styles.column, centered && styles.centered]}>{children}</View>;
   return (
     <SafeAreaView
-      edges={underHeader ? ['left', 'right', 'bottom'] : undefined}
+      edges={[
+        'left',
+        'right',
+        ...(underHeader ? [] : (['top'] as const)),
+        ...(inTabs ? [] : (['bottom'] as const)),
+      ]}
       style={[styles.flex, { backgroundColor: colors.wall }]}
     >
       <KeyboardAvoidingView

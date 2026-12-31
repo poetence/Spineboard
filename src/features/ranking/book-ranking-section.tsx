@@ -10,8 +10,9 @@ import { FormMessage } from '@/components/ui/form-message';
 import { useMyShelfEntry } from '@/features/library/queries';
 import { formatNumber } from '@/i18n/format';
 import { errorMessage } from '@/lib/error-message';
-import { radius, space, useColors } from '@/theme';
+import { space, useColors } from '@/theme';
 
+import type { Bucket } from '@/ranking/constants';
 import { formatScore } from './format';
 import { useMyRankedBooks, useRankingVersion, useRankRemove } from './queries';
 
@@ -39,16 +40,21 @@ export function BookRankingSection({ workId }: { workId: string }) {
   }
 
   return (
-    <View style={[styles.section, styles.card, { borderColor: colors.rule }]}>
-      <AppText variant="heading">
-        {entry.score === null
-          ? t('ranking.resultRank', { rank: formatNumber(entry.overallRank) })
-          : t('ranking.resultRankScore', {
-              rank: formatNumber(entry.overallRank),
-              score: formatScore(entry.score),
-            })}
-      </AppText>
-      <AppText color="mutedInk">{t(`ranking.buckets.${entry.bucket}`)}</AppText>
+    <View style={styles.section}>
+      <View style={[styles.facts, { borderColor: colors.rule }]}>
+        <Fact
+          value={t('ranking.rankNumber', { rank: formatNumber(entry.overallRank) })}
+          label={t('ranking.yourRank')}
+        />
+        {entry.score !== null ? (
+          <Fact value={formatScore(entry.score)} label={t('ranking.yourScore')} />
+        ) : null}
+        <Fact
+          value={t(`ranking.buckets.${entry.bucket}`)}
+          label={t('ranking.howItWas')}
+          color={entry.bucket}
+        />
+      </View>
       <View style={styles.row}>
         <View style={styles.flex}>
           <Button variant="secondary" label={t('ranking.rerank')} onPress={openRank} />
@@ -77,9 +83,32 @@ export function BookRankingSection({ workId }: { workId: string }) {
   );
 }
 
+// Read as one thing: "Your rank: #1".
+function Fact({ value, label, color }: { value: string; label: string; color?: Bucket }) {
+  return (
+    <View accessible role="group" accessibilityLabel={`${label}: ${value}`} style={styles.fact}>
+      <AppText variant="heading" color={color}>
+        {value}
+      </AppText>
+      <AppText variant="caption" color="mutedInk">
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   section: { gap: space.sm },
-  card: { borderWidth: 1, borderRadius: radius.md, padding: space.md },
+  facts: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: space.md,
+    paddingVertical: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  fact: { gap: space.xxs },
   row: { flexDirection: 'row', gap: space.sm },
   flex: { flex: 1 },
 });

@@ -9,14 +9,19 @@ import { AppText } from '@/components/ui/app-text';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError } from '@/components/ui/load-error';
 import { Screen, screenColumn } from '@/components/ui/screen';
-import { Segmented } from '@/components/ui/segmented';
 import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
 import { type RankedBook, useUnrankedReads } from '@/features/ranking/queries';
 import { RankedRow, startsBucket } from '@/features/ranking/ranked-list';
-import { hangBooks, WallKey, type WallRow, WallRowView } from '@/features/ranking/ranked-wall';
+import {
+  hangBooks,
+  useRankedView,
+  ViewSwitch,
+  WallKey,
+  type WallRow,
+  WallRowView,
+} from '@/features/ranking/ranked-wall';
 import { formatNumber } from '@/i18n/format';
-import { useDeviceSetting } from '@/lib/device-setting';
 import { SCORE_VISIBILITY_THRESHOLD } from '@/ranking/constants';
 import { space, useColors } from '@/theme';
 
@@ -29,11 +34,11 @@ export default function Ranked() {
   const colors = useColors();
   const [width, setWidth] = useState(0);
   const { ranked, read, unranked } = useUnrankedReads();
-  const [view, setView] = useDeviceSetting('ranked-view', ['wall', 'list']);
+  const [view, setView] = useRankedView();
 
   if (ranked.isPending || read.isPending) {
     return (
-      <Screen centered>
+      <Screen centered inTabs>
         <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
       </Screen>
     );
@@ -43,7 +48,7 @@ export default function Ranked() {
   const failed = [ranked, read].find((q) => q.isError && q.data === undefined);
   if (failed) {
     return (
-      <Screen centered>
+      <Screen centered inTabs>
         <LoadError
           error={failed.error}
           onRetry={() => {
@@ -80,14 +85,7 @@ export default function Ranked() {
         </AppText>
         {list.length > 0 ? (
           <View style={styles.switch}>
-            <Segmented
-              options={[
-                { value: 'wall', label: t('ranking.viewWall') },
-                { value: 'list', label: t('ranking.viewList') },
-              ]}
-              value={view}
-              onChange={setView}
-            />
+            <ViewSwitch value={view} onChange={setView} />
           </View>
         ) : null}
       </View>
@@ -145,7 +143,7 @@ export default function Ranked() {
   );
 
   return (
-    <Screen bare>
+    <Screen bare inTabs>
       <FlatList
         data={items}
         keyExtractor={(item) => item.key}

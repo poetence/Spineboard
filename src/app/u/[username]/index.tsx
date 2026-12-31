@@ -14,7 +14,8 @@ import { Segmented } from '@/components/ui/segmented';
 import { useUserId } from '@/features/auth/auth-provider';
 import { ProfileLibrary } from '@/features/library/profile-library';
 import { useRankedBooks } from '@/features/ranking/queries';
-import { RankedList } from '@/features/ranking/ranked-list';
+import { RankedBooks } from '@/features/ranking/ranked-books';
+import { WallPreview } from '@/features/ranking/wall-preview';
 import { FollowButton } from '@/features/social/follow-button';
 import { displayName } from '@/features/social/names';
 import { ProfileHeader } from '@/features/social/profile-header';
@@ -71,6 +72,7 @@ function Person({ profile }: { profile: PublicProfile }) {
   const relationship = useRelationship(isMe ? undefined : profile.id);
   const following = relationship.data?.following ?? 'none';
   const canView = isMe || !profile.is_private || following === 'accepted';
+  const ranked = useRankedBooks(canView ? profile.id : null);
   const [tab, setTab] = useState<'ranked' | 'library'>('ranked');
 
   return (
@@ -96,6 +98,7 @@ function Person({ profile }: { profile: PublicProfile }) {
 
       {canView ? (
         <>
+          <WallPreview books={ranked.data ?? []} />
           <ProfileStats userId={profile.id} />
           <Segmented
             options={[
@@ -135,7 +138,7 @@ function Ranked({ userId }: { userId: string }) {
   if (!ranked.data || ranked.data.length === 0) {
     return <AppText color="mutedInk">{t('social.nothingRanked')}</AppText>;
   }
-  return <RankedList books={ranked.data} />;
+  return <RankedBooks books={ranked.data} />;
 }
 
 // Mute, block and report. Blocking takes a second tap and leaves the page (their profile is

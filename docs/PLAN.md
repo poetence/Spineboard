@@ -447,7 +447,6 @@ Added in M7: `expo-camera` (barcode scanning) and `expo-document-picker` (choosi
 - **Fixed along the way**: the switch's knob was invisible in dark mode, unselected shelf chips had a divider-colored border, and the tab bar was too short for its labels.
 - **Tests**: the contrast test covers the new pairings (ranking colors as text, segmented control, tab bar, danger buttons, switch knob).
 - **Checked by hand** (web, phone width, light and dark, local data): home, search, log, ranked, profile, edit profile, book, log a read, rank, settings, a share page, welcome and sign-in.
-- **Until step 4**: the app icon, splash and favicon keep the old colors.
 
 ### Redesign, step 2: Ranking and the wall
 
@@ -469,3 +468,14 @@ Added in M7: `expo-camera` (barcode scanning) and `expo-document-picker` (choosi
 - **Fixed along the way**: tab screens counted the bottom safe area twice, which left an empty strip above the tab bar on Android.
 - **Not built**: the mock-up's friends' average score and page count on the book page. The first needs a new database view, the second a choice of edition.
 - **Checked by hand** with local data: web at phone width in light and dark (signed in, signed out, and a private account), and the Android emulator in dark mode. Not checked on iOS.
+
+### Redesign, step 4: Search, logging, welcome, settings and launch art
+
+- **Welcome** leads with three lit covers. They're ones we draw ourselves, for books out of copyright, because publishers' cover art isn't ours to put on a front page.
+- **Search**: the best match is large and lit, and books you've ranked say where they stand. Scanning is an icon beside the field.
+- **Log**: the book you're reading is large and lit, with the day you started it. **Log a read** has the lit cover, both dates on one row (a field takes the whole row while its calendar is open), and bigger stars with the number beside them.
+- **Settings** are rows with an arrow, and follow requests show how many are waiting. Deleting an account is still one tap away in plain sight, and still asks twice.
+- **Sign in with Apple** follows Apple's button rules: the native button on iOS, and Apple's own logo file elsewhere.
+- **Icon, splash and favicon** wear the new colors (`scripts/render-icons.mjs`). Installed apps get them with their next build.
+- **From step 3's code review**: signed-out visitors to a shared wall go to pages they can open (`src/features/books/open-book.tsx`), and "Show more" is gone once every book is hanging.
+- **Checked by hand** with local data: web at phone width in light and dark, and the Android emulator in dark mode. Not checked on iOS, including Apple's native button.

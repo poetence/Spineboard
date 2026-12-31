@@ -10,18 +10,19 @@ import { Avatar } from '@/features/social/avatar';
 import { displayName } from '@/features/social/names';
 import { useBlockedAccounts, useSetBlock } from '@/features/social/queries';
 import { errorMessage } from '@/lib/error-message';
-import { space } from '@/theme';
+import { space, useColors } from '@/theme';
 
 // Blocked accounts. Not links: a blocked person's profile stays hidden until you unblock them.
 export default function BlockedAccounts() {
   const { t } = useTranslation();
+  const colors = useColors();
   const blocked = useBlockedAccounts();
   const unblock = useSetBlock();
 
   if (blocked.isPending) {
     return (
       <Screen centered underHeader>
-        <ActivityIndicator accessibilityLabel={t('common.loading')} />
+        <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
       </Screen>
     );
   }

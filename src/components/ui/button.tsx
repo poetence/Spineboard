@@ -5,7 +5,7 @@ import { radius, space, useColors } from '@/theme';
 
 import { AppText } from './app-text';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerGhost';
 
 type Props = {
   label: string;
@@ -42,12 +42,14 @@ export function Button({
     secondary: colors.raised,
     ghost: 'transparent',
     danger: colors.danger,
+    dangerGhost: 'transparent',
   }[variant];
   const foreground = {
     primary: colors.onAccent,
     secondary: colors.ink,
     ghost: colors.accent,
     danger: colors.onAccent,
+    dangerGhost: colors.danger,
   }[variant];
 
   return (
@@ -62,7 +64,7 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         { backgroundColor: background },
-        variant === 'ghost' && styles.ghost,
+        (variant === 'ghost' || variant === 'dangerGhost') && styles.ghost,
         centered && styles.centered,
         pressed && styles.pressed,
         inactive && styles.inactive,

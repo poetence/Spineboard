@@ -13,6 +13,8 @@ import { FormMessage } from '@/components/ui/form-message';
 import { LoadError } from '@/components/ui/load-error';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
+import { Segmented } from '@/components/ui/segmented';
+import { behind, Spotlight } from '@/components/ui/spotlight';
 import { TextField } from '@/components/ui/text-field';
 import { Toggle } from '@/components/ui/toggle';
 import { BookCover } from '@/features/books/book-cover';
@@ -27,7 +29,7 @@ import {
   useMyShelfEntry,
 } from '@/features/library/queries';
 import { useMyRankedBooks } from '@/features/ranking/queries';
-import { StarRatingInput } from '@/features/library/stars';
+import { formatRating, StarRatingInput } from '@/features/library/stars';
 import { formatNumber } from '@/i18n/format';
 import { todayIso } from '@/lib/dates';
 import { errorMessage, fieldErrors } from '@/lib/error-message';
@@ -221,15 +223,17 @@ function LogReadForm({
 
   return (
     <Screen underHeader>
-      <View style={styles.bookRow}>
-        <BookCover
-          title={work.title}
-          author={work.authors[0]?.name}
-          cover={olCover(edition?.cover_id ?? yourCover?.cover_id ?? work.default_cover_id)}
-          width={56}
-        />
+      <View style={[styles.bookRow, behind]}>
+        <Spotlight lamp={false} strength={0.8}>
+          <BookCover
+            title={work.title}
+            author={work.authors[0]?.name}
+            cover={olCover(edition?.cover_id ?? yourCover?.cover_id ?? work.default_cover_id)}
+            width={92}
+          />
+        </Spotlight>
         <View style={styles.bookText}>
-          <AppText variant="heading" numberOfLines={2}>
+          <AppText variant="title" numberOfLines={3}>
             {work.title}
           </AppText>
           {work.authors[0] ? (
@@ -242,52 +246,46 @@ function LogReadForm({
 
       <View style={styles.section}>
         <AppText variant="label">{t('library.status')}</AppText>
-        <View style={styles.segments} accessibilityRole="radiogroup">
-          {READ_STATUSES.map((s) => {
-            const selected = s === status;
-            return (
-              <Pressable
-                key={s}
-                onPress={() => setStatus(s)}
-                accessibilityRole="radio"
-                accessibilityState={{ selected, checked: selected }}
-                style={[
-                  styles.segment,
-                  {
-                    backgroundColor: selected ? colors.accent : colors.surface,
-                    borderColor: selected ? colors.accent : colors.outline,
-                  },
-                ]}
-              >
-                <AppText variant="label" color={selected ? 'onAccent' : 'ink'}>
-                  {t(`library.readStatus.${s}`)}
-                </AppText>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Segmented
+          choice
+          options={READ_STATUSES.map((s) => ({ value: s, label: t(`library.readStatus.${s}`) }))}
+          value={status}
+          onChange={setStatus}
+        />
       </View>
 
-      <DateField
-        label={t('library.startedOn')}
-        value={startedOn}
-        onChange={setStartedOn}
-        max={finishedOn && !inProgress ? finishedOn : today}
-      />
-      {!inProgress ? (
+      <View style={styles.dates}>
         <DateField
-          label={status === 'dnf' ? t('library.stoppedOn') : t('library.finishedOn')}
-          value={finishedOn}
-          onChange={setFinishedOn}
-          min={startedOn}
-          error={errors.finishedOn}
+          half
+          label={t('library.startedOn')}
+          value={startedOn}
+          onChange={setStartedOn}
+          max={finishedOn && !inProgress ? finishedOn : today}
         />
-      ) : null}
+        {!inProgress ? (
+          <DateField
+            half
+            label={status === 'dnf' ? t('library.stoppedOn') : t('library.finishedOn')}
+            value={finishedOn}
+            onChange={setFinishedOn}
+            min={startedOn}
+            error={errors.finishedOn}
+          />
+        ) : null}
+      </View>
 
       {!inProgress ? (
         <View style={styles.section}>
           <AppText variant="label">{t('library.rating')}</AppText>
-          <StarRatingInput value={rating} onChange={setRating} />
+          <View style={styles.rating}>
+            <StarRatingInput value={rating} onChange={setRating} size={44} />
+            {rating === null ? null : (
+              // The stars already read their value out.
+              <AppText variant="title" color="accent" aria-hidden>
+                {formatRating(rating)}
+              </AppText>
+            )}
+          </View>
           <AppText variant="caption" color="mutedInk">
             {t('library.ratingHint')}
           </AppText>
@@ -411,18 +409,17 @@ function ToggleRow({
 }
 
 const styles = StyleSheet.create({
-  bookRow: { flexDirection: 'row', gap: space.md, alignItems: 'center' },
+  bookRow: { flexDirection: 'row', paddingTop: space.md, gap: space.xl, alignItems: 'center' },
   bookText: { flex: 1, gap: space.xxs },
-  section: { gap: space.sm },
-  segments: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
-  segment: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    minHeight: 40,
-    justifyContent: 'center',
+  dates: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  rating: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: space.md,
   },
+  section: { gap: space.sm },
   editionBox: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { space } from '@/theme';
+import { space, useColors } from '@/theme';
 
 import { Avatar } from './avatar';
 import { displayName } from './names';
@@ -13,9 +13,10 @@ import type { PersonSummary } from './queries';
 // A person in a list: avatar, name and @username (opens their profile), plus optional actions.
 export function PersonRow({ person, children }: { person: PersonSummary; children?: ReactNode }) {
   const { t } = useTranslation();
+  const colors = useColors();
   const name = displayName(person);
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, { borderColor: colors.rule }]}>
       <Pressable
         style={styles.main}
         onPress={() =>
@@ -42,7 +43,13 @@ export function PersonRow({ person, children }: { person: PersonSummary; childre
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingVertical: space.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   names: { flex: 1, gap: space.xxs },
   actions: { flexDirection: 'row', gap: space.sm },

@@ -12,21 +12,22 @@ import { join, resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '..');
 const chrome = process.argv[2] ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
-// From src/theme/tokens.ts.
+// From src/theme/tokens.ts: wall, ink, then accent, fine, disliked and outline. app.json's splash
+// and Android icon backgrounds match `paper`.
 const light = {
-  paper: '#F5EFE3',
-  ink: '#1E1A16',
-  spines: ['#8E2C24', '#2E4B3C', '#A77A27', '#965949'],
+  paper: '#F6E9F0',
+  ink: '#2B1233',
+  spines: ['#B51F63', '#7443B5', '#3F6699', '#8E6C91'],
 };
 const dark = {
-  paper: '#15110E',
-  ink: '#EEE6D6',
-  spines: ['#CD665B', '#6E9C80', '#D4A94F', '#C98B78'],
+  paper: '#1B1220',
+  ink: '#F7EEF4',
+  spines: ['#FF9EC2', '#C9A3F0', '#7FA6D9', '#8C7593'],
 };
 
 // Three spines standing on a shelf and a fourth leaning back against them, on a 1024 grid,
 // centered on 512.
-function motif({ ink, spines }, { bands = true } = {}) {
+function motif({ paper, ink, spines }, { bands = true } = {}) {
   const base = 744;
   const books = [
     { x: 252, w: 104, h: 404 },
@@ -35,7 +36,7 @@ function motif({ ink, spines }, { bands = true } = {}) {
   ];
   const band = (x, y, w) =>
     bands
-      ? `<rect x="${x + 14}" y="${y}" width="${w - 28}" height="14" rx="4" fill="#F5EFE3" opacity="0.38"/>`
+      ? `<rect x="${x + 14}" y="${y}" width="${w - 28}" height="14" rx="4" fill="${paper}" opacity="0.38"/>`
       : '';
   const upright = books
     .map(

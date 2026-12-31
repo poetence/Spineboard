@@ -6,10 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/form-message';
+import { LinkRow } from '@/components/ui/link-row';
 import { Screen } from '@/components/ui/screen';
 import { Toggle } from '@/components/ui/toggle';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useDeleteAccount, useMyProfile, useUpdateProfile } from '@/features/profile/queries';
+import { useFollowRequests } from '@/features/social/queries';
 import { errorMessage } from '@/lib/error-message';
 import { supabase } from '@/lib/supabase';
 import { radius, space, useColors } from '@/theme';
@@ -20,6 +22,7 @@ export default function Settings() {
   const { session } = useAuth();
   const { data: profile } = useMyProfile();
   const update = useUpdateProfile();
+  const requests = useFollowRequests();
   const deleteAccount = useDeleteAccount();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -27,14 +30,8 @@ export default function Settings() {
 
   return (
     <Screen underHeader>
-      {session?.user.email ? (
-        <AppText color="mutedInk">
-          {t('settings.signedInAs', { email: session.user.email })}
-        </AppText>
-      ) : null}
-
       <Section title={t('settings.privacyHeading')}>
-        <View style={styles.switchRow}>
+        <View style={[styles.row, styles.switchRow, { borderColor: colors.rule }]}>
           <View style={styles.flex}>
             <AppText variant="bodyStrong">{t('settings.privateLabel')}</AppText>
             <AppText variant="caption" color="mutedInk">
@@ -50,36 +47,36 @@ export default function Settings() {
           />
         </View>
         <FormMessage message={update.error ? errorMessage(t, update.error) : null} />
-        <Button
-          variant="ghost"
+        <LinkRow
           label={t('settings.followRequests')}
+          count={requests.data?.length}
           onPress={() => router.push('/requests')}
         />
-        <Button
-          variant="ghost"
-          label={t('settings.mutedAccounts')}
-          onPress={() => router.push('/muted')}
-        />
-        <Button
-          variant="ghost"
-          label={t('settings.blockedAccounts')}
-          onPress={() => router.push('/blocked')}
-        />
+        <LinkRow label={t('settings.mutedAccounts')} onPress={() => router.push('/muted')} />
+        <LinkRow label={t('settings.blockedAccounts')} onPress={() => router.push('/blocked')} />
       </Section>
 
       <Section title={t('settings.libraryHeading')}>
-        <Button
-          variant="ghost"
-          label={t('settings.importLibrary')}
-          onPress={() => router.push('/import')}
-        />
+        <LinkRow label={t('settings.importLibrary')} onPress={() => router.push('/import')} />
       </Section>
 
       <Section title={t('settings.languageHeading')}>
-        <AppText color="mutedInk">{t('settings.languageBody')}</AppText>
+        <View style={[styles.row, { borderColor: colors.rule }]}>
+          <AppText color="mutedInk">{t('settings.languageBody')}</AppText>
+        </View>
       </Section>
 
       <Section title={t('settings.accountHeading')}>
+        {session?.user.email ? (
+          <View style={[styles.row, { borderColor: colors.rule }]}>
+            <AppText color="mutedInk">
+              {t('settings.signedInAs', { email: session.user.email })}
+            </AppText>
+          </View>
+        ) : null}
+      </Section>
+
+      <View style={styles.actions}>
         <Button
           variant="secondary"
           label={t('settings.signOut')}
@@ -106,13 +103,14 @@ export default function Settings() {
           </View>
         ) : (
           <Button
-            variant="ghost"
+            variant="dangerGhost"
+            centered
             label={t('settings.deleteAccount')}
             onPress={() => setConfirmingDelete(true)}
             testID="settings-delete"
           />
         )}
-      </Section>
+      </View>
     </Screen>
   );
 }
@@ -120,7 +118,7 @@ export default function Settings() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
-      <AppText variant="heading" accessibilityRole="header">
+      <AppText variant="heading" accessibilityRole="header" style={styles.sectionTitle}>
         {title}
       </AppText>
       {children}
@@ -130,7 +128,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  section: { gap: space.md, marginTop: space.md },
+  section: { marginTop: space.sm },
+  sectionTitle: { marginBottom: space.sm },
+  actions: { gap: space.md, marginTop: 'auto', paddingTop: space.lg },
+  row: { paddingVertical: space.md, borderTopWidth: StyleSheet.hairlineWidth },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   danger: { gap: space.md, borderWidth: 1, borderRadius: radius.lg, padding: space.lg },
 });

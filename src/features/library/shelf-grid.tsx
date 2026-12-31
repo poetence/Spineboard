@@ -49,10 +49,13 @@ export function ShelfGrid({ works }: { works: WorkSummary[] }) {
 // A compact horizontal row: cover, title, author, optional trailing element.
 export function WorkLine({
   work,
+  note,
   children,
   onPress,
 }: {
   work: WorkSummary;
+  // A line under the author.
+  note?: string | null;
   children?: React.ReactNode;
   onPress?: () => void;
 }) {
@@ -63,18 +66,21 @@ export function WorkLine({
       <Pressable
         onPress={onPress ?? (() => openBook(work.id))}
         accessibilityRole="button"
-        accessibilityLabel={
+        accessibilityLabel={[
           work.author
             ? t('books.openBookBy', { title: work.title, author: work.author })
-            : t('books.openBook', { title: work.title })
-        }
+            : t('books.openBook', { title: work.title }),
+          note,
+        ]
+          .filter(Boolean)
+          .join(', ')}
         style={styles.lineMain}
       >
         <BookCover
           title={work.title}
           author={work.author}
           cover={olCover(work.cover_id)}
-          width={48}
+          width={60}
         />
         <View style={styles.lineText}>
           <AppText variant="bodyStrong" numberOfLines={2}>
@@ -83,6 +89,11 @@ export function WorkLine({
           {work.author ? (
             <AppText variant="caption" color="mutedInk" numberOfLines={1}>
               {work.author}
+            </AppText>
+          ) : null}
+          {note ? (
+            <AppText variant="caption" color="mutedInk">
+              {note}
             </AppText>
           ) : null}
         </View>

@@ -75,10 +75,10 @@ The two things that set us apart, so they come first.
 
 ### Step 4: Search, logging, onboarding, settings, and launch art
 
-- Search, Log tab, log a read, welcome (real covers instead of blocks), username, settings, import, scan, and the small screens (requests, muted, blocked, report).
+- Search, Log tab, log a read, welcome (covers instead of blocks), username, settings, import, scan, and the small screens (requests, muted, blocked, report).
 - App icon, Android layers, splash and favicon from `scripts/render-icons.mjs`, with matching colors in `app.json`.
-- Sign in with Apple in Apple's own button style (its white version needs an outline on a light page).
-- _Decide with the owner_: which covers the welcome screen shows. Real cover art on a marketing-like screen is a rights question, so the default is our own typographic covers.
+- Sign in with Apple in Apple's own button style: black on light pages, white on dark ones, so neither needs an outline. iOS uses Apple's native button.
+- The welcome screen shows typographic covers we draw ourselves, for books out of copyright. Publishers' cover art on a front page is a rights question.
 
 ### Step 5: Wide web layouts
 
@@ -90,5 +90,5 @@ Today the web app is the phone layout in a 560px column. The design has real des
 
 ## Open questions
 
-- Launch covers on the welcome screen (step 4).
+- None right now.
 - Settled in step 3: visitors to a profile see the wall first.

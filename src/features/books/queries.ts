@@ -1,6 +1,6 @@
 import type { BookResolveResponse, BookSearchResponse, ResolveRef } from '@shared/books/types';
 import { SEARCH_QUERY_MIN } from '@shared/schemas/books';
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { callFunction } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
@@ -31,10 +31,23 @@ export function useBookSearch(rawQuery: string) {
 }
 
 // Adds a provider result to the catalog (or refreshes it) and returns our work id.
+// Search results on hand learn the id too, so they can show where the book stands on your list.
 export function useResolveBook() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (ref: ResolveRef) =>
       callFunction<BookResolveResponse>('book-resolve', { ref }).then((r) => r.workId),
+    onSuccess: (workId, ref) =>
+      queryClient.setQueriesData<BookSearchResponse>(
+        { queryKey: ['books', 'search'] },
+        (old) =>
+          old && {
+            ...old,
+            results: old.results.map((r) =>
+              r.ref?.source === ref.source && r.ref.id === ref.id ? { ...r, workId } : r,
+            ),
+          },
+      ),
   });
 }
 

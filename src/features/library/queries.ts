@@ -26,6 +26,7 @@ export const libraryKeys = {
   shelfCounts: (userId: string) => ['library', 'shelf-counts', userId] as const,
   readsForWork: (userId: string | null, workId: string) =>
     ['library', 'reads', userId, workId] as const,
+  readingSince: (userId: string) => ['library', 'reading-since', userId] as const,
   read: (readId: string) => ['library', 'read', readId] as const,
   diary: (userId: string) => ['library', 'diary', userId] as const,
   reviews: (workId: string) => ['library', 'reviews', workId] as const,
@@ -127,6 +128,24 @@ export function useReadsForWork(userId: string | null, workId: string) {
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data;
+    },
+  });
+}
+
+// When someone started each book they're in the middle of, by work id (only those with a date).
+export function useReadingSince(userId: string | null) {
+  return useQuery({
+    queryKey: libraryKeys.readingSince(userId ?? ''),
+    enabled: userId !== null,
+    queryFn: async (): Promise<Record<string, string>> => {
+      const { data, error } = await supabase
+        .from('reads')
+        .select('work_id, started_on')
+        .eq('user_id', userId as string)
+        .eq('status', 'in_progress')
+        .not('started_on', 'is', null);
+      if (error) throw error;
+      return Object.fromEntries(data.map((r) => [r.work_id, r.started_on as string]));
     },
   });
 }

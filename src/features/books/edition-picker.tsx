@@ -63,7 +63,7 @@ export function EditionPicker({ editions, workTitle, workCoverId, selectedId, on
               styles.row,
               {
                 backgroundColor: selected ? colors.surface : 'transparent',
-                borderColor: selected ? colors.accent : colors.rule,
+                borderColor: selected ? colors.accent : colors.outline,
                 opacity: pressed ? 0.7 : 1,
               },
             ]}

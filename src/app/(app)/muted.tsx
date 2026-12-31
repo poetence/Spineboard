@@ -11,16 +11,18 @@ import { displayName } from '@/features/social/names';
 import { PersonRow } from '@/features/social/person-row';
 import { useMutedAccounts, useSetMute } from '@/features/social/queries';
 import { errorMessage } from '@/lib/error-message';
+import { useColors } from '@/theme';
 
 export default function MutedAccounts() {
   const { t } = useTranslation();
+  const colors = useColors();
   const muted = useMutedAccounts();
   const unmute = useSetMute();
 
   if (muted.isPending) {
     return (
       <Screen centered underHeader>
-        <ActivityIndicator accessibilityLabel={t('common.loading')} />
+        <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
       </Screen>
     );
   }

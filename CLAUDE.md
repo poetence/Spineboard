@@ -140,6 +140,7 @@ To add a write: Zod schema in `_shared/schemas/`, an `api.*` function plus RLS p
 - Lists of someone's books show their cover: select `OWNER_COVER` (`cover:user_cover_id`) and pass it to `toSummary` (src/features/library/queries.ts). A new table or view that lists books needs its own `user_cover_id` overload.
 - No dark patterns: no guilt-trip notifications, no pre-checked opt-ins, no contact upload without explicit opt-in, and account deletion is easy to find.
 - Accessibility: every touchable has an accessible label, covers have alt text (title + author), and we respect reduced-motion (`useReducedMotion`) and dynamic type. Colors come from the tokens only; add any new pairing to `src/theme/contrast.test.ts` (text 4.5:1, graphics and control outlines 3:1). Control borders use `outline`, never `rule`. Color tokens are named by role; `loved`/`fine`/`disliked` always come with the word or a position.
+- A cover that opens its book uses `useOpenBook()` (src/features/books/open-book.tsx), not `/book/[id]` directly, anywhere signed-out visitors can see it: they can't open the book page.
 - States: a query that failed with nothing cached shows `LoadError` (message + Try again), never an empty state or "not found".
 - Commits are small and reviewable, one logical change each, written in the imperative mood. Each milestone ends with a short summary of what changed.
 

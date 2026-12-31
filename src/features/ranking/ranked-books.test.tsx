@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import '@/i18n';
 
+import { BookLinks } from '@/features/books/open-book';
+
 import type { RankedBook } from './queries';
 import { RankedBooks } from './ranked-books';
 import { WallPreview } from './wall-preview';
@@ -38,6 +40,32 @@ describe('RankedBooks', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Show more' }));
     expect(hung()).toBe(120);
     expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+  });
+
+  it('has no Show more when the last row already shows every book', async () => {
+    await render(<RankedBooks books={books(51)} />);
+    await measure();
+    expect(hung()).toBe(51);
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+  });
+
+  it.each([
+    [null, { pathname: '/book/[id]', params: { id: 'w1' } }],
+    ['ada', { pathname: '/u/[username]/book/[workId]', params: { username: 'ada', workId: 'w1' } }],
+  ])('covers lead a reader (public pages of: %s) somewhere they can open', async (owner, to) => {
+    const { router } = jest.requireMock<{ router: { push: jest.Mock } }>('expo-router');
+    router.push.mockClear();
+    await render(
+      <BookLinks username={owner}>
+        <RankedBooks books={books(3)} />
+      </BookLinks>,
+    );
+    await measure();
+    await fireEvent.press(screen.getByRole('button', { name: /^Number 1:/ }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'List' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Number 1: Book 1' }));
+    expect(router.push.mock.calls).toEqual([[to], [to]]);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Wall' }));
   });
 
   it('switches to the list', async () => {

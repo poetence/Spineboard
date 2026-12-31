@@ -1,6 +1,5 @@
 // The wall (docs/REDESIGN.md): ranked books hang together, a bigger cover is a higher rank, and
 // the frame's color says how you felt.
-import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -8,6 +7,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Segmented } from '@/components/ui/segmented';
 import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
+import { useOpenBook } from '@/features/books/open-book';
 import { formatNumber } from '@/i18n/format';
 import { useDeviceSetting } from '@/lib/device-setting';
 import { BUCKETS } from '@/ranking/constants';
@@ -51,9 +51,10 @@ export function WallBook({
 }) {
   const { t } = useTranslation();
   const label = useRankedBookLabel();
+  const openBook = useOpenBook();
   return (
     <Pressable
-      onPress={() => router.push({ pathname: '/book/[id]', params: { id: book.workId } })}
+      onPress={() => openBook(book.workId)}
       accessibilityRole="button"
       accessibilityLabel={t('ranking.framedBookLabel', {
         book: label(book),

@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
+import { useOpenBook } from '@/features/books/open-book';
 import { formatNumber } from '@/i18n/format';
 import { space, useColors } from '@/theme';
 
@@ -47,6 +47,7 @@ export function RankedRow({ book, startsBucket }: { book: RankedBook; startsBuck
   const { t } = useTranslation();
   const colors = useColors();
   const label = useRankedBookLabel();
+  const openBook = useOpenBook();
   return (
     <View>
       {startsBucket ? (
@@ -60,7 +61,7 @@ export function RankedRow({ book, startsBucket }: { book: RankedBook; startsBuck
         </AppText>
       ) : null}
       <Pressable
-        onPress={() => router.push({ pathname: '/book/[id]', params: { id: book.workId } })}
+        onPress={() => openBook(book.workId)}
         accessibilityRole="button"
         accessibilityLabel={label(book)}
         style={({ pressed }) => [

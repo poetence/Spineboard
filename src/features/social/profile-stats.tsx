@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { LoadError } from '@/components/ui/load-error';
+import { useUserId } from '@/features/auth/auth-provider';
 import { StarDisplay } from '@/features/library/stars';
 import { formatNumber } from '@/i18n/format';
 import { radius, space, useColors } from '@/theme';
@@ -16,6 +17,7 @@ import { ScoreHistogram } from './score-histogram';
 export function ProfileStats({ userId }: { userId: string }) {
   const { t } = useTranslation();
   const colors = useColors();
+  const viewer = useUserId();
   const stats = useProfileStats(userId);
   const s = stats.data;
   if (stats.isError && !s) {
@@ -68,8 +70,10 @@ export function ProfileStats({ userId }: { userId: string }) {
           {s.top_authors.map((author) => (
             <Pressable
               key={author.id}
+              // Author pages need an account.
+              disabled={!viewer}
               onPress={() => router.push({ pathname: '/author/[id]', params: { id: author.id } })}
-              accessibilityRole="link"
+              accessibilityRole={viewer ? 'link' : 'text'}
               style={styles.authorRow}
             >
               <AppText variant="bodyStrong" style={styles.flex} numberOfLines={1}>

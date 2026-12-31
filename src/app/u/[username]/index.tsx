@@ -12,6 +12,7 @@ import { LoadError } from '@/components/ui/load-error';
 import { Screen } from '@/components/ui/screen';
 import { Segmented } from '@/components/ui/segmented';
 import { useUserId } from '@/features/auth/auth-provider';
+import { BookLinks } from '@/features/books/open-book';
 import { ProfileLibrary } from '@/features/library/profile-library';
 import { useRankedBooks } from '@/features/ranking/queries';
 import { RankedBooks } from '@/features/ranking/ranked-books';
@@ -97,7 +98,7 @@ function Person({ profile }: { profile: PublicProfile }) {
       </ProfileHeader>
 
       {canView ? (
-        <>
+        <BookLinks username={viewer ? null : profile.username}>
           <WallPreview books={ranked.data ?? []} />
           <ProfileStats userId={profile.id} />
           <Segmented
@@ -113,7 +114,7 @@ function Person({ profile }: { profile: PublicProfile }) {
           ) : (
             <ProfileLibrary userId={profile.id} />
           )}
-        </>
+        </BookLinks>
       ) : (
         <EmptyState
           title={t('social.privateTitle')}

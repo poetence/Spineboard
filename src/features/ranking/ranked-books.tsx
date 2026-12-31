@@ -21,6 +21,8 @@ export function RankedBooks({ books }: { books: RankedBook[] }) {
   // Laid out in full, then cut at a row, so rows don't reflow when more are shown.
   const rows = hangBooks(books, width);
   const shownRows = rows.filter((row) => row[0]!.book.overallRank <= limit);
+  // The last row shown can run past the limit, so on the wall count rows, not books.
+  const more = view === 'wall' ? shownRows.length < rows.length : books.length > limit;
   return (
     <View style={styles.container} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <ViewSwitch value={view} onChange={setView} />
@@ -34,7 +36,7 @@ export function RankedBooks({ books }: { books: RankedBook[] }) {
       ) : (
         <RankedList books={books.slice(0, limit)} />
       )}
-      {books.length > limit ? (
+      {more ? (
         <Button
           variant="secondary"
           label={t('ranking.showMore')}

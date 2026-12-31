@@ -171,7 +171,7 @@ All of this is pure TypeScript in `src/ranking/` (`nextPivot`, `applyAnswer`, `i
 1. **Home**: friends' feed (cover-forward cards: "Ana ranked _Piranesi_ #3 · 9.6"), plus an empty state that suggests people to follow and inviting friends.
 2. **Search**: books (title/author/ISBN), people. Scan a barcode (phones, since M7).
 3. **Log (+)**: a quick sheet to log or shelve a book.
-4. **Ranked**: your ranked list as a poster wall (grid) or a numbered list, bucket filters, and an "Unranked" tray.
+4. **Ranked**: your ranked books as a wall (a bigger cover is a higher rank) or a numbered list, bucket filters, and an "Unranked" tray.
 5. **Profile**: header + stats, then tabs: Shelves (grid per status) · Diary · Reviews · Lists (v1.5).
 
 **Detail and flows**: Book detail (big cover, meta, your status, your reads, friends' scores, reviews with spoilers collapsed) · Edition picker · Author page · Series page · Log-a-read sheet · **Ranking flow** (bucket → comparisons → result) · Review detail (+ comments v1.5) · Other user's profile (private-account state, follow/requested) · Followers / Following · Follow requests · Settings: account, privacy (private account), blocked & muted, delete account · Report sheet (reachable from every profile, review and comment).
@@ -448,3 +448,13 @@ Added in M7: `expo-camera` (barcode scanning) and `expo-document-picker` (choosi
 - **Tests**: the contrast test covers the new pairings (ranking colors as text, segmented control, tab bar, danger buttons, switch knob).
 - **Checked by hand** (web, phone width, light and dark, local data): home, search, log, ranked, profile, edit profile, book, log a read, rank, settings, a share page, welcome and sign-in.
 - **Until step 4**: the app icon, splash and favicon keep the old colors.
+
+### Redesign, step 2: Ranking and the wall
+
+- **The wall** is the Ranked tab's default view: ranked books hang in rows, a bigger cover is a higher rank, and the frame's color is the feeling (with a key, and the word in each label). The layout is a pure function (`src/ranking/wall.ts`).
+- The list stays, with headings and scores in the feeling's color. The chosen view is remembered on the device (`src/lib/device-setting.ts`: `localStorage` on web, SecureStore on native, so no new package).
+- Both views share one virtualized list, so a long wall doesn't load every cover at once.
+- **The light** (`src/components/ui/spotlight.tsx`) is React Native's own radial gradient. It spills over its neighbours, so it's drawn behind them.
+- The ranking flow is restyled: the lit book and frame-marked buttons, the lit pair, and a big rank between the framed neighbours. Its logic, motion and announcements are unchanged.
+- **Tests**: the wall layout for 1 to 500 books at seven widths, wall labels, the remembered view (including blocked storage), and contrast for frames and for text over the light.
+- **Checked by hand** with local data, ranking a book from start to finish: web in light and dark at phone width (and the wall at desktop width), and the Android emulator in dark mode. Not checked on iOS.

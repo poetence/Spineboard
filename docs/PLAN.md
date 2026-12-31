@@ -479,3 +479,12 @@ Added in M7: `expo-camera` (barcode scanning) and `expo-document-picker` (choosi
 - **Icon, splash and favicon** wear the new colors (`scripts/render-icons.mjs`). Installed apps get them with their next build.
 - **From step 3's code review**: signed-out visitors to a shared wall go to pages they can open (`src/features/books/open-book.tsx`), and "Show more" is gone once every book is hanging.
 - **Checked by hand** with local data: web at phone width in light and dark, and the Android emulator in dark mode. Not checked on iOS, including Apple's native button.
+
+### Redesign, step 5: Wide web layouts
+
+- From 900px wide, the web app has a **header with real links** instead of the bottom tabs, at the same URLs. Narrower windows and the native apps are unchanged.
+- **Home** hangs the four newest books in a lit gallery, with the rest two to a row. **The wall** uses the width and starts with bigger covers. **The book page** puts a large cover beside everything else. Other screens stay in the readable column.
+- The server can't know the window's width, so it renders the narrow version, and the app switches as it starts (`src/hooks/use-wide.ts`). Nothing flashes, because the app shows nothing until it knows who's signed in.
+- Resizing across the breakpoint keeps your page and anything half-written. Home's list starts again from the top.
+- **Not built**: the mock-up's "Waiting to be ranked" strip on Home (the Ranked tab has it), and its collage-style wall. The wall keeps its rows, which work for any number of books.
+- **Checked by hand** on web with local data: 1440px and 920px in light and dark, a phone width, following the links, and resizing mid-review.

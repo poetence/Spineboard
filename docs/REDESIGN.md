@@ -82,7 +82,7 @@ The two things that set us apart, so they come first.
 
 ### Step 5: Wide web layouts
 
-Today the web app is the phone layout in a 560px column. The design has real desktop screens, which is more than a restyle, so it's separate.
+Before this step the web app was the phone layout in a 560px column. The design has real desktop screens, which is more than a restyle, so it's separate.
 
 - A header with links instead of the bottom tabs on wide windows, at the same URLs.
 - Home, the wall and the book page use the width. Everything else stays in the readable column.

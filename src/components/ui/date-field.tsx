@@ -2,7 +2,7 @@
 // and behaves the same on web, iOS and Android, follows the app's language and works in RTL.
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { I18nManager, Pressable, StyleSheet, View } from 'react-native';
+import { I18nManager, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import i18n from '@/i18n';
 import { formatDate } from '@/i18n/format';
@@ -20,6 +20,9 @@ import { radius, space, useColors } from '@/theme';
 
 import { AppText } from './app-text';
 
+// The least a half-width field needs for its label and date, at the default text size.
+const HALF_WIDTH = 145;
+
 type Props = {
   label: string;
   value: IsoDate | null;
@@ -28,7 +31,8 @@ type Props = {
   max?: IsoDate;
   clearable?: boolean;
   error?: string | null;
-  // Shares its row with another field, and takes the whole row while its calendar is open.
+  // Shares its row with another field while both fit (large text stacks them), and takes the whole
+  // row while its calendar is open.
   half?: boolean;
 };
 
@@ -44,11 +48,17 @@ export function DateField({
 }: Props) {
   const { t } = useTranslation();
   const colors = useColors();
+  const { fontScale } = useWindowDimensions();
   const [open, setOpen] = useState(false);
   const display = value ? formatDate(dateFromIso(value), { dateStyle: 'medium' }) : t('dates.none');
 
   return (
-    <View style={[styles.field, half && (open ? styles.whole : styles.half)]}>
+    <View
+      style={[
+        styles.field,
+        half && (open ? styles.whole : [styles.half, { flexBasis: HALF_WIDTH * fontScale }]),
+      ]}
+    >
       <View style={styles.row}>
         <AppText variant="label" style={styles.flex}>
           {label}
@@ -237,7 +247,7 @@ function NavButton({
 
 const styles = StyleSheet.create({
   field: { gap: space.xs },
-  half: { flexGrow: 1, flexBasis: 145 },
+  half: { flexGrow: 1, maxWidth: '100%' },
   whole: { flexBasis: '100%' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   flex: { flex: 1 },

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { LoadError } from '@/components/ui/load-error';
@@ -12,11 +13,12 @@ import { radius, space, useColors } from '@/theme';
 import { useProfileStats } from './queries';
 import { ScoreHistogram } from './score-histogram';
 
+const TILE_WIDTH = 100;
+
 // This year's reading, the all-time average rating, top authors and the score distribution.
 // Only for profiles the viewer can see; RLS makes the numbers empty otherwise.
 export function ProfileStats({ userId }: { userId: string }) {
   const { t } = useTranslation();
-  const colors = useColors();
   const viewer = useUserId();
   const stats = useProfileStats(userId);
   const s = stats.data;
@@ -47,18 +49,15 @@ export function ProfileStats({ userId }: { userId: string }) {
           </>
         ) : null}
         {s.average_rating !== null ? (
-          <View style={[styles.tile, { backgroundColor: colors.surface }]}>
-            <AppText variant="title">
-              {formatNumber(s.average_rating, { maximumFractionDigits: 1 })}
-            </AppText>
+          <Tile
+            value={formatNumber(s.average_rating, { maximumFractionDigits: 1 })}
+            label={t('social.stats.averageRating', {
+              count: s.ratings_count,
+              formatted: formatNumber(s.ratings_count),
+            })}
+          >
             <StarDisplay rating={Math.round(s.average_rating * 2) / 2} size={14} />
-            <AppText variant="caption" color="mutedInk">
-              {t('social.stats.averageRating', {
-                count: s.ratings_count,
-                formatted: formatNumber(s.ratings_count),
-              })}
-            </AppText>
-          </View>
+          </Tile>
         ) : null}
       </View>
 
@@ -110,11 +109,19 @@ export function ProfileStats({ userId }: { userId: string }) {
   );
 }
 
-function Tile({ value, label }: { value: string; label: string }) {
+function Tile({ value, label, children }: { value: string; label: string; children?: ReactNode }) {
   const colors = useColors();
+  const { fontScale } = useWindowDimensions();
   return (
-    <View style={[styles.tile, { backgroundColor: colors.surface }]}>
+    <View
+      style={[
+        styles.tile,
+        // Larger text gets wider tiles, so they wrap onto more rows instead of splitting words.
+        { backgroundColor: colors.surface, flexBasis: TILE_WIDTH * fontScale },
+      ]}
+    >
       <AppText variant="title">{value}</AppText>
+      {children}
       <AppText variant="caption" color="mutedInk">
         {label}
       </AppText>
@@ -125,7 +132,13 @@ function Tile({ value, label }: { value: string; label: string }) {
 const styles = StyleSheet.create({
   container: { gap: space.md },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  tile: { flexGrow: 1, flexBasis: 100, padding: space.md, borderRadius: radius.md, gap: space.xxs },
+  tile: {
+    flexGrow: 1,
+    maxWidth: '100%',
+    padding: space.md,
+    borderRadius: radius.md,
+    gap: space.xxs,
+  },
   section: { gap: space.sm },
   authorRow: {
     flexDirection: 'row',

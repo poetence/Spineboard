@@ -1,4 +1,4 @@
-import { ratingFromPosition, starFill, stepRating } from './rating';
+import { ratingFromPosition, starFill, stepRating, ratingGesture } from './rating';
 
 describe('ratingFromPosition', () => {
   it('maps touches to half stars, start to end', () => {
@@ -31,5 +31,19 @@ describe('starFill', () => {
   it('fills whole and half stars', () => {
     expect([0, 1, 2, 3, 4].map((i) => starFill(3.5, i))).toEqual([1, 1, 1, 0.5, 0]);
     expect(starFill(null, 0)).toBe(0);
+  });
+});
+
+describe('ratingGesture', () => {
+  it.each([
+    [0, 0, 'tap'],
+    [7, -7, 'tap'],
+    [8, 0, 'drag'],
+    [-30, 12, 'drag'],
+    [0, -8, 'scroll'],
+    [12, 30, 'scroll'],
+    [10, 10, 'scroll'],
+  ])('reads a move of (%s, %s) as a %s', (dx, dy, expected) => {
+    expect(ratingGesture(dx, dy)).toBe(expected);
   });
 });

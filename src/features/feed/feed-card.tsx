@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { behind, LAMP_SPACE, Spotlight } from '@/components/ui/spotlight';
+import { behind, isolate, LAMP_SPACE, Spotlight } from '@/components/ui/spotlight';
 import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
 import { ReviewText } from '@/features/library/review-text';
@@ -79,7 +79,9 @@ export function FeedCard({
   const centered = featured && styles.centered;
 
   return (
-    <View style={hung ? styles.hung : [styles.card, { borderColor: colors.rule }]}>
+    <View
+      style={hung ? styles.hung : [styles.card, { borderColor: colors.rule }, featured && isolate]}
+    >
       <View
         style={
           featured ? [styles.featured, behind] : hung ? [styles.hungBody, behind] : styles.body

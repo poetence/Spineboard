@@ -61,6 +61,11 @@ export function Spotlight({
 
 export const behind = { zIndex: -1 } as const;
 
+// For a view that draws something itself (a border, a background) around `behind` content. Without
+// it, React Native puts that content under the view on iOS and Android, where it still shows but
+// can't be tapped.
+export const isolate = { isolation: 'isolate' } as const;
+
 // Room above a lit cover for its lamp.
 export const LAMP_SPACE = 28;
 

@@ -76,9 +76,11 @@ export function StarDisplay({ rating, size = 16 }: { rating: number | null; size
 }
 
 // On web, responder events carry the type of the DOM event behind them.
-function isMouse(e: GestureResponderEvent): boolean {
-  return (e.nativeEvent as { type?: string }).type === 'mousedown';
+function domType(e: GestureResponderEvent): string | undefined {
+  return (e.nativeEvent as { type?: string }).type;
 }
+// What a long press or a text selection sends. Unlike a scroll, they don't end a rating.
+const KEEP_TOUCH = new Set(['contextmenu', 'select', 'selectionchange']);
 
 type InputProps = {
   value: number | null;
@@ -133,18 +135,22 @@ export function StarRatingInput({ value, onChange, size = 36 }: InputProps) {
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       onStartShouldSetResponder={() => true}
       // Let a parent ScrollView take over, unless this is a drag across the stars.
-      onResponderTerminationRequest={() => gesture.current !== 'drag'}
+      onResponderTerminationRequest={(e) =>
+        gesture.current !== 'drag' && !KEEP_TOUCH.has(domType(e) ?? '')
+      }
       onResponderGrant={(e) => {
         const { pageX, pageY } = e.nativeEvent;
-        start.current = { x: pageX, y: pageY, mouse: isMouse(e) };
+        start.current = { x: pageX, y: pageY, mouse: domType(e) === 'mousedown' };
         gesture.current = 'tap';
       }}
       onResponderMove={(e) => {
         if (gesture.current === 'tap') {
           const { pageX, pageY } = e.nativeEvent;
           const { x, y, mouse } = start.current;
-          // Dragging a mouse never scrolls, so only its sideways movement counts.
-          gesture.current = ratingGesture(pageX - x, mouse ? 0 : pageY - y);
+          const dx = pageX - x;
+          const dy = pageY - y;
+          // Dragging a mouse never scrolls, so moving it any way is a drag.
+          gesture.current = mouse ? ratingGesture(Math.hypot(dx, dy), 0) : ratingGesture(dx, dy);
         }
         if (gesture.current !== 'drag') return;
         const next = at(e);

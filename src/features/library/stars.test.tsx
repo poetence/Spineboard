@@ -75,6 +75,14 @@ describe('StarRatingInput', () => {
     expect(mockChange).toHaveBeenLastCalledWith(5);
   });
 
+  it('keeps the rating when a mouse press on it is dragged away', async () => {
+    await stars(4);
+    await fireEvent(input(), 'responderGrant', touch(150, 20, 'mousedown'));
+    await fireEvent(input(), 'responderMove', touch(150, 120, 'mousemove'));
+    await fireEvent(input(), 'responderRelease', touch(150, 120, 'mouseup'));
+    expect(mockChange).not.toHaveBeenCalledWith(null);
+  });
+
   it('never takes a touch back once the page is scrolling', async () => {
     await stars();
     expect(input().props.onStartShouldSetResponder()).toBe(true);
@@ -83,9 +91,12 @@ describe('StarRatingInput', () => {
 
   it('gives the touch up to the page unless it is a drag', async () => {
     await stars();
-    const yields = () => input().props.onResponderTerminationRequest() as boolean;
+    const yields = (type = 'scroll') =>
+      input().props.onResponderTerminationRequest({ nativeEvent: { type } }) as boolean;
     await fireEvent(input(), 'responderGrant', touch(150, 20));
     expect(yields()).toBe(true);
+    // A long press on the web, which may still turn into a drag.
+    expect(yields('contextmenu')).toBe(false);
     await fireEvent(input(), 'responderMove', touch(110, 20));
     expect(yields()).toBe(false);
   });

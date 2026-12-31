@@ -6,41 +6,29 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
 import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
-import { radius, space, useColors } from '@/theme';
+import { space } from '@/theme';
 
 import type { WorkSummary } from './queries';
 
 const COLUMNS = 3;
 
 // Covers in a three-column grid at true aspect ratio. Cover art is the hero.
-// `badges` (same order as `works`) puts a small label on a cover's corner, e.g. its rank; give
-// `labels` too so screen readers hear what the badge shows.
-export function ShelfGrid({
-  works,
-  badges,
-  labels,
-}: {
-  works: WorkSummary[];
-  badges?: (string | null)[];
-  labels?: string[];
-}) {
+export function ShelfGrid({ works }: { works: WorkSummary[] }) {
   const { t } = useTranslation();
-  const colors = useColors();
   const [width, setWidth] = useState(0);
   const coverWidth = width ? Math.floor((width - space.md * (COLUMNS - 1)) / COLUMNS) : 0;
   return (
     <View style={styles.grid} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {coverWidth > 0
-        ? works.map((work, i) => (
+        ? works.map((work) => (
             <Pressable
               key={work.id}
               onPress={() => router.push({ pathname: '/book/[id]', params: { id: work.id } })}
               accessibilityRole="button"
               accessibilityLabel={
-                labels?.[i] ??
-                (work.author
+                work.author
                   ? t('books.openBookBy', { title: work.title, author: work.author })
-                  : t('books.openBook', { title: work.title }))
+                  : t('books.openBook', { title: work.title })
               }
               style={({ pressed }) => [{ width: coverWidth, opacity: pressed ? 0.75 : 1 }]}
             >
@@ -50,17 +38,6 @@ export function ShelfGrid({
                 cover={olCover(work.cover_id)}
                 width={coverWidth}
               />
-              {badges?.[i] ? (
-                <View
-                  style={[styles.badge, { backgroundColor: colors.ink }]}
-                  importantForAccessibility="no-hide-descendants"
-                  accessibilityElementsHidden
-                >
-                  <AppText variant="caption" style={{ color: colors.wall }}>
-                    {badges[i]}
-                  </AppText>
-                </View>
-              ) : null}
             </Pressable>
           ))
         : null}
@@ -117,15 +94,6 @@ export function WorkLine({
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
-  badge: {
-    position: 'absolute',
-    top: space.xs,
-    start: space.xs,
-    minWidth: 24,
-    paddingHorizontal: space.xs,
-    borderRadius: radius.md,
-    alignItems: 'center',
-  },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   lineMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   lineText: { flex: 1, gap: space.xxs },

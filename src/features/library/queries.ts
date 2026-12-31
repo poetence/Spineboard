@@ -33,7 +33,7 @@ export const libraryKeys = {
 };
 
 // A work as shown in lists: title, cover and primary author. In someone's library the cover is
-// the one they chose (their shelf's edition), else the book's default.
+// the one they chose (their shelf's cover_edition_id), else the book's default.
 export type WorkSummary = {
   id: string;
   title: string;
@@ -87,7 +87,7 @@ export function useMyShelfEntry(workId: string) {
   });
 }
 
-// Someone's cover for a book: their shelf's edition, else the default (null when the book isn't
+// Someone's cover for a book: the one they chose, else the default (null when the book isn't
 // on their shelves, or their library is hidden from the viewer).
 export function useOwnerCover(userId: string | null, workId: string) {
   return useQuery({
@@ -252,10 +252,14 @@ export function useWorkReviews(workId: string) {
 // ---------------------------------------------------------------------------------------------
 // Writes (Edge Functions)
 
+// Shelving, logging and choosing a cover can all change the cover a book shows, so the ranked list
+// and the feed refresh too.
 function useInvalidateLibrary() {
   const queryClient = useQueryClient();
   return () => {
     invalidateActivity(queryClient);
+    // Literal key (rankingKeys.all): ranking's queries import this module.
+    void queryClient.invalidateQueries({ queryKey: ['ranking'] });
     return queryClient.invalidateQueries({ queryKey: libraryKeys.all });
   };
 }
@@ -269,19 +273,13 @@ export function useSetShelf() {
   });
 }
 
-// Choose the edition whose cover a shelved book shows (null: the book's default). Covers show in
-// every list of the library, so the ranked list and the feed refresh too.
+// Choose the edition whose cover a shelved book shows (null: the book's default).
 export function useSetCover() {
-  const queryClient = useQueryClient();
   const invalidate = useInvalidateLibrary();
   return useMutation({
     mutationFn: (input: SetCoverInput) =>
       callFunction<{ shelf: ShelfEntry }>('set-cover', input).then((r) => r.shelf),
-    onSuccess: () => {
-      // Literal key (rankingKeys.all): ranking's queries import this module.
-      void queryClient.invalidateQueries({ queryKey: ['ranking'] });
-      return invalidate();
-    },
+    onSuccess: invalidate,
   });
 }
 

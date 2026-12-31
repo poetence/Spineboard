@@ -71,7 +71,7 @@ function BookDetailBody({ work }: { work: Work }) {
     edition ? (edition.cover_id ?? work.default_cover_id) : (myCover.data ?? work.default_cover_id),
   );
   const summary = edition ? editionSummary(t, edition) : null;
-  const chosen = editions.data?.find((e) => e.id === shelf.data?.edition_id) ?? null;
+  const chosen = editions.data?.find((e) => e.id === shelf.data?.cover_edition_id) ?? null;
 
   return (
     <Screen underHeader>
@@ -110,11 +110,12 @@ function BookDetailBody({ work }: { work: Work }) {
               {summary.details}
             </AppText>
           ) : null}
-          {edition && userId ? (
+          {/* Until the shelf loads we can't say; BookLibrarySection shows its error. */}
+          {edition?.cover_id && userId && shelf.data !== undefined ? (
             <CoverChoice
               workId={work.id}
               edition={edition}
-              shelved={Boolean(shelf.data)}
+              shelved={shelf.data !== null}
               isChosen={edition.id === chosen?.id}
               onChosen={() => setEditionId(null)}
             />
@@ -167,7 +168,7 @@ function BookDetailBody({ work }: { work: Work }) {
   );
 }
 
-// Under the edition being looked at: make its cover the one your library shows.
+// Under the edition being looked at (one with a cover): make its cover the one your library shows.
 function CoverChoice({
   workId,
   edition,
@@ -190,7 +191,6 @@ function CoverChoice({
       </AppText>
     );
   }
-  if (!edition.cover_id) return null;
   if (!shelved) {
     return (
       <AppText variant="caption" color="fadedInk">

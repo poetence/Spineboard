@@ -750,6 +750,8 @@ export type Database = {
       };
       shelf_entries: {
         Row: {
+          cover_default: boolean;
+          cover_edition_id: string | null;
           created_at: string;
           edition_id: string | null;
           status: Database['public']['Enums']['shelf_status'];
@@ -760,6 +762,8 @@ export type Database = {
         };
         ComputedFields: 'user_cover_id';
         Insert: {
+          cover_default?: boolean;
+          cover_edition_id?: string | null;
           created_at?: string;
           edition_id?: string | null;
           status: Database['public']['Enums']['shelf_status'];
@@ -768,6 +772,8 @@ export type Database = {
           work_id: string;
         };
         Update: {
+          cover_default?: boolean;
+          cover_edition_id?: string | null;
           created_at?: string;
           edition_id?: string | null;
           status?: Database['public']['Enums']['shelf_status'];
@@ -776,6 +782,13 @@ export type Database = {
           work_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'shelf_entries_cover_edition_id_work_id_fkey';
+            columns: ['cover_edition_id', 'work_id'];
+            isOneToOne: false;
+            referencedRelation: 'editions';
+            referencedColumns: ['id', 'work_id'];
+          },
           {
             foreignKeyName: 'shelf_entries_edition_id_work_id_fkey';
             columns: ['edition_id', 'work_id'];

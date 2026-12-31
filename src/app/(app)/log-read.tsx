@@ -87,6 +87,7 @@ export default function LogReadScreen() {
       work={work.data}
       existing={existing ?? null}
       defaultEditionId={shelf.data?.edition_id ?? null}
+      coverEditionId={shelf.data?.cover_edition_id ?? null}
       hasFinishedBefore={hasFinishedBefore}
       // Unknown (still loading or failed) counts as ranked, so we never prompt twice.
       isRanked={!ranked.data || ranked.data.some((b) => b.workId === workId)}
@@ -98,12 +99,14 @@ function LogReadForm({
   work,
   existing,
   defaultEditionId,
+  coverEditionId,
   hasFinishedBefore,
   isRanked,
 }: {
   work: Work;
   existing: Read | null;
   defaultEditionId: string | null;
+  coverEditionId: string | null;
   hasFinishedBefore: boolean;
   isRanked: boolean;
 }) {
@@ -129,8 +132,9 @@ function LogReadForm({
   const [review, setReview] = useState(existing?.review ?? '');
   const [hasSpoilers, setHasSpoilers] = useState(existing?.has_spoilers ?? false);
   const [isReread, setIsReread] = useState(existing?.is_reread ?? hasFinishedBefore);
+  // A new read starts with your copy; an existing one keeps its own edition, even if it's "any".
   const [editionId, setEditionId] = useState<string | null>(
-    existing?.edition_id ?? defaultEditionId,
+    existing ? existing.edition_id : defaultEditionId,
   );
   const [choosingEdition, setChoosingEdition] = useState(false);
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
@@ -138,8 +142,8 @@ function LogReadForm({
 
   const inProgress = status === 'in_progress';
   const edition = editions.data?.find((e) => e.id === editionId) ?? null;
-  // Your copy (the shelf's edition), whose cover the library shows.
-  const yourCopy = editions.data?.find((e) => e.id === defaultEditionId) ?? null;
+  // The edition whose cover your library shows.
+  const yourCover = editions.data?.find((e) => e.id === coverEditionId) ?? null;
   const serverFieldErrors = fieldErrors(t, logRead.error);
   const errors = { ...serverFieldErrors, ...localErrors };
   const serverError =
@@ -221,7 +225,7 @@ function LogReadForm({
         <BookCover
           title={work.title}
           author={work.authors[0]?.name}
-          cover={olCover(edition?.cover_id ?? yourCopy?.cover_id ?? work.default_cover_id)}
+          cover={olCover(edition?.cover_id ?? yourCover?.cover_id ?? work.default_cover_id)}
           width={56}
         />
         <View style={styles.bookText}>

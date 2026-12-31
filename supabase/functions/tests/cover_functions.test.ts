@@ -68,7 +68,8 @@ Deno.test('choosing a cover shows it to everyone who can see the shelf', opts, a
 
     const chosen = await call('set-cover', { workId, editionId: penguin }, me);
     assertEquals(chosen.status, 200);
-    assertEquals(chosen.body.shelf.edition_id, penguin);
+    assertEquals(chosen.body.shelf.cover_edition_id, penguin);
+    assertEquals(chosen.body.shelf.edition_id, null, 'your copy is unchanged');
     assertEquals(await coverOnShelf(me, workId, me), 'penguin-cover');
     assertEquals(await coverOnShelf(me, workId, friend), 'penguin-cover');
     assertEquals(await coverOnShelf(me, workId), 'penguin-cover', 'signed out too');

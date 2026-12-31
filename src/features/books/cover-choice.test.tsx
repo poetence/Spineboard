@@ -47,7 +47,7 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: '00000000-0000-0000-0000-0000000d0001' }),
 }));
 
-const edition = (id: string, publisher: string, cover: string) => ({
+const edition = (id: string, publisher: string, cover: string | null) => ({
   id,
   work_id: WORK,
   title: 'White Nights',
@@ -67,7 +67,9 @@ const shelf = (editionId: string | null, cover: string) => ({
   user_id: 'me',
   work_id: WORK,
   status: 'read',
-  edition_id: editionId,
+  edition_id: null,
+  cover_edition_id: editionId,
+  cover_default: false,
   created_at: '2026-01-01',
   updated_at: '2026-01-01',
   cover,
@@ -153,6 +155,26 @@ describe('choosing a cover on the book page', () => {
     await fireEvent.press(screen.getByRole('button', { name: /Choose an edition/ }));
     await fireEvent.press(screen.getByRole('radio', { name: /Penguin Classics/ }));
     expect(screen.getByText('Add this book to a shelf to use this cover.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Use this cover' })).toBeNull();
+  });
+
+  it("doesn't say the book is unshelved while its shelf is unknown", async () => {
+    // No shelf_entries rows: the query stays pending.
+    await renderPage();
+    await fireEvent.press(screen.getByRole('button', { name: /Choose an edition/ }));
+    await fireEvent.press(screen.getByRole('radio', { name: /Penguin Classics/ }));
+    expect(screen.getByText('Selected edition')).toBeOnTheScreen();
+    expect(screen.queryByText('Add this book to a shelf to use this cover.')).toBeNull();
+  });
+
+  it('never says your library shows an edition without a cover', async () => {
+    mockTables.editions = [edition(PENGUIN, 'Penguin Classics', null)];
+    mockTables.shelf_entries = [{ ...shelf(null, 'default'), edition_id: PENGUIN }];
+    await renderPage();
+    await fireEvent.press(screen.getByRole('button', { name: /Choose an edition/ }));
+    await fireEvent.press(screen.getByRole('radio', { name: /Penguin Classics/ }));
+    expect(screen.getByText('Selected edition')).toBeOnTheScreen();
+    expect(screen.queryByText('Your library shows this cover.')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Use this cover' })).toBeNull();
   });
 });

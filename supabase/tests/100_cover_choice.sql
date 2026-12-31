@@ -1,6 +1,6 @@
 -- Your copy's cover: choosing it, what it shows where, who sees it, and what never changes it.
 begin;
-select plan(23);
+select plan(30);
 
 select tests.create_member('owner');
 select tests.create_member('friend');
@@ -10,11 +10,11 @@ select tests.create_member('hidden', true);
 insert into public.works (id, title, default_cover_id) values
   ('00000000-0000-0000-0000-0000000d0001', 'White Nights', 'default-wn'),
   ('00000000-0000-0000-0000-0000000d0002', 'Unshelved', 'default-un');
-insert into public.editions (id, work_id, cover_id) values
-  ('00000000-0000-0000-0000-0000000de001', '00000000-0000-0000-0000-0000000d0001', 'penguin'),
-  ('00000000-0000-0000-0000-0000000de002', '00000000-0000-0000-0000-0000000d0001', null),
-  ('00000000-0000-0000-0000-0000000de003', '00000000-0000-0000-0000-0000000d0001', 'vintage'),
-  ('00000000-0000-0000-0000-0000000de004', '00000000-0000-0000-0000-0000000d0002', 'other');
+insert into public.editions (id, work_id, cover_id, page_count) values
+  ('00000000-0000-0000-0000-0000000de001', '00000000-0000-0000-0000-0000000d0001', 'penguin', 96),
+  ('00000000-0000-0000-0000-0000000de002', '00000000-0000-0000-0000-0000000d0001', null, 600),
+  ('00000000-0000-0000-0000-0000000de003', '00000000-0000-0000-0000-0000000d0001', 'vintage', 600),
+  ('00000000-0000-0000-0000-0000000de004', '00000000-0000-0000-0000-0000000d0002', 'other', 300);
 
 -- The owner's cover as a given viewer sees it, through each listing.
 create function pg_temp.shelf_cover(who text) returns text language sql as $$
@@ -29,6 +29,10 @@ $$;
 create function pg_temp.events(who text) returns bigint language sql security definer as $$
   select count(*) from public.feed_events where actor_id = tests.uid(who)
 $$;
+create function pg_temp.stats(who text) returns jsonb language sql security definer as $$
+  select public.profile_stats(tests.uid(who), extract(year from current_date - 3)::integer)
+$$;
+grant execute on function pg_temp.stats(text) to app_writer;
 grant execute on function pg_temp.shelf_cover(text) to anon, authenticated, app_writer;
 grant execute on function pg_temp.shelved_at(text) to app_writer;
 grant execute on function pg_temp.events(text) to app_writer;
@@ -46,17 +50,26 @@ select is(pg_temp.shelf_cover('owner'), 'default-wn', 'without a choice, the def
 select tests.act_as_postgres();
 update public.shelf_entries set updated_at = '2020-01-01'
 where user_id = tests.uid('owner') and work_id = '00000000-0000-0000-0000-0000000d0001';
-create temp table before as select pg_temp.events('owner') as n;
+create temp table before as select pg_temp.events('owner') as n,
+  pg_temp.stats('owner') as stats;
 grant select on before to app_writer;
 select tests.act_as('owner', 'app_writer');
 
 select is((api.set_cover('00000000-0000-0000-0000-0000000d0001',
-                         '00000000-0000-0000-0000-0000000de001')).edition_id,
+                         '00000000-0000-0000-0000-0000000de001')).cover_edition_id,
           '00000000-0000-0000-0000-0000000de001'::uuid, 'choosing an edition sets it');
 select is(pg_temp.shelf_cover('owner'), 'penguin', '... and its cover shows');
 select is(pg_temp.shelved_at('owner'), '2020-01-01'::timestamptz,
           '... without moving the book up its shelf');
 select is(pg_temp.events('owner'), (select n from before), '... or making news');
+select is((select edition_id from public.shelf_entries
+           where user_id = tests.uid('owner') and work_id = '00000000-0000-0000-0000-0000000d0001'),
+          null::uuid, '... or saying it is the copy you own');
+select is(pg_temp.stats('owner'),
+          (select stats from before), '... or changing your stats');
+select throws_ok($$ select api.set_cover('00000000-0000-0000-0000-0000000d0001',
+                                         '00000000-0000-0000-0000-0000000de002') $$,
+                 'P0001', 'app:invalid_input', 'an edition without a cover is rejected');
 select throws_ok($$ select api.set_cover('00000000-0000-0000-0000-0000000d0001',
                                          '00000000-0000-0000-0000-0000000de004') $$,
                  'P0001', 'app:invalid_input', 'an edition of another book is rejected');
@@ -74,17 +87,36 @@ select api.set_shelf('00000000-0000-0000-0000-0000000d0001', 'read', null);
 select is(pg_temp.shelf_cover('owner'), 'penguin', 'changing shelf keeps it too');
 select api.set_shelf('00000000-0000-0000-0000-0000000d0001', 'read',
                      '00000000-0000-0000-0000-0000000de003');
-select is(pg_temp.shelf_cover('owner'), 'vintage', 'an edition given to set_shelf replaces it');
-select api.set_cover('00000000-0000-0000-0000-0000000d0001', '00000000-0000-0000-0000-0000000de002');
-select is(pg_temp.shelf_cover('owner'), 'default-wn', 'an edition without a cover shows the default');
-select api.set_cover('00000000-0000-0000-0000-0000000d0001', null);
-select is(pg_temp.shelf_cover('owner'), 'default-wn', 'clearing it goes back to the default');
+select is(pg_temp.shelf_cover('owner'), 'penguin', '... even when given another edition');
 
--- A read's edition fills an empty choice.
+-- Re-reading a book already on the Read shelf moves it up, though its status stays the same.
+select tests.act_as_postgres();
+update public.shelf_entries set updated_at = '2020-01-01'
+where user_id = tests.uid('owner') and work_id = '00000000-0000-0000-0000-0000000d0001';
+select tests.act_as('owner', 'app_writer');
+select api.log_read(null, '00000000-0000-0000-0000-0000000d0001', null,
+  'finished', null, current_date, 5, null, false, true);
+select isnt(pg_temp.shelved_at('owner'), '2020-01-01'::timestamptz,
+            'logging a re-read moves the book up its shelf');
+
+-- Going back to the default is a choice too.
+select ok((api.set_cover('00000000-0000-0000-0000-0000000d0001', null)).cover_default,
+          'going back to the default is remembered');
+select is(pg_temp.shelf_cover('owner'), 'default-wn', '... and the default shows');
+select api.log_read(null, '00000000-0000-0000-0000-0000000d0001',
+  '00000000-0000-0000-0000-0000000de001', 'finished', null, current_date, 5, null, false, true);
+select is(pg_temp.shelf_cover('owner'), 'default-wn', '... even after logging an edition');
+select api.set_cover('00000000-0000-0000-0000-0000000d0001', '00000000-0000-0000-0000-0000000de003');
+select is(pg_temp.shelf_cover('owner'), 'vintage', '... until you pick another cover');
+
+-- A read's edition fills an empty choice, once it has a cover to show.
 select api.set_shelf('00000000-0000-0000-0000-0000000d0001', null, null);
 select api.log_read(null, '00000000-0000-0000-0000-0000000d0001',
-  '00000000-0000-0000-0000-0000000de001', 'finished', null, current_date, 5, null, false, false);
-select is(pg_temp.shelf_cover('owner'), 'penguin', 'a first read''s edition becomes the cover');
+  '00000000-0000-0000-0000-0000000de002', 'finished', null, current_date, 5, null, false, false);
+select is(pg_temp.shelf_cover('owner'), 'default-wn', 'a read of a coverless edition shows the default');
+select api.log_read(null, '00000000-0000-0000-0000-0000000d0001',
+  '00000000-0000-0000-0000-0000000de001', 'finished', null, current_date, 5, null, false, true);
+select is(pg_temp.shelf_cover('owner'), 'penguin', '... and the next edition with a cover becomes yours');
 
 -- Every listing shows it, to anyone who can see the library ---------------------------------------
 select tests.act_as_postgres();

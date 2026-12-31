@@ -51,9 +51,14 @@ export const palette = {
 
 export type ColorScheme = keyof typeof palette;
 
-// Sign-in provider buttons wear the provider's required colors, not our palette (Google's
-// Sign in with Google branding guidelines, custom button, light and dark themes).
+// Sign-in provider buttons wear the provider's required colors, not our palette (Apple's
+// Sign in with Apple guidelines; Google's Sign in with Google branding guidelines, custom button, light and dark themes).
 export const providerBrand = {
+  // Sign in with Apple: the black button on light pages, the white one on dark (no outline needed).
+  apple: {
+    light: { fill: '#000000', stroke: '#000000', text: '#FFFFFF' },
+    dark: { fill: '#FFFFFF', stroke: '#FFFFFF', text: '#000000' },
+  },
   google: {
     light: { fill: '#FFFFFF', stroke: '#747775', text: '#1F1F1F' },
     dark: { fill: '#131314', stroke: '#8E918F', text: '#E3E3E3' },

@@ -3,12 +3,12 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/ui/app-text';
-import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/form-message';
 import { env } from '@/lib/env';
 import { errorMessage } from '@/lib/error-message';
 import { space } from '@/theme';
 
+import { AppleButton } from './apple-button';
 import { GoogleButton } from './google-button';
 import { SignInCancelled, type SocialProvider, signInWithProvider } from './social-sign-in';
 
@@ -47,7 +47,7 @@ export function SocialButtons() {
         return p === 'google' ? (
           <GoogleButton key={p} {...props} />
         ) : (
-          <Button key={p} variant="secondary" {...props} />
+          <AppleButton key={p} {...props} />
         );
       })}
       <AppText variant="caption" color="mutedInk" style={styles.or}>

@@ -48,12 +48,16 @@ describe.each(Object.keys(palette) as ColorScheme[])('%s palette', (scheme) => {
   );
 });
 
-describe.each(Object.keys(palette) as ColorScheme[])('Google button, %s', (scheme) => {
-  const google = providerBrand.google[scheme];
+describe.each(
+  (['google', 'apple'] as const).flatMap((p) =>
+    (Object.keys(palette) as ColorScheme[]).map((scheme) => [p, scheme] as const),
+  ),
+)('%s button, %s', (provider, scheme) => {
+  const brand = providerBrand[provider][scheme];
   it('label meets 4.5:1 on its fill', () =>
-    expect(contrastRatio(google.text, google.fill)).toBeGreaterThanOrEqual(TEXT));
+    expect(contrastRatio(brand.text, brand.fill)).toBeGreaterThanOrEqual(TEXT));
   it('outline meets 3:1 on the page', () =>
-    expect(contrastRatio(google.stroke, palette[scheme].wall)).toBeGreaterThanOrEqual(GRAPHIC));
+    expect(contrastRatio(brand.stroke, palette[scheme].wall)).toBeGreaterThanOrEqual(GRAPHIC));
 });
 
 // Titles and authors under a lit cover sit on the light's outer half, at most its middle color.

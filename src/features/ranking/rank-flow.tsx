@@ -21,6 +21,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/form-message';
 import { Screen } from '@/components/ui/screen';
+import { behind, Glow, LAMP_SPACE, Spotlight } from '@/components/ui/spotlight';
 import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
 import type { WorkSummary } from '@/features/library/queries';
@@ -40,7 +41,7 @@ import {
   replayAnswers,
   resolve,
 } from '@/ranking/search';
-import { radius, space, useColors } from '@/theme';
+import { fontFamily, radius, space, useColors } from '@/theme';
 
 import { formatScore } from './format';
 import {
@@ -50,6 +51,8 @@ import {
   useRankingVersion,
   useUnrankedReads,
 } from './queries';
+import { useRankedBookLabel } from './ranked-list';
+import { FramedBook } from './ranked-wall';
 
 type Snapshot = {
   bucket: Bucket;
@@ -208,7 +211,7 @@ export function RankFlow({ subject, ranked, version, rating, reload }: Props) {
                 recoveryFailed ? void recover(snapshot, answers) : submit(snapshot, answers)
               }
             />
-            <Button variant="ghost" label={t('ranking.undo')} onPress={undo} />
+            <Button centered variant="ghost" label={t('ranking.undo')} onPress={undo} />
           </View>
         ) : (
           <View style={styles.placing}>
@@ -255,24 +258,34 @@ function BucketStep({
   const colors = useColors();
   return (
     <Screen underHeader>
-      <View style={styles.subjectRow}>
-        <BookCover
-          title={subject.title}
-          author={subject.author}
-          cover={olCover(subject.cover_id)}
-          width={64}
-        />
-        <View style={styles.flex}>
-          <AppText variant="heading" numberOfLines={2}>
+      <View style={[styles.subject, behind]}>
+        <Spotlight>
+          <BookCover
+            title={subject.title}
+            author={subject.author}
+            cover={olCover(subject.cover_id)}
+            width={150}
+          />
+        </Spotlight>
+        <View style={styles.subjectText}>
+          <AppText variant="heading" numberOfLines={2} style={styles.center}>
             {subject.title}
           </AppText>
-          {subject.author ? <AppText color="mutedInk">{subject.author}</AppText> : null}
+          {subject.author ? (
+            <AppText color="mutedInk" style={styles.center}>
+              {subject.author}
+            </AppText>
+          ) : null}
         </View>
       </View>
-      <AppText variant="title" accessibilityRole="header">
+      <AppText variant="title" accessibilityRole="header" style={styles.center}>
         {t('ranking.howWasIt')}
       </AppText>
-      {reranking ? <AppText color="mutedInk">{t('ranking.rerankHint')}</AppText> : null}
+      {reranking ? (
+        <AppText color="mutedInk" style={styles.center}>
+          {t('ranking.rerankHint')}
+        </AppText>
+      ) : null}
       <View style={styles.gap}>
         {BUCKETS.map((bucket) => {
           const isSuggested = bucket === suggested;
@@ -292,23 +305,33 @@ function BucketStep({
               style={({ pressed }) => [
                 styles.bucket,
                 {
-                  borderColor: isSuggested ? colors.accent : colors.outline,
-                  backgroundColor: isSuggested ? colors.surface : 'transparent',
-                  opacity: pressed ? 0.7 : 1,
+                  backgroundColor: isSuggested ? colors.accent : colors.raised,
+                  opacity: pressed ? 0.75 : 1,
                 },
               ]}
             >
-              <AppText variant="heading">{t(`ranking.buckets.${bucket}`)}</AppText>
-              {isSuggested ? (
-                <AppText variant="caption" color="accent">
-                  {reranking ? t('ranking.currentBucket') : t('ranking.suggested')}
+              {/* The frame this feeling gives the book on the wall. */}
+              <View
+                style={[
+                  styles.swatch,
+                  { borderColor: isSuggested ? colors.onAccent : colors[bucket] },
+                ]}
+              />
+              <View style={styles.flex}>
+                <AppText variant="heading" color={isSuggested ? 'onAccent' : 'ink'}>
+                  {t(`ranking.buckets.${bucket}`)}
                 </AppText>
-              ) : null}
+                {isSuggested ? (
+                  <AppText variant="caption" color="onAccent">
+                    {reranking ? t('ranking.currentBucket') : t('ranking.suggested')}
+                  </AppText>
+                ) : null}
+              </View>
             </Pressable>
           );
         })}
       </View>
-      <Button variant="ghost" label={t('ranking.skip')} onPress={close} />
+      <Button centered variant="ghost" label={t('ranking.skip')} onPress={close} />
     </Screen>
   );
 }
@@ -386,14 +409,27 @@ function CompareStep({
       <Announce
         message={`${t('ranking.announcePair', { subject: subject.title, opponent: opponent.title })} ${t('ranking.remaining', { count: remaining })}`}
       />
-      <AppText variant="title" accessibilityRole="header">
+      <AppText variant="title" accessibilityRole="header" style={styles.center}>
         {t('ranking.whichMore')}
       </AppText>
-      <AppText variant="caption" color="mutedInk">
+      <AppText color="mutedInk" style={styles.center}>
         {t('ranking.remaining', { count: remaining })}
       </AppText>
-      {notice ? <AppText color="accent">{notice}</AppText> : null}
-      <View style={styles.pair}>
+      {notice ? (
+        <AppText color="accent" style={styles.center}>
+          {notice}
+        </AppText>
+      ) : null}
+      <View style={[styles.pair, behind]}>
+        {/* Both lights go under both books, or one would shine over the other's cover. */}
+        <View style={[StyleSheet.absoluteFill, styles.lights]}>
+          <Animated.View style={[styles.flex, picked === 'worse' && fade]}>
+            <Glow />
+          </Animated.View>
+          <Animated.View style={[styles.flex, picked === 'better' && fade]}>
+            <Glow />
+          </Animated.View>
+        </View>
         <Animated.View style={[styles.flex, motion('better')]}>
           <Choice work={subject} onPress={() => choose('better')} />
         </Animated.View>
@@ -410,10 +446,10 @@ function CompareStep({
       />
       <View style={styles.row}>
         <View style={styles.flex}>
-          <Button variant="ghost" label={t('ranking.undo')} onPress={onUndo} />
+          <Button centered variant="ghost" label={t('ranking.undo')} onPress={onUndo} />
         </View>
         <View style={styles.flex}>
-          <Button variant="ghost" label={t('ranking.skip')} onPress={close} />
+          <Button centered variant="ghost" label={t('ranking.skip')} onPress={close} />
         </View>
       </View>
     </Screen>
@@ -439,7 +475,7 @@ function Choice({ work, onPress }: { work: WorkSummary; onPress: () => void }) {
           width={Math.min(width, 180)}
         />
       ) : null}
-      <AppText variant="bodyStrong" numberOfLines={2} style={styles.center}>
+      <AppText variant="heading" numberOfLines={2} style={styles.choiceTitle}>
         {work.title}
       </AppText>
       {work.author ? (
@@ -454,7 +490,6 @@ function Choice({ work, onPress }: { work: WorkSummary; onPress: () => void }) {
 // Reads the refreshed list (the mutation invalidates it) to show where the book landed.
 function RankResult({ subjectId, since }: { subjectId: string; since: number }) {
   const { t } = useTranslation();
-  const colors = useColors();
   const ranked = useMyRankedBooks();
   const version = useRankingVersion();
   // Next up, for ranking a backlog (an import, say) one after another.
@@ -486,7 +521,7 @@ function RankResult({ subjectId, since }: { subjectId: string; since: number }) 
                 void version.refetch();
               }}
             />
-            <Button variant="ghost" label={t('common.done')} onPress={close} />
+            <Button centered variant="ghost" label={t('common.done')} onPress={close} />
           </View>
         )}
       </Screen>
@@ -494,25 +529,29 @@ function RankResult({ subjectId, since }: { subjectId: string; since: number }) 
   }
   const above = list[index - 1];
   const below = list[index + 1];
+  const rank = formatNumber(entry.overallRank);
   const headline =
     entry.score === null
-      ? t('ranking.resultRank', { rank: formatNumber(entry.overallRank) })
-      : t('ranking.resultRankScore', {
-          rank: formatNumber(entry.overallRank),
-          score: formatScore(entry.score),
-        });
+      ? t('ranking.resultRank', { rank })
+      : t('ranking.resultRankScore', { rank, score: formatScore(entry.score) });
+  const feeling = t(`ranking.buckets.${entry.bucket}`);
   return (
     <Screen underHeader>
       <Placed message={`${t('ranking.placed', { title: entry.work.title })} ${headline}`} />
-      <View style={styles.result}>
-        <BookCover
-          title={entry.work.title}
-          author={entry.work.author}
-          cover={olCover(entry.work.cover_id)}
-          width={140}
-        />
-        <AppText variant="title" accessibilityRole="header" style={styles.center}>
-          {headline}
+      <View>
+        <AppText
+          accessibilityRole="header"
+          accessibilityLabel={headline}
+          color={entry.bucket}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          maxFontSizeMultiplier={1.2}
+          style={[styles.center, styles.bigRank]}
+        >
+          {t('ranking.rankNumber', { rank })}
+        </AppText>
+        <AppText variant="lead" style={styles.center}>
+          {t('ranking.placed', { title: entry.work.title })}
         </AppText>
         <AppText color="mutedInk" style={styles.center}>
           {entry.score === null
@@ -520,13 +559,29 @@ function RankResult({ subjectId, since }: { subjectId: string; since: number }) 
                 count: SCORE_VISIBILITY_THRESHOLD - list.length,
                 formatted: formatNumber(SCORE_VISIBILITY_THRESHOLD - list.length),
               })
-            : t(`ranking.buckets.${entry.bucket}`)}
+            : t('ranking.scoreAndFeeling', { score: formatScore(entry.score), feeling })}
         </AppText>
       </View>
+      <View style={[styles.hung, behind]}>
+        <View style={styles.side}>{above ? <Beside book={above} /> : null}</View>
+        <Spotlight>
+          <BookCover
+            title={entry.work.title}
+            author={entry.work.author}
+            cover={olCover(entry.work.cover_id)}
+            width={140}
+          />
+        </Spotlight>
+        <View style={styles.side}>{below ? <Beside book={below} /> : null}</View>
+      </View>
       {above || below ? (
-        <View style={[styles.neighbours, { borderColor: colors.rule }]}>
-          {above ? <Neighbour label={t('ranking.above')} book={above} /> : null}
-          {below ? <Neighbour label={t('ranking.below')} book={below} /> : null}
+        <View style={styles.row}>
+          <View style={styles.flex}>
+            {above ? <Neighbour label={t('ranking.above')} book={above} /> : null}
+          </View>
+          <View style={[styles.flex, styles.end]}>
+            {below ? <Neighbour label={t('ranking.below')} book={below} /> : null}
+          </View>
         </View>
       ) : null}
       <ShareRanking entry={entry} />
@@ -539,7 +594,11 @@ function RankResult({ subjectId, since }: { subjectId: string; since: number }) 
           onPress={() => router.replace({ pathname: '/rank', params: { workId: next.id } })}
         />
       ) : null}
-      <Button variant={next ? 'ghost' : 'primary'} label={t('common.done')} onPress={close} />
+      {next ? (
+        <Button centered variant="ghost" label={t('common.done')} onPress={close} />
+      ) : (
+        <Button label={t('common.done')} onPress={close} />
+      )}
     </Screen>
   );
 }
@@ -587,15 +646,24 @@ function ShareRanking({ entry }: { entry: RankedBook }) {
   );
 }
 
-function Neighbour({ label, book }: { label: string; book: RankedBook }) {
+// A neighbour's cover. The text underneath says the same, so screen readers skip this.
+function Beside({ book }: { book: RankedBook }) {
   return (
-    <View style={styles.neighbour}>
+    <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <FramedBook book={book} width={72} />
+    </View>
+  );
+}
+
+function Neighbour({ label, book }: { label: string; book: RankedBook }) {
+  const bookLabel = useRankedBookLabel();
+  return (
+    <View accessible accessibilityLabel={`${label}. ${bookLabel(book)}`}>
       <AppText variant="caption" color="mutedInk">
         {label}
       </AppText>
-      <AppText numberOfLines={1}>
-        {`#${formatNumber(book.overallRank)} · ${book.work.title}`}
-        {book.score === null ? '' : ` · ${formatScore(book.score)}`}
+      <AppText variant="bodyStrong" numberOfLines={2}>
+        {book.work.title}
       </AppText>
     </View>
   );
@@ -607,22 +675,32 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.sm },
   center: { textAlign: 'center' },
   placing: { alignItems: 'center', gap: space.md },
-  subjectRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  subject: { alignItems: 'center', gap: space.lg, paddingTop: LAMP_SPACE + space.xl },
+  subjectText: { gap: space.xxs },
   bucket: {
-    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.lg,
+    minHeight: 60,
     borderRadius: radius.md,
-    paddingVertical: space.lg,
-    paddingHorizontal: space.lg,
-    gap: space.xxs,
-  },
-  pair: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
-  choice: { flex: 1, alignItems: 'center', gap: space.xs, paddingVertical: space.sm },
-  result: { alignItems: 'center', gap: space.sm },
-  neighbours: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
     paddingVertical: space.sm,
-    gap: space.sm,
+    paddingHorizontal: space.lg,
   },
-  neighbour: { gap: space.xxs },
+  swatch: { width: 20, height: 28, borderWidth: 3 },
+  pair: { flexDirection: 'row', gap: space.lg, alignItems: 'flex-start', marginVertical: space.lg },
+  lights: { flexDirection: 'row', gap: space.lg, pointerEvents: 'none' },
+  choice: { flex: 1, alignItems: 'center', gap: space.xs, paddingVertical: space.sm },
+  choiceTitle: { textAlign: 'center', marginTop: space.sm },
+  bigRank: { fontFamily: fontFamily.display, fontSize: 88, lineHeight: 96, letterSpacing: -2 },
+  hung: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.lg,
+    marginTop: LAMP_SPACE,
+    marginBottom: space.md,
+  },
+  // Empty at the top or bottom of the list, so the new book stays in the middle.
+  side: { width: 72 },
+  end: { alignItems: 'flex-end' },
 });

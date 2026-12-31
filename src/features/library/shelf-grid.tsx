@@ -66,11 +66,14 @@ export function WorkLine({
       <Pressable
         onPress={onPress ?? (() => openBook(work.id))}
         accessibilityRole="button"
-        accessibilityLabel={
+        accessibilityLabel={[
           work.author
             ? t('books.openBookBy', { title: work.title, author: work.author })
-            : t('books.openBook', { title: work.title })
-        }
+            : t('books.openBook', { title: work.title }),
+          note,
+        ]
+          .filter(Boolean)
+          .join(', ')}
         style={styles.lineMain}
       >
         <BookCover

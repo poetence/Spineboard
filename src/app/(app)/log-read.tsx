@@ -256,7 +256,7 @@ function LogReadForm({
 
       <View style={styles.dates}>
         <DateField
-          half={!inProgress}
+          half
           label={t('library.startedOn')}
           value={startedOn}
           onChange={setStartedOn}

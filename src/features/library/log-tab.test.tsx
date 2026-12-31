@@ -20,9 +20,10 @@ jest.mock('@/lib/env', () => ({
 }));
 
 it('dates the books it can, and finishes the one you choose', async () => {
-  mockSince = { w1: '2026-12-02' };
+  mockSince = { w1: '2026-12-02', w2: '2026-12-05' };
   await render(<Log />);
-  expect(screen.getAllByText(/^Started/)).toHaveLength(1);
+  expect(screen.getAllByText(/^Started/)).toHaveLength(2);
+  expect(screen.getByRole('button', { name: /^Emma, by An Author, Started/ })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Finish Emma' }));
   expect(router.push).toHaveBeenCalledWith({ pathname: '/log-read', params: { workId: 'w2' } });
 });

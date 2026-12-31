@@ -141,6 +141,13 @@ describe("the log sheet's edition", () => {
     expect((await savedInput('Save')).editionId).toBeNull();
   });
 
+  it.each(['Reading', 'Finished'])('fills the row with the dates when %s', async (status) => {
+    await renderSheet();
+    await fireEvent.press(screen.getByRole('radio', { name: status }));
+    const field = screen.getByRole('button', { name: /^Started: / }).parent!;
+    expect(field).toHaveStyle({ flexGrow: 1 });
+  });
+
   it('refreshes the ranked list, whose cover a read can change', async () => {
     const invalidate = jest.spyOn(client, 'invalidateQueries');
     await renderSheet();

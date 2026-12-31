@@ -116,3 +116,20 @@ it('says where a result stands on your list', async () => {
   ).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Dune Messiah, by Frank Herbert' })).toBeOnTheScreen();
 });
+
+it('knows a new book once you have opened it', async () => {
+  mockMode = 'books';
+  const ref = { source: 'openlibrary', id: 'OL1W' };
+  mockSearch
+    .mockResolvedValueOnce({ ...BOOKS, results: [{ ...BOOKS.results[0], workId: null, ref }] })
+    .mockResolvedValue({ workId: 'w1' });
+  await render(
+    <QueryClientProvider client={client}>
+      <Search />
+    </QueryClientProvider>,
+  );
+  await fireEvent.press(await screen.findByRole('button', { name: 'Dune, by Frank Herbert' }));
+  expect(
+    await screen.findByRole('button', { name: 'Dune, by Frank Herbert, Your #14' }),
+  ).toBeOnTheScreen();
+});

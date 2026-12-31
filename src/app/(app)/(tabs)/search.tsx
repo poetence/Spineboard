@@ -24,8 +24,9 @@ import { formatNumber } from '@/i18n/format';
 import { errorMessage } from '@/lib/error-message';
 import { radius, space, useColors } from '@/theme';
 
+// The provider's id first: a result keeps it when opening the book gives it a work id.
 function resultKey(result: SearchResult): string {
-  return result.workId ?? `${result.ref?.source}:${result.ref?.id}`;
+  return result.ref ? `${result.ref.source}:${result.ref.id}` : (result.workId ?? '');
 }
 
 const SEARCH_ICON: IconName = { ios: 'magnifyingglass', android: 'search', web: 'search' };

@@ -14,6 +14,20 @@ export function ratingFromPosition(x: number, width: number, rtl = false): numbe
   return Math.max(RATING_MIN, halves / 2);
 }
 
+// How far (in points) a finger moves before a touch stops being a tap.
+export const TOUCH_SLOP = 8;
+
+export type RatingGesture = 'tap' | 'drag' | 'scroll';
+
+// What a touch that started on the stars is doing, from how far it has moved. Only sideways
+// movement rates; up and down belongs to the page, which scrolls.
+export function ratingGesture(dx: number, dy: number): RatingGesture {
+  const x = Math.abs(dx);
+  const y = Math.abs(dy);
+  if (Math.max(x, y) < TOUCH_SLOP) return 'tap';
+  return x > y ? 'drag' : 'scroll';
+}
+
 // Accessibility increment/decrement. Stepping below the minimum clears the rating.
 export function stepRating(value: number | null, delta: 1 | -1): number | null {
   if (value === null) return delta > 0 ? RATING_MIN : null;

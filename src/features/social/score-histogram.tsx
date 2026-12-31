@@ -79,7 +79,7 @@ export function ScoreHistogram({ bins }: { bins: number[] }) {
       >
         {BANDS.map((band) => (
           <View key={band.key} style={[styles.band, { flex: band.bins, borderColor: colors.rule }]}>
-            <AppText variant="caption" color="mutedInk" numberOfLines={1}>
+            <AppText variant="caption" color="mutedInk" style={styles.bandText}>
               {t(`ranking.buckets.${band.key}`)}
             </AppText>
           </View>
@@ -115,4 +115,5 @@ const styles = StyleSheet.create({
   },
   bands: { flexDirection: 'row', gap: 2 },
   band: { borderTopWidth: 2, paddingTop: space.xxs, alignItems: 'center' },
+  bandText: { textAlign: 'center' },
 });

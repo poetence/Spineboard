@@ -6,7 +6,13 @@ import { formatNumber } from '@/i18n/format';
 import { haptics } from '@/lib/haptics';
 import { useColors } from '@/theme';
 
-import { ratingFromPosition, starFill, stepRating } from './rating';
+import {
+  type RatingGesture,
+  ratingFromPosition,
+  ratingGesture,
+  starFill,
+  stepRating,
+} from './rating';
 
 const STAR = '★';
 
@@ -69,14 +75,23 @@ export function StarDisplay({ rating, size = 16 }: { rating: number | null; size
   );
 }
 
+// On web, responder events carry the type of the DOM event behind them.
+function isMouse(e: GestureResponderEvent): boolean {
+  return (e.nativeEvent as { type?: string }).type === 'mousedown';
+}
+
 type InputProps = {
   value: number | null;
   onChange: (value: number | null) => void;
   size?: number;
 };
 
-// Tap or drag across the stars to rate in half stars; tap the current rating to clear it.
+// Tap or drag across the stars to rate in half stars; tap the current rating to clear it. A touch
+// that moves up or down is a scroll that happened to start here, and never rates.
 // Screen readers get an adjustable control (swipe up/down by half a star).
+//
+// It claims a touch only when it lands: also asking on every move would take a scroll back from the
+// page halfway through, as a fresh tap.
 //
 // Uses the responder system directly rather than Pressable: on web, Pressable's onPress comes
 // from the DOM click event, which has no locationX. Responder events carry it on every platform.
@@ -84,7 +99,9 @@ export function StarRatingInput({ value, onChange, size = 36 }: InputProps) {
   const { t } = useTranslation();
   const colors = useColors();
   const [width, setWidth] = useState(0);
-  const dragged = useRef(false);
+  const start = useRef({ x: 0, y: 0, mouse: false });
+  // Decided once per touch, when it has moved far enough to tell.
+  const gesture = useRef<RatingGesture>('tap');
   const rtl = I18nManager.isRTL;
 
   // A selection tick for each half-star step, not for every pixel of a drag.
@@ -115,23 +132,30 @@ export function StarRatingInput({ value, onChange, size = 36 }: InputProps) {
       }
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       onStartShouldSetResponder={() => true}
-      onMoveShouldSetResponder={() => true}
-      // Keep the gesture when a parent ScrollView would like it, so dragging rates.
-      onResponderTerminationRequest={() => false}
-      onResponderGrant={() => {
-        dragged.current = false;
+      // Let a parent ScrollView take over, unless this is a drag across the stars.
+      onResponderTerminationRequest={() => gesture.current !== 'drag'}
+      onResponderGrant={(e) => {
+        const { pageX, pageY } = e.nativeEvent;
+        start.current = { x: pageX, y: pageY, mouse: isMouse(e) };
+        gesture.current = 'tap';
       }}
       onResponderMove={(e) => {
+        if (gesture.current === 'tap') {
+          const { pageX, pageY } = e.nativeEvent;
+          const { x, y, mouse } = start.current;
+          // Dragging a mouse never scrolls, so only its sideways movement counts.
+          gesture.current = ratingGesture(pageX - x, mouse ? 0 : pageY - y);
+        }
+        if (gesture.current !== 'drag') return;
         const next = at(e);
-        if (next === null) return;
-        dragged.current = true;
-        if (next !== value) change(next);
+        if (next !== null && next !== value) change(next);
       }}
       onResponderRelease={(e) => {
+        if (gesture.current === 'scroll') return;
         const next = at(e);
         if (next === null) return;
         // A tap on the current rating clears it; the end of a drag never does.
-        change(!dragged.current && next === value ? null : next);
+        change(gesture.current === 'tap' && next === value ? null : next);
       }}
       style={[styles.row, styles.input]}
     >

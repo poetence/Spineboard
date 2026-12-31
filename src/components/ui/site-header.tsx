@@ -15,6 +15,8 @@ const LINKS = [
   { href: '/profile', key: 'profile' },
 ] as const;
 
+// Every link is dismissTo: from a book or a profile it goes back to the tabs already open, where a
+// plain link would start a second copy of them.
 export function SiteHeader() {
   const { t } = useTranslation();
   const colors = useColors();
@@ -22,7 +24,7 @@ export function SiteHeader() {
   return (
     <View role="banner" style={{ backgroundColor: colors.wall }}>
       <View style={styles.bar}>
-        <Link href="/" aria-label={t('nav.homeLink')} style={styles.brand}>
+        <Link dismissTo href="/" aria-label={t('nav.homeLink')} style={styles.brand}>
           <Wordmark />
         </Link>
         <View role="navigation" aria-label={t('nav.main')} style={styles.links}>
@@ -32,6 +34,7 @@ export function SiteHeader() {
               <Link
                 key={href}
                 href={href}
+                dismissTo
                 aria-current={current ? 'page' : undefined}
                 style={[
                   typeScale.bodyStrong,
@@ -48,6 +51,7 @@ export function SiteHeader() {
           })}
           <Link
             href="/log"
+            dismissTo
             aria-current={pathname === '/log' ? 'page' : undefined}
             style={[
               typeScale.bodyStrong,

@@ -23,20 +23,20 @@ export function olCover(id: string | null | undefined): BookCover {
   return id ? { kind: 'openlibrary', id } : null;
 }
 
-// Cloth colors for typographic covers: deep, bookbinding tones that read with paper-colored
-// type. Fixed across light and dark mode, because a cover is an object, not chrome.
+// Cloth colors for typographic covers: deep, bookbinding tones that read with pale type and sit
+// well on both walls. Fixed across light and dark mode, because a cover is an object, not chrome.
 export const CLOTH_COLORS = [
-  '#8E2C24', // oxblood
+  '#8A1F4D', // berry
+  '#5B3A8C', // violet
+  '#2F4F7A', // ink blue
+  '#1F5460', // teal
+  '#7F3D22', // rust
+  '#6A2A66', // plum
   '#2E4B3C', // bottle green
-  '#7A5A1E', // old gilt
-  '#8A4A3B', // faded brick
-  '#26384A', // ink blue
-  '#4A3A52', // plum
-  '#3F4A2E', // moss
-  '#5A2E3A', // claret
+  '#6B2532', // claret
 ] as const;
 
-export const COVER_INK = '#F5EFE3';
+export const COVER_INK = '#F7EEF4';
 
 // FNV-1a: tiny, stable across platforms, good enough to spread titles over a few colors.
 export function hashString(value: string): number {

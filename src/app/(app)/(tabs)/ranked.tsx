@@ -27,7 +27,7 @@ export default function Ranked() {
   if (ranked.isPending || read.isPending) {
     return (
       <Screen centered>
-        <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+        <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
       </Screen>
     );
   }
@@ -81,7 +81,7 @@ export default function Ranked() {
                     cover={olCover(work.cover_id)}
                     width={76}
                   />
-                  <AppText variant="caption" color="oxblood">
+                  <AppText variant="caption" color="accent">
                     {t('ranking.rank')}
                   </AppText>
                 </Pressable>
@@ -98,7 +98,7 @@ export default function Ranked() {
         />
       ) : (
         <View style={styles.section}>
-          <AppText variant="caption" color="fadedInk">
+          <AppText variant="caption" color="mutedInk">
             {toGo > 0
               ? t('ranking.scoresSoon', { count: toGo, formatted: formatNumber(toGo) })
               : t('ranking.scoresRelative')}

@@ -12,14 +12,14 @@ type Props = {
   underHeader?: boolean;
 };
 
-// Page wrapper: paper background, safe areas, readable max width, keyboard avoidance.
+// Page wrapper: wall background, safe areas, readable max width, keyboard avoidance.
 export function Screen({ children, scroll = true, centered = false, underHeader = false }: Props) {
   const colors = useColors();
   const body = <View style={[styles.column, centered && styles.centered]}>{children}</View>;
   return (
     <SafeAreaView
       edges={underHeader ? ['left', 'right', 'bottom'] : undefined}
-      style={[styles.flex, { backgroundColor: colors.paper }]}
+      style={[styles.flex, { backgroundColor: colors.wall }]}
     >
       <KeyboardAvoidingView
         style={styles.flex}

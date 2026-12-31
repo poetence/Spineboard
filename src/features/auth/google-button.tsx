@@ -49,10 +49,10 @@ export function GoogleButton({
           <Image source={G} style={styles.mark} contentFit="contain" accessible={false} />
         )}
         <AppText
-          variant="label"
+          variant="bodyStrong"
           style={{
             color: brand.text,
-            fontFamily: googleSans ? 'GoogleSans_500Medium' : fontFamily.bodyMedium,
+            fontFamily: googleSans ? 'GoogleSans_500Medium' : fontFamily.bodySemiBold,
           }}
         >
           {label}
@@ -65,7 +65,7 @@ export function GoogleButton({
 const styles = StyleSheet.create({
   base: {
     minHeight: 48,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     borderWidth: 1,
     paddingHorizontal: space.xl,
     justifyContent: 'center',

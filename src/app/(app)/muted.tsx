@@ -41,7 +41,7 @@ export default function MutedAccounts() {
   }
   return (
     <Screen underHeader>
-      <AppText color="fadedInk">{t('social.mutedExplainer')}</AppText>
+      <AppText color="mutedInk">{t('social.mutedExplainer')}</AppText>
       {unmute.error ? <FormMessage message={errorMessage(t, unmute.error)} /> : null}
       {people.map((person) => (
         <PersonRow key={person.id} person={person}>

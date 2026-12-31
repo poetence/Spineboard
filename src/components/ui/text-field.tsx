@@ -27,13 +27,13 @@ export function TextField({ label, error, hint, ...inputProps }: Props) {
         accessibilityLabelledBy={`${id}-label`}
         accessibilityHint={message ?? undefined}
         aria-invalid={Boolean(error)}
-        placeholderTextColor={colors.fadedInk}
+        placeholderTextColor={colors.mutedInk}
         style={[
           typeScale.body,
           styles.input,
           {
             color: colors.ink,
-            backgroundColor: colors.shelf,
+            backgroundColor: colors.surface,
             borderColor: error ? colors.danger : colors.outline,
           },
         ]}
@@ -41,7 +41,7 @@ export function TextField({ label, error, hint, ...inputProps }: Props) {
       {message ? (
         <AppText
           variant="caption"
-          color={error ? 'danger' : 'fadedInk'}
+          color={error ? 'danger' : 'mutedInk'}
           accessibilityLiveRegion={error ? 'polite' : 'none'}
         >
           {message}

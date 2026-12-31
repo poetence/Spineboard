@@ -47,10 +47,13 @@ export function DateField({ label, value, onChange, min, max, clearable = true, 
           accessibilityState={{ expanded: open }}
           style={[
             styles.button,
-            { backgroundColor: colors.shelf, borderColor: error ? colors.danger : colors.outline },
+            {
+              backgroundColor: colors.surface,
+              borderColor: error ? colors.danger : colors.outline,
+            },
           ]}
         >
-          <AppText color={value ? 'ink' : 'fadedInk'}>{display}</AppText>
+          <AppText color={value ? 'ink' : 'mutedInk'}>{display}</AppText>
         </Pressable>
         {clearable && value ? (
           <Pressable
@@ -59,7 +62,7 @@ export function DateField({ label, value, onChange, min, max, clearable = true, 
             accessibilityLabel={t('dates.clearLabel', { label })}
             hitSlop={8}
           >
-            <AppText variant="label" color="oxblood">
+            <AppText variant="label" color="accent">
               {t('dates.clear')}
             </AppText>
           </Pressable>
@@ -120,7 +123,7 @@ function Calendar({
   });
 
   return (
-    <View style={[styles.calendar, { borderColor: colors.rule, backgroundColor: colors.shelf }]}>
+    <View style={[styles.calendar, { borderColor: colors.rule, backgroundColor: colors.surface }]}>
       <View style={styles.header}>
         <NavButton
           label={t('dates.previousMonth')}
@@ -140,7 +143,7 @@ function Calendar({
       </View>
       <View style={styles.week} importantForAccessibility="no-hide-descendants">
         {weekdayNames.map((name, i) => (
-          <AppText key={i} variant="caption" color="fadedInk" style={styles.cellText}>
+          <AppText key={i} variant="caption" color="mutedInk" style={styles.cellText}>
             {name}
           </AppText>
         ))}
@@ -164,13 +167,13 @@ function Calendar({
                 <View
                   style={[
                     styles.day,
-                    selected && { backgroundColor: colors.oxblood },
-                    !selected && iso === today && { borderColor: colors.oxblood, borderWidth: 1 },
+                    selected && { backgroundColor: colors.accent },
+                    !selected && iso === today && { borderColor: colors.accent, borderWidth: 1 },
                   ]}
                 >
                   <AppText
                     variant="label"
-                    color={selected ? 'onOxblood' : disabled ? 'rule' : 'ink'}
+                    color={selected ? 'onAccent' : disabled ? 'rule' : 'ink'}
                     style={styles.dayText}
                     // Grows with the text size up to where two digits still fit the day's circle.
                     maxFontSizeMultiplier={1.5}

@@ -32,12 +32,12 @@ export default function Profile() {
       <ProfileHeader profile={{ ...profile, username: profile.username }} showCounts>
         <View style={styles.row}>
           {read === undefined ? null : (
-            <AppText variant="label" color="fadedInk">
+            <AppText variant="label" color="mutedInk">
               {t('profile.booksRead', { count: read, formatted: formatNumber(read) })}
             </AppText>
           )}
           {rankedCount === undefined ? null : (
-            <AppText variant="label" color="fadedInk">
+            <AppText variant="label" color="mutedInk">
               {t('profile.booksRanked', {
                 count: rankedCount,
                 formatted: formatNumber(rankedCount),

@@ -10,19 +10,23 @@ const GRAPHIC = 3;
 type Key = keyof Colors;
 
 const textOn: [Key, Key[]][] = [
-  ['ink', ['paper', 'shelf']],
-  ['fadedInk', ['paper', 'shelf']],
-  ['oxblood', ['paper', 'shelf']],
-  ['danger', ['paper', 'shelf']],
-  ['bottleGreen', ['paper', 'shelf']], // success messages
-  ['onOxblood', ['oxblood']], // primary buttons, selected chips and dates
-  ['paper', ['bottleGreen', 'oxblood', 'fadedBrick']], // avatar initials
+  ['ink', ['wall', 'surface', 'raised']], // raised: secondary buttons, the selected segment
+  ['mutedInk', ['wall', 'surface', 'track']], // track: the other segments
+  ['accent', ['wall', 'surface']],
+  ['danger', ['wall', 'surface']],
+  ['success', ['wall', 'surface']],
+  ['loved', ['wall', 'surface']], // scores and bucket headings
+  ['fine', ['wall', 'surface']],
+  ['disliked', ['wall', 'surface']],
+  ['onAccent', ['accent', 'danger']], // primary and danger buttons, selected chips and dates
+  ['wall', ['loved', 'fine', 'disliked', 'ink']], // avatar initials, rank chips
+  ['onBar', ['bar']],
+  ['onBarActive', ['bar']],
 ];
 const graphicOn: [Key, Key[]][] = [
-  ['gilt', ['paper', 'shelf']], // filled stars
-  ['oxblood', ['paper', 'shelf']], // histogram bars, focus and selection borders
-  ['outline', ['paper', 'shelf']], // text field, date field and switch outlines
-  ['ink', ['paper', 'shelf']], // secondary button and checkbox borders
+  ['accent', ['wall', 'surface']], // filled stars, histogram bars, focus and selection borders
+  ['outline', ['wall', 'surface', 'track']], // field, switch and selected segment outlines
+  ['ink', ['wall', 'surface']], // checkbox borders
 ];
 
 describe.each(Object.keys(palette) as ColorScheme[])('%s palette', (scheme) => {
@@ -42,7 +46,7 @@ describe.each(Object.keys(palette) as ColorScheme[])('Google button, %s', (schem
   it('label meets 4.5:1 on its fill', () =>
     expect(contrastRatio(google.text, google.fill)).toBeGreaterThanOrEqual(TEXT));
   it('outline meets 3:1 on the page', () =>
-    expect(contrastRatio(google.stroke, palette[scheme].paper)).toBeGreaterThanOrEqual(GRAPHIC));
+    expect(contrastRatio(google.stroke, palette[scheme].wall)).toBeGreaterThanOrEqual(GRAPHIC));
 });
 
 it.each(CLOTH_COLORS)('typographic cover text reads on %s', (cloth) => {

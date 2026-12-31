@@ -34,7 +34,7 @@ export function FeedCard({ item, viewerId }: { item: FeedItem; viewerId: string 
       <View style={[styles.card, styles.followRow, { borderColor: colors.rule }]}>
         <Avatar name={actor} path={item.actor.avatar_path} size={32} />
         <AppText style={styles.flex}>{t('feed.followed', { actor, subject })}</AppText>
-        <AppText variant="caption" color="fadedInk">
+        <AppText variant="caption" color="mutedInk">
           {when}
         </AppText>
         <Pressable
@@ -65,7 +65,7 @@ export function FeedCard({ item, viewerId }: { item: FeedItem; viewerId: string 
         <AppText variant="label" style={styles.flex} numberOfLines={2}>
           {verb}
         </AppText>
-        <AppText variant="caption" color="fadedInk">
+        <AppText variant="caption" color="mutedInk">
           {when}
         </AppText>
       </Pressable>
@@ -93,7 +93,7 @@ export function FeedCard({ item, viewerId }: { item: FeedItem; viewerId: string 
               {work.title}
             </AppText>
             {work.author ? (
-              <AppText color="fadedInk" numberOfLines={1}>
+              <AppText color="mutedInk" numberOfLines={1}>
                 {work.author}
               </AppText>
             ) : null}
@@ -101,7 +101,7 @@ export function FeedCard({ item, viewerId }: { item: FeedItem; viewerId: string 
 
           {item.ranked ? (
             <View style={[styles.chip, { backgroundColor: colors.ink }]}>
-              <AppText variant="label" style={{ color: colors.paper }}>
+              <AppText variant="label" style={{ color: colors.wall }}>
                 {item.ranked.score !== null
                   ? t('feed.rankScore', {
                       rank: formatNumber(item.ranked.rank),
@@ -112,14 +112,14 @@ export function FeedCard({ item, viewerId }: { item: FeedItem; viewerId: string 
             </View>
           ) : null}
           {item.ranked ? (
-            <AppText variant="caption" color="fadedInk">
+            <AppText variant="caption" color="mutedInk">
               {t(`ranking.buckets.${item.ranked.bucket}`)}
             </AppText>
           ) : null}
 
           {item.read?.rating ? <StarDisplay rating={item.read.rating} size={16} /> : null}
           {item.read?.is_reread && item.type === 'finished_read' ? (
-            <AppText variant="caption" color="fadedInk">
+            <AppText variant="caption" color="mutedInk">
               {t('feed.reread')}
             </AppText>
           ) : null}
@@ -142,7 +142,7 @@ export function FeedCard({ item, viewerId }: { item: FeedItem; viewerId: string 
               hitSlop={space.sm}
               style={styles.reportLink}
             >
-              <AppText variant="caption" color="fadedInk">
+              <AppText variant="caption" color="mutedInk">
                 {t('report.action')}
               </AppText>
             </Pressable>
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
   },
   review: { gap: space.xs },
   reportLink: { alignSelf: 'flex-end' },

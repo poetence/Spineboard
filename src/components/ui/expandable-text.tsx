@@ -31,7 +31,7 @@ export function ExpandableText({ text, collapsedLines = 6, minLengthToCollapse =
           hitSlop={8}
           style={styles.toggle}
         >
-          <AppText variant="label" color="oxblood">
+          <AppText variant="label" color="accent">
             {expanded ? t('common.showLess') : t('common.showMore')}
           </AppText>
         </Pressable>

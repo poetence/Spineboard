@@ -4,7 +4,7 @@ import { radius, space, useColors } from '@/theme';
 
 import { AppText } from './app-text';
 
-// A pill-shaped two-or-three-way switch (tabs within a screen).
+// A two-or-three-way switch (tabs within a screen).
 export function Segmented<T extends string>({
   options,
   value,
@@ -16,7 +16,7 @@ export function Segmented<T extends string>({
 }) {
   const colors = useColors();
   return (
-    <View style={[styles.segmented, { borderColor: colors.outline }]} accessibilityRole="tablist">
+    <View style={[styles.segmented, { backgroundColor: colors.track }]} accessibilityRole="tablist">
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -25,9 +25,13 @@ export function Segmented<T extends string>({
             onPress={() => onChange(option.value)}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            style={[styles.segment, selected && { backgroundColor: colors.ink }]}
+            style={[
+              styles.segment,
+              // The outline marks the choice for anyone who can't tell the two fills apart.
+              selected && { backgroundColor: colors.raised, borderColor: colors.outline },
+            ]}
           >
-            <AppText variant="label" style={{ color: selected ? colors.paper : colors.ink }}>
+            <AppText variant="label" color={selected ? 'ink' : 'mutedInk'} style={styles.label}>
               {option.label}
             </AppText>
           </Pressable>
@@ -40,16 +44,19 @@ export function Segmented<T extends string>({
 const styles = StyleSheet.create({
   segmented: {
     flexDirection: 'row',
-    borderWidth: 1,
-    borderRadius: radius.pill,
-    padding: space.xxs,
+    borderRadius: radius.md,
+    padding: space.xs,
   },
   segment: {
     flex: 1,
     alignItems: 'center',
     paddingVertical: space.sm,
-    borderRadius: radius.pill,
+    paddingHorizontal: space.xs,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    borderRadius: radius.sm,
     minHeight: 40,
     justifyContent: 'center',
   },
+  label: { textAlign: 'center' },
 });

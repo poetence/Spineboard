@@ -31,7 +31,7 @@ export default function BookDetail() {
   if (work.isPending) {
     return (
       <Screen underHeader centered>
-        <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+        <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
       </Screen>
     );
   }
@@ -82,13 +82,13 @@ function BookDetailBody({ work }: { work: Work }) {
             {work.title}
           </AppText>
           {work.subtitle ? (
-            <AppText variant="quote" color="fadedInk" style={styles.center}>
+            <AppText variant="lead" color="mutedInk" style={styles.center}>
               {work.subtitle}
             </AppText>
           ) : null}
           {work.authors.length > 0 ? <AuthorLinks authors={work.authors} /> : null}
           {work.first_published_year ? (
-            <AppText variant="caption" color="fadedInk" style={styles.center}>
+            <AppText variant="caption" color="mutedInk" style={styles.center}>
               {t('books.firstPublished', { year: work.first_published_year })}
             </AppText>
           ) : null}
@@ -100,13 +100,13 @@ function BookDetailBody({ work }: { work: Work }) {
 
       {summary ? (
         <View style={styles.section}>
-          <AppText variant="label" color="fadedInk">
+          <AppText variant="label" color="mutedInk">
             {t('books.selectedEdition')}
           </AppText>
           <AppText variant="bodyStrong">{summary.heading || t('books.unknownEdition')}</AppText>
-          {summary.publisher ? <AppText color="fadedInk">{summary.publisher}</AppText> : null}
+          {summary.publisher ? <AppText color="mutedInk">{summary.publisher}</AppText> : null}
           {summary.details ? (
-            <AppText variant="caption" color="fadedInk">
+            <AppText variant="caption" color="mutedInk">
               {summary.details}
             </AppText>
           ) : null}
@@ -186,14 +186,14 @@ function CoverChoice({
   const setCover = useSetCover();
   if (isChosen) {
     return (
-      <AppText variant="caption" color="fadedInk">
+      <AppText variant="caption" color="mutedInk">
         {t('books.isYourCover')}
       </AppText>
     );
   }
   if (!shelved) {
     return (
-      <AppText variant="caption" color="fadedInk">
+      <AppText variant="caption" color="mutedInk">
         {t('books.shelveToUseCover')}
       </AppText>
     );
@@ -218,12 +218,12 @@ function YourCover({ workId, edition }: { workId: string; edition: Edition }) {
   const summary = editionSummary(t, edition);
   return (
     <View style={styles.section}>
-      <AppText variant="label" color="fadedInk">
+      <AppText variant="label" color="mutedInk">
         {t('books.yourCover')}
       </AppText>
       <AppText variant="bodyStrong">{summary.heading || t('books.unknownEdition')}</AppText>
-      {summary.publisher ? <AppText color="fadedInk">{summary.publisher}</AppText> : null}
-      <AppText variant="caption" color="fadedInk">
+      {summary.publisher ? <AppText color="mutedInk">{summary.publisher}</AppText> : null}
+      <AppText variant="caption" color="mutedInk">
         {t('books.isYourCover')}
       </AppText>
       <View style={styles.coverAction}>
@@ -243,7 +243,7 @@ function AuthorLinks({ authors }: { authors: Work['authors'] }) {
   const { t } = useTranslation();
   return (
     <View style={styles.authors}>
-      <AppText color="fadedInk">{t('books.by')}</AppText>
+      <AppText color="mutedInk">{t('books.by')}</AppText>
       {authors.map((author, i) => (
         <Pressable
           key={author.id}
@@ -252,7 +252,7 @@ function AuthorLinks({ authors }: { authors: Work['authors'] }) {
           accessibilityLabel={t('books.authorLink', { name: author.name })}
           hitSlop={6}
         >
-          <AppText color="oxblood" variant="bodyStrong">
+          <AppText color="accent" variant="bodyStrong">
             {author.name}
             {i < authors.length - 1 ? ',' : ''}
           </AppText>

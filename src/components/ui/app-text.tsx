@@ -1,4 +1,4 @@
-import { Text, type TextProps } from 'react-native';
+import { I18nManager, StyleSheet, Text, type TextProps } from 'react-native';
 
 import { type Colors, type TypeVariant, typeScale, useColors } from '@/theme';
 
@@ -12,7 +12,15 @@ export function AppText({ variant = 'body', color = 'ink', style, ...props }: Pr
   return (
     <Text
       {...props}
-      style={[typeScale[variant], { color: colors[color], textAlign: 'auto' }, style]}
+      style={[
+        typeScale[variant],
+        // Tight display spacing would pull joined scripts like Arabic apart or together.
+        I18nManager.isRTL && styles.rtl,
+        { color: colors[color], textAlign: 'auto' },
+        style,
+      ]}
     />
   );
 }
+
+const styles = StyleSheet.create({ rtl: { letterSpacing: 0 } });

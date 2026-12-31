@@ -35,19 +35,19 @@ export function ShelfPicker({ value, onChange, busy = false }: Props) {
             style={({ pressed }) => [
               styles.chip,
               {
-                backgroundColor: selected ? colors.oxblood : 'transparent',
-                borderColor: selected ? colors.oxblood : colors.rule,
+                backgroundColor: selected ? colors.accent : 'transparent',
+                borderColor: selected ? colors.accent : colors.outline,
                 opacity: pressed ? 0.7 : 1,
               },
             ]}
           >
-            <AppText variant="label" color={selected ? 'onOxblood' : 'ink'}>
+            <AppText variant="label" color={selected ? 'onAccent' : 'ink'}>
               {t(`library.shelves.${status}`)}
             </AppText>
           </Pressable>
         );
       })}
-      {busy ? <ActivityIndicator color={colors.oxblood} /> : null}
+      {busy ? <ActivityIndicator color={colors.accent} /> : null}
     </View>
   );
 }
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },
   chip: {
     borderWidth: 1,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     minHeight: 40,

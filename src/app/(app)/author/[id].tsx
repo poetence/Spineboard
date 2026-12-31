@@ -24,7 +24,7 @@ export default function AuthorPage() {
   if (author.isPending) {
     return (
       <Screen underHeader centered>
-        <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+        <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
       </Screen>
     );
   }
@@ -67,7 +67,7 @@ function AuthorBody({ author }: { author: Author }) {
         {photo && !photoFailed ? (
           <Image
             source={{ uri: photo }}
-            style={[styles.photo, { backgroundColor: colors.shelf }]}
+            style={[styles.photo, { backgroundColor: colors.surface }]}
             contentFit="cover"
             cachePolicy="disk"
             onError={() => setPhotoFailed(true)}
@@ -92,7 +92,7 @@ function AuthorBody({ author }: { author: Author }) {
         <AppText variant="heading" accessibilityRole="header">
           {t('author.worksTitle')}
         </AppText>
-        <AppText variant="caption" color="fadedInk">
+        <AppText variant="caption" color="mutedInk">
           {t('author.worksBody', { name: author.name })}
         </AppText>
         <View style={styles.grid} onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}>

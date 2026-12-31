@@ -43,7 +43,7 @@ export default function PersonScreen() {
   if (profile.isPending) {
     return (
       <Screen centered underHeader>
-        <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+        <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
       </Screen>
     );
   }
@@ -77,7 +77,7 @@ function Person({ profile }: { profile: PublicProfile }) {
     <Screen underHeader>
       <ProfileHeader profile={profile} showCounts={canView}>
         {relationship.data?.followsMe === 'accepted' ? (
-          <AppText variant="caption" color="fadedInk">
+          <AppText variant="caption" color="mutedInk">
             {t('social.followsYou')}
           </AppText>
         ) : null}
@@ -133,7 +133,7 @@ function Ranked({ userId }: { userId: string }) {
     return <LoadError error={ranked.error} onRetry={() => void ranked.refetch()} />;
   }
   if (!ranked.data || ranked.data.length === 0) {
-    return <AppText color="fadedInk">{t('social.nothingRanked')}</AppText>;
+    return <AppText color="mutedInk">{t('social.nothingRanked')}</AppText>;
   }
   return <RankedList books={ranked.data} />;
 }
@@ -205,7 +205,7 @@ function TextAction({
       accessibilityHint={hint}
       hitSlop={space.sm}
     >
-      <AppText variant="label" color={danger ? 'danger' : 'fadedInk'}>
+      <AppText variant="label" color={danger ? 'danger' : 'mutedInk'}>
         {label}
       </AppText>
     </Pressable>

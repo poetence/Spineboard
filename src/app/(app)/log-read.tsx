@@ -46,7 +46,7 @@ export default function LogReadScreen() {
   if (work.isPending || reads.isPending || shelf.isPending) {
     return (
       <Screen centered underHeader>
-        <ActivityIndicator color={colors.oxblood} accessibilityLabel={t('common.loading')} />
+        <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
       </Screen>
     );
   }
@@ -233,7 +233,7 @@ function LogReadForm({
             {work.title}
           </AppText>
           {work.authors[0] ? (
-            <AppText color="fadedInk" numberOfLines={1}>
+            <AppText color="mutedInk" numberOfLines={1}>
               {work.authors.map((a) => a.name).join(', ')}
             </AppText>
           ) : null}
@@ -254,12 +254,12 @@ function LogReadForm({
                 style={[
                   styles.segment,
                   {
-                    backgroundColor: selected ? colors.oxblood : colors.shelf,
-                    borderColor: selected ? colors.oxblood : colors.outline,
+                    backgroundColor: selected ? colors.accent : colors.surface,
+                    borderColor: selected ? colors.accent : colors.outline,
                   },
                 ]}
               >
-                <AppText variant="label" color={selected ? 'onOxblood' : 'ink'}>
+                <AppText variant="label" color={selected ? 'onAccent' : 'ink'}>
                   {t(`library.readStatus.${s}`)}
                 </AppText>
               </Pressable>
@@ -288,7 +288,7 @@ function LogReadForm({
         <View style={styles.section}>
           <AppText variant="label">{t('library.rating')}</AppText>
           <StarRatingInput value={rating} onChange={setRating} />
-          <AppText variant="caption" color="fadedInk">
+          <AppText variant="caption" color="mutedInk">
             {t('library.ratingHint')}
           </AppText>
         </View>
@@ -325,7 +325,7 @@ function LogReadForm({
         <View style={styles.section}>
           <AppText variant="label">{t('library.edition')}</AppText>
           <View style={[styles.editionBox, { borderColor: colors.rule }]}>
-            <AppText color={edition ? 'ink' : 'fadedInk'} style={styles.flex}>
+            <AppText color={edition ? 'ink' : 'mutedInk'} style={styles.flex}>
               {edition
                 ? editionSummary(t, edition).heading || t('books.unknownEdition')
                 : t('library.anyEdition')}
@@ -336,7 +336,7 @@ function LogReadForm({
               accessibilityState={{ expanded: choosingEdition }}
               hitSlop={8}
             >
-              <AppText variant="label" color="oxblood">
+              <AppText variant="label" color="accent">
                 {choosingEdition ? t('common.done') : t('library.changeEdition')}
               </AppText>
             </Pressable>
@@ -393,9 +393,9 @@ function ToggleRow({
   return (
     <View style={styles.toggle}>
       <View style={styles.flex}>
-        <AppText color={disabled ? 'fadedInk' : 'ink'}>{label}</AppText>
+        <AppText color={disabled ? 'mutedInk' : 'ink'}>{label}</AppText>
         {hint ? (
-          <AppText variant="caption" color="fadedInk">
+          <AppText variant="caption" color="mutedInk">
             {hint}
           </AppText>
         ) : null}
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
   segments: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
   segment: {
     borderWidth: 1,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     minHeight: 40,

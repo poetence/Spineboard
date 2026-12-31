@@ -30,7 +30,7 @@ export function PersonRow({ person, children }: { person: PersonSummary; childre
             {name}
           </AppText>
           {person.display_name ? (
-            <AppText variant="caption" color="fadedInk" numberOfLines={1}>
+            <AppText variant="caption" color="mutedInk" numberOfLines={1}>
               @{person.username}
             </AppText>
           ) : null}

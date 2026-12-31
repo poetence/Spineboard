@@ -47,7 +47,7 @@ export function ShelfGrid({
               <BookCover
                 title={work.title}
                 author={work.author}
-                cover={olCover(work.default_cover_id)}
+                cover={olCover(work.cover_id)}
                 width={coverWidth}
               />
               {badges?.[i] ? (
@@ -96,7 +96,7 @@ export function WorkLine({
         <BookCover
           title={work.title}
           author={work.author}
-          cover={olCover(work.default_cover_id)}
+          cover={olCover(work.cover_id)}
           width={48}
         />
         <View style={styles.lineText}>

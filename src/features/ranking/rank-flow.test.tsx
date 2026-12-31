@@ -61,7 +61,7 @@ jest.mock('expo-router', () => ({
 const work = (id: string, title: string) => ({
   id,
   title,
-  default_cover_id: null,
+  cover_id: null,
   author: null,
 });
 

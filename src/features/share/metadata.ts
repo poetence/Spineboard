@@ -152,7 +152,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function fetchPersonBook(username: string, workId: string) {
   const person = await fetchPerson(username);
   if (!person || !UUID.test(workId)) return { person, book: null, take: null };
-  const [works, ranked, reads] = await Promise.all([
+  const [works, ranked, reads, shelves] = await Promise.all([
     rest<{
       title: string;
       default_cover_id: string | null;
@@ -165,6 +165,10 @@ export async function fetchPersonBook(username: string, workId: string) {
       `reads?select=rating,review,has_spoilers&user_id=eq.${person.id}&work_id=eq.${workId}` +
         '&status=eq.finished&order=finished_on.desc.nullslast&limit=1',
     ),
+    // Their copy's cover (computed: their shelf's edition, else the book's default).
+    rest<{ cover: string | null }>(
+      `shelf_entries?select=cover:user_cover_id&user_id=eq.${person.id}&work_id=eq.${workId}`,
+    ),
   ]);
   const work = works[0];
   const book = work
@@ -172,7 +176,7 @@ export async function fetchPersonBook(username: string, workId: string) {
         title: work.title,
         author:
           [...work.work_authors].sort((a, b) => a.position - b.position)[0]?.authors?.name ?? null,
-        coverId: work.default_cover_id,
+        coverId: shelves[0]?.cover ?? work.default_cover_id,
       }
     : null;
   const rank = ranked[0];

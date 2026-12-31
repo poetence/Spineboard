@@ -78,7 +78,7 @@ export default function Ranked() {
                   <BookCover
                     title={work.title}
                     author={work.author}
-                    cover={olCover(work.default_cover_id)}
+                    cover={olCover(work.cover_id)}
                     width={76}
                   />
                   <AppText variant="caption" color="oxblood">

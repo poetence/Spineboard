@@ -12,7 +12,7 @@ import { useUserId } from '@/features/auth/auth-provider';
 import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
 import { useWork } from '@/features/books/queries';
-import { useReadsForWork } from '@/features/library/queries';
+import { useOwnerCover, useReadsForWork } from '@/features/library/queries';
 import { readDateLine } from '@/features/library/read-row';
 import { ReviewText } from '@/features/library/review-text';
 import { StarDisplay } from '@/features/library/stars';
@@ -46,6 +46,8 @@ export default function PersonBookScreen() {
   const userId = profile.data?.id ?? null;
   const ranked = useRankedBooks(userId);
   const reads = useReadsForWork(userId, workId ?? '');
+  // Their copy's cover (optional: the book's default meanwhile, or if it fails).
+  const cover = useOwnerCover(userId, workId ?? '');
 
   // A failed load with nothing cached says so and offers a retry, never "not found" or "nothing
   // yet". (The ranked list and reads only load once the person is known.)
@@ -109,7 +111,7 @@ export default function PersonBookScreen() {
         <BookCover
           title={book.title}
           author={author}
-          cover={olCover(book.default_cover_id)}
+          cover={olCover(cover.data ?? book.default_cover_id)}
           width={160}
         />
         <AppText variant="title" style={styles.center} accessibilityRole="header">

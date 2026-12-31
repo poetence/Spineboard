@@ -92,6 +92,20 @@ describe('share metadata lookups', () => {
     });
   });
 
+  it("previews a person's book with the cover they chose", async () => {
+    const respond = (body: unknown) => ({ ok: true, json: async () => body });
+    global.fetch = jest.fn(async (url: string) => {
+      if (url.includes('/profiles?')) return respond([{ id: 'a', ...ada }]);
+      if (url.includes('/works?')) {
+        return respond([{ title: 'White Nights', default_cover_id: 'default', work_authors: [] }]);
+      }
+      if (url.includes('/shelf_entries?')) return respond([{ cover: 'penguin' }]);
+      return respond([]);
+    }) as unknown as typeof fetch;
+    const { book } = await fetchPersonBook('ada', '00000000-0000-0000-0000-000000000001');
+    expect(book?.coverId).toBe('penguin');
+  });
+
   it('ignores a response that is not a list', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,

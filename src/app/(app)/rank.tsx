@@ -7,7 +7,8 @@ import { LoadError } from '@/components/ui/load-error';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { useWork } from '@/features/books/queries';
-import { useMyReadsForWork } from '@/features/library/queries';
+import { useUserId } from '@/features/auth/auth-provider';
+import { useMyReadsForWork, useOwnerCover } from '@/features/library/queries';
 import { useMyRankedBooks, useRankingVersion } from '@/features/ranking/queries';
 import { RankFlow } from '@/features/ranking/rank-flow';
 import { useColors } from '@/theme';
@@ -20,6 +21,8 @@ export default function RankScreen() {
   const ranked = useMyRankedBooks();
   const version = useRankingVersion();
   const reads = useMyReadsForWork(workId);
+  // The cover you chose for it (optional: the book's default until it loads).
+  const cover = useOwnerCover(useUserId(), workId);
 
   // Keep the flow mounted once we have data: a failed background refetch (TanStack keeps the
   // old data and sets isError) must not throw away the user's answers or their result.
@@ -71,7 +74,7 @@ export default function RankScreen() {
       subject={{
         id: work.data.id,
         title: work.data.title,
-        default_cover_id: work.data.default_cover_id,
+        cover_id: cover.data ?? work.data.default_cover_id,
         author: work.data.authors[0]?.name ?? null,
       }}
       ranked={ranked.data}

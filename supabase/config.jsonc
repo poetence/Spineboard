@@ -550,6 +550,11 @@
       "verify_jwt": true,
       "entrypoint": "./functions/set-shelf/index.ts",
     },
+    "set-cover": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/set-cover/index.ts",
+    },
     "log-read": {
       "enabled": true,
       "verify_jwt": true,

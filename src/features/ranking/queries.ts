@@ -7,6 +7,7 @@ import {
   type RawWork,
   toSummary,
   useShelf,
+  OWNER_COVER,
   WORK_SUMMARY,
   type WorkSummary,
 } from '@/features/library/queries';
@@ -39,6 +40,7 @@ type RankedRow = {
   overall_rank: number;
   bucket_size: number;
   score: number | null;
+  cover: string | null;
   works: RawWork | null;
 };
 
@@ -50,7 +52,9 @@ export function useRankedBooks(userId: string | null) {
     queryFn: async (): Promise<RankedBook[]> => {
       const { data, error } = await supabase
         .from('ranked_books')
-        .select(`work_id, bucket, position, overall_rank, bucket_size, score, ${WORK_SUMMARY}`)
+        .select(
+          `work_id, bucket, position, overall_rank, bucket_size, score, ${OWNER_COVER}, ${WORK_SUMMARY}`,
+        )
         .eq('user_id', userId as string)
         .order('overall_rank')
         .returns<RankedRow[]>();
@@ -65,7 +69,7 @@ export function useRankedBooks(userId: string | null) {
                 overallRank: row.overall_rank,
                 bucketSize: row.bucket_size,
                 score: row.score === null ? null : Number(row.score),
-                work: toSummary(row.works),
+                work: toSummary(row.works, row.cover),
               },
             ]
           : [],

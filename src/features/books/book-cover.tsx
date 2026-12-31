@@ -17,7 +17,7 @@ type Props = {
   flat?: boolean;
 };
 
-const ASPECT = 1.5; // height / width of a typical trade book
+export const COVER_ASPECT = 1.5; // height / width of a typical trade book
 
 // A book cover hung on the wall: square corners, a thin edge and a shadow. Falls back to a typographic
 // cover when there's no image or it fails to load, so grids never show a grey box.
@@ -41,7 +41,7 @@ export function BookCover({ title, author, cover, width, flat = false }: Props) 
         styles.frame,
         {
           width,
-          height: Math.round(width * ASPECT),
+          height: Math.round(width * COVER_ASPECT),
           backgroundColor: colors.surface,
           boxShadow: flat ? undefined : width > 90 ? look.large : look.small,
         },

@@ -1,5 +1,8 @@
 import { CLOTH_COLORS, COVER_INK } from '@/features/books/covers';
 
+import { MIDDLE_STOP, SPILL } from '@/components/ui/spotlight';
+import { COVER_ASPECT } from '@/features/books/book-cover';
+
 import { contrastRatio } from './contrast';
 import { type ColorScheme, type Colors, palette, providerBrand, spotlightLook } from './tokens';
 
@@ -68,6 +71,12 @@ describe.each(Object.keys(palette) as ColorScheme[])('text over the light, %s', 
   it.each(['ink', 'mutedInk', 'loved', 'fine', 'disliked'] as const)('%s meets 4.5:1', (key) =>
     expect(contrastRatio(colors[key], lit)).toBeGreaterThanOrEqual(TEXT),
   );
+});
+
+// The narrowest lit cover is half of a 320pt phone's column; its title starts 12pt below it.
+it.each([128, 140, 150, 180])('text under a %ipt lit cover is on the outer half', (width) => {
+  const half = (width * COVER_ASPECT) / 2;
+  expect((half + 12) / (half + SPILL)).toBeGreaterThanOrEqual(MIDDLE_STOP);
 });
 
 it.each(CLOTH_COLORS)('typographic cover text reads on %s', (cloth) => {

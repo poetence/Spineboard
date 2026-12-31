@@ -5,6 +5,11 @@ import { StyleSheet, View } from 'react-native';
 
 import { useSpotlightLook } from '@/theme';
 
+// How far the light spills above and below its cover, and where its middle color sits (0 = center,
+// 1 = edge). contrast.test.ts uses both to check the text under a lit cover.
+export const SPILL = 90;
+export const MIDDLE_STOP = 0.55;
+
 // Just the light, filling and spilling past its parent. Draw it before (under) what it lights.
 // strength: 0 (off) to 1.
 export function Glow({ strength = 1 }: { strength?: number }) {
@@ -16,7 +21,7 @@ export function Glow({ strength = 1 }: { strength?: number }) {
         styles.glow,
         {
           opacity: Math.max(0, Math.min(1, strength)),
-          backgroundImage: `radial-gradient(ellipse closest-side at 50% 50%, ${look.core} 0%, ${look.middle} 55%, ${look.edge} 100%)`,
+          backgroundImage: `radial-gradient(ellipse closest-side at 50% 50%, ${look.core} 0%, ${look.middle} ${MIDDLE_STOP * 100}%, ${look.edge} 100%)`,
         },
       ]}
     />
@@ -50,8 +55,8 @@ const styles = StyleSheet.create({
   spotlight: { alignSelf: 'center', zIndex: -1 },
   glow: {
     position: 'absolute',
-    top: -90,
-    bottom: -90,
+    top: -SPILL,
+    bottom: -SPILL,
     start: -70,
     end: -70,
     pointerEvents: 'none',

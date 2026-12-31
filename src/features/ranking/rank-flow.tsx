@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/form-message';
 import { Screen } from '@/components/ui/screen';
 import { behind, Glow, LAMP_SPACE, Spotlight } from '@/components/ui/spotlight';
-import { BookCover } from '@/features/books/book-cover';
+import { BookCover, COVER_ASPECT } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
 import type { WorkSummary } from '@/features/library/queries';
 import { useMyProfile } from '@/features/profile/queries';
@@ -342,6 +342,8 @@ const PICK_MS = 180;
 const ARRIVE_MS = 200;
 const useNativeDriver = Platform.OS !== 'web';
 
+const PAIR_COVER = 180;
+
 function CompareStep({
   subject,
   opponent,
@@ -424,10 +426,14 @@ function CompareStep({
         {/* Both lights go under both books, or one would shine over the other's cover. */}
         <View style={[StyleSheet.absoluteFill, styles.lights]}>
           <Animated.View style={[styles.flex, picked === 'worse' && fade]}>
-            <Glow />
+            <View style={styles.light}>
+              <Glow />
+            </View>
           </Animated.View>
           <Animated.View style={[styles.flex, picked === 'better' && fade]}>
-            <Glow />
+            <View style={styles.light}>
+              <Glow />
+            </View>
           </Animated.View>
         </View>
         <Animated.View style={[styles.flex, motion('better')]}>
@@ -472,7 +478,7 @@ function Choice({ work, onPress }: { work: WorkSummary; onPress: () => void }) {
           title={work.title}
           author={work.author}
           cover={olCover(work.cover_id)}
-          width={Math.min(width, 180)}
+          width={Math.min(width, PAIR_COVER)}
         />
       ) : null}
       <AppText variant="heading" numberOfLines={2} style={styles.choiceTitle}>
@@ -658,7 +664,8 @@ function Beside({ book }: { book: RankedBook }) {
 function Neighbour({ label, book }: { label: string; book: RankedBook }) {
   const bookLabel = useRankedBookLabel();
   return (
-    <View accessible accessibilityLabel={`${label}. ${bookLabel(book)}`}>
+    // A role, because on web a label on a plain element isn't read out.
+    <View accessible role="group" accessibilityLabel={`${label}. ${bookLabel(book)}`}>
       <AppText variant="caption" color="mutedInk">
         {label}
       </AppText>
@@ -689,6 +696,15 @@ const styles = StyleSheet.create({
   swatch: { width: 20, height: 28, borderWidth: 3 },
   pair: { flexDirection: 'row', gap: space.lg, alignItems: 'flex-start', marginVertical: space.lg },
   lights: { flexDirection: 'row', gap: space.lg, pointerEvents: 'none' },
+  // The size and place of the cover it lights. Filling the row instead would put the titles
+  // nearer the bright center, where they're hard to read.
+  light: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: PAIR_COVER,
+    aspectRatio: 1 / COVER_ASPECT,
+    marginTop: space.sm,
+  },
   choice: { flex: 1, alignItems: 'center', gap: space.xs, paddingVertical: space.sm },
   choiceTitle: { textAlign: 'center', marginTop: space.sm },
   bigRank: { fontFamily: fontFamily.display, fontSize: 88, lineHeight: 96, letterSpacing: -2 },

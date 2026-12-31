@@ -13,9 +13,11 @@ import { LiveRegion } from '@/components/ui/announce';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
+import { SiteHeader } from '@/components/ui/site-header';
 import { AuthProvider, useAuth } from '@/features/auth/auth-provider';
 import { isOnboarded, useMyProfile } from '@/features/profile/queries';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useWide } from '@/hooks/use-wide';
 import { errorMessage } from '@/lib/error-message';
 import { queryClient } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
@@ -42,6 +44,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const profile = useMyProfile();
   const colors = useColors();
   const scheme = useColorScheme();
+  const wide = useWide();
 
   // Route guards come from the last *settled* auth + profile state. While a just-signed-in
   // user's profile loads, the previous guards stay in place, so the navigator (and screens
@@ -79,6 +82,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
   return (
     <ThemeProvider value={navigationTheme(scheme === 'dark', colors)}>
+      {wide && routes.signedIn && routes.onboarded ? <SiteHeader /> : null}
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.wall } }}>
         <Stack.Protected guard={!routes.signedIn}>

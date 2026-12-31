@@ -4,6 +4,7 @@ import { Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/ui/icon';
+import { useWide } from '@/hooks/use-wide';
 import { fontFamily, useColors } from '@/theme';
 
 const ICONS: Record<string, IconName> = {
@@ -20,9 +21,12 @@ const BAR_HEIGHT = 58;
 export default function TabsLayout() {
   const { t } = useTranslation();
   const colors = useColors();
+  const wide = useWide();
   const insets = useSafeAreaInsets();
   return (
     <Tabs
+      // A wide window has the site header instead.
+      tabBar={wide ? () => null : undefined}
       screenOptions={({ route }) => ({
         headerShown: false,
         sceneStyle: { backgroundColor: colors.wall },

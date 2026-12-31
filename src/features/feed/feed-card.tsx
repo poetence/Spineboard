@@ -29,10 +29,13 @@ export function FeedCard({
   item,
   viewerId,
   featured = false,
+  hung,
 }: {
   item: FeedItem;
   viewerId: string | null;
   featured?: boolean;
+  // Hung in the wide window's gallery: this wide, standing on a shelf this high, this brightly lit.
+  hung?: { width: number; shelf: number; light: number };
 }) {
   const { t } = useTranslation();
   const colors = useColors();
@@ -69,15 +72,19 @@ export function FeedCard({
       title={work.title}
       author={work.author}
       cover={olCover(work.cover_id)}
-      width={featured ? FEATURED_WIDTH : COVER_WIDTH}
+      width={hung ? hung.width : featured ? FEATURED_WIDTH : COVER_WIDTH}
       natural={featured}
     />
   );
   const centered = featured && styles.centered;
 
   return (
-    <View style={[styles.card, { borderColor: colors.rule }]}>
-      <View style={featured ? [styles.featured, behind] : styles.body}>
+    <View style={hung ? styles.hung : [styles.card, { borderColor: colors.rule }]}>
+      <View
+        style={
+          featured ? [styles.featured, behind] : hung ? [styles.hungBody, behind] : styles.body
+        }
+      >
         <Pressable
           onPress={openBook}
           accessibilityRole="link"
@@ -86,11 +93,25 @@ export function FeedCard({
               ? t('books.openBookBy', { title: work.title, author: work.author })
               : t('books.openBook', { title: work.title })
           }
-          style={featured && behind}
+          style={[
+            (featured || hung) && behind,
+            hung && { height: hung.shelf, justifyContent: 'flex-end', alignItems: 'flex-start' },
+          ]}
         >
-          {featured ? <Spotlight>{cover}</Spotlight> : cover}
+          {featured ? (
+            <Spotlight>{cover}</Spotlight>
+          ) : hung ? (
+            // Its own box, so the light centers on the cover and the cover lines up with its text.
+            <View>
+              <Spotlight strength={hung.light}>{cover}</Spotlight>
+            </View>
+          ) : (
+            cover
+          )}
         </Pressable>
-        <View style={[styles.details, featured && styles.featuredDetails]}>
+        <View
+          style={[styles.details, featured && styles.featuredDetails, hung && styles.hungDetails]}
+        >
           <Pressable onPress={openBook} accessibilityElementsHidden importantForAccessibility="no">
             <AppText variant={featured ? 'title' : 'heading'} numberOfLines={3} style={centered}>
               {work.title}
@@ -175,6 +196,8 @@ export function FeedCard({
 
 const styles = StyleSheet.create({
   card: {
+    // Side by side on a wide window, both reach the taller one's bottom line.
+    flexGrow: 1,
     gap: space.md,
     paddingVertical: space.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -185,6 +208,9 @@ const styles = StyleSheet.create({
   details: { flex: 1, gap: space.sm },
   featured: { alignItems: 'center', gap: space.lg, paddingTop: LAMP_SPACE },
   featuredDetails: { flex: 0, alignItems: 'center' },
+  hung: { gap: space.md, paddingTop: LAMP_SPACE },
+  hungBody: { gap: space.xl },
+  hungDetails: { flex: 0 },
   centered: { textAlign: 'center' },
   shrink: { flexShrink: 1 },
   // The rank, then the feeling in words on the same line.

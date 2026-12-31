@@ -9,6 +9,12 @@ it('hangs two, three, four, then five to a row on a phone', () => {
   expect(rows[0]![0]!).toBeGreaterThan(rows[4]![0]! * 3);
 });
 
+it('starts a desktop wall with four large covers', () => {
+  const [top] = wallRows(20, 1200);
+  expect(top).toHaveLength(4);
+  expect(top![0]).toBeGreaterThan(300);
+});
+
 it('has nothing to hang without books or a width', () => {
   expect(wallRows(0, PHONE)).toEqual([]);
   expect(wallRows(5, 0)).toEqual([]);

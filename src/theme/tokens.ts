@@ -137,6 +137,8 @@ export const radius = {
 // Font sizes are in points and scale with the OS text-size setting (allowFontScaling stays on).
 export const typeScale = {
   hero: { fontFamily: fontFamily.display, fontSize: 40, lineHeight: 44, letterSpacing: -0.8 },
+  // A book's title on its own page, on a wide window.
+  poster: { fontFamily: fontFamily.display, fontSize: 60, lineHeight: 64, letterSpacing: -1.2 },
   title: { fontFamily: fontFamily.display, fontSize: 30, lineHeight: 34, letterSpacing: -0.6 },
   heading: { fontFamily: fontFamily.display, fontSize: 21, lineHeight: 26, letterSpacing: -0.3 },
   lead: { fontFamily: fontFamily.body, fontSize: 18, lineHeight: 26 },
@@ -149,3 +151,9 @@ export const typeScale = {
 export type TypeVariant = keyof typeof typeScale;
 
 export const maxContentWidth = 560;
+
+// Wide web windows (useWide): the header's links replace the tabs, and Home, the wall and the book
+// page use the width. Everything else keeps the readable column.
+export const wideBreakpoint = 900;
+export const wideContentWidth = 1280;
+export const widePadding = 40;

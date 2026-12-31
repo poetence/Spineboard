@@ -8,7 +8,7 @@ import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } 
 import { AppText } from '@/components/ui/app-text';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError } from '@/components/ui/load-error';
-import { Screen, screenColumn } from '@/components/ui/screen';
+import { Screen, screenColumn, wideColumn } from '@/components/ui/screen';
 import { BookCover } from '@/features/books/book-cover';
 import { olCover } from '@/features/books/covers';
 import { type RankedBook, useUnrankedReads } from '@/features/ranking/queries';
@@ -21,6 +21,7 @@ import {
   type WallRow,
   WallRowView,
 } from '@/features/ranking/ranked-wall';
+import { useWide } from '@/hooks/use-wide';
 import { formatNumber } from '@/i18n/format';
 import { SCORE_VISIBILITY_THRESHOLD } from '@/ranking/constants';
 import { space, useColors } from '@/theme';
@@ -32,6 +33,7 @@ type Item =
 export default function Ranked() {
   const { t } = useTranslation();
   const colors = useColors();
+  const wide = useWide();
   const [width, setWidth] = useState(0);
   const { ranked, read, unranked } = useUnrankedReads();
   const [view, setView] = useRankedView();
@@ -76,7 +78,7 @@ export default function Ranked() {
   const header = (
     <View style={styles.header} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <View style={styles.titleRow}>
-        <AppText variant="title" accessibilityRole="header">
+        <AppText variant={wide ? 'hero' : 'title'} accessibilityRole="header">
           {list.length === 0
             ? t('tabs.ranked')
             : view === 'wall'
@@ -153,11 +155,13 @@ export default function Ranked() {
               <WallRowView row={item.row} alone={item.alone} />
             </View>
           ) : (
-            <RankedRow book={item.book} startsBucket={item.startsBucket} />
+            <View style={styles.listRow}>
+              <RankedRow book={item.book} startsBucket={item.startsBucket} />
+            </View>
           )
         }
         ListHeaderComponent={header}
-        contentContainerStyle={[screenColumn, styles.content]}
+        contentContainerStyle={[screenColumn, wide && wideColumn, styles.content]}
       />
     </Screen>
   );
@@ -178,5 +182,7 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   switch: { minWidth: 160 },
+  // On a wide window a row's title and score stay close enough to read together.
+  listRow: { width: '100%', maxWidth: 720 },
   wallRow: { paddingTop: space.lg },
 });

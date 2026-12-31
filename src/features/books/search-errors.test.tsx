@@ -26,6 +26,9 @@ jest.mock('@/lib/supabase', () => {
   }) as unknown;
   return { supabase: chain };
 });
+jest.mock('@/features/ranking/queries', () => ({
+  useMyRankedBooks: () => ({ data: [{ workId: 'w1', overallRank: 14 }] }),
+}));
 jest.mock('@/features/auth/auth-provider', () => ({ useUserId: () => 'me' }));
 let mockMode = 'books';
 jest.mock('expo-router', () => ({
@@ -96,4 +99,20 @@ describe.each([
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(screen.getAllByText(shown).length).toBeGreaterThan(0);
   });
+});
+it('says where a result stands on your list', async () => {
+  mockMode = 'books';
+  mockSearch.mockResolvedValue({
+    ...BOOKS,
+    results: [...BOOKS.results, { ...BOOKS.results[0], workId: 'w2', title: 'Dune Messiah' }],
+  });
+  await render(
+    <QueryClientProvider client={client}>
+      <Search />
+    </QueryClientProvider>,
+  );
+  expect(
+    await screen.findByRole('button', { name: 'Dune, by Frank Herbert, Your #14' }),
+  ).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Dune Messiah, by Frank Herbert' })).toBeOnTheScreen();
 });

@@ -2,34 +2,44 @@ import type { SearchResult } from '@shared/books/types';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormMessage } from '@/components/ui/form-message';
+import { Icon, type IconName } from '@/components/ui/icon';
 import { LoadError } from '@/components/ui/load-error';
 import { Screen } from '@/components/ui/screen';
+import { behind } from '@/components/ui/spotlight';
 import { Segmented } from '@/components/ui/segmented';
 import { TextField } from '@/components/ui/text-field';
 import { useBookSearch, useResolveBook } from '@/features/books/queries';
 import { SearchResultRow } from '@/features/books/search-result-row';
+import { useMyRankedBooks } from '@/features/ranking/queries';
 import { PersonRow } from '@/features/social/person-row';
 import { usePeopleSearch } from '@/features/social/queries';
 import { peopleQuery } from '@/features/social/search';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { formatNumber } from '@/i18n/format';
 import { errorMessage } from '@/lib/error-message';
-import { space, useColors } from '@/theme';
+import { radius, space, useColors } from '@/theme';
 
 function resultKey(result: SearchResult): string {
   return result.workId ?? `${result.ref?.source}:${result.ref?.id}`;
 }
 
+const SEARCH_ICON: IconName = { ios: 'magnifyingglass', android: 'search', web: 'search' };
+const SCAN_ICON: IconName = {
+  ios: 'barcode.viewfinder',
+  android: 'barcode_scanner',
+  web: 'barcode_scanner',
+};
+
 type Mode = 'books' | 'people';
 
 export default function Search() {
   const { t } = useTranslation();
+  const colors = useColors();
   const params = useLocalSearchParams<{ mode?: string; q?: string }>();
   const [mode, setMode] = useState<Mode>(params.mode === 'people' ? 'people' : 'books');
   const [query, setQuery] = useState(params.q ?? '');
@@ -64,25 +74,36 @@ export default function Search() {
         value={mode}
         onChange={setMode}
       />
-      <TextField
-        label={mode === 'books' ? t('search.label') : t('search.peopleLabel')}
-        placeholder={mode === 'books' ? t('search.placeholder') : t('search.peoplePlaceholder')}
-        value={query}
-        onChangeText={setQuery}
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
-        inputMode="search"
-        clearButtonMode="while-editing"
-      />
-      {mode === 'books' && Platform.OS !== 'web' ? (
-        <Button
-          variant="secondary"
-          label={t('search.scan')}
-          accessibilityHint={t('search.scanHint')}
-          onPress={() => router.push('/scan')}
-        />
-      ) : null}
+      <View style={styles.field}>
+        <View style={styles.flex}>
+          <TextField
+            icon={SEARCH_ICON}
+            label={mode === 'books' ? t('search.label') : t('search.peopleLabel')}
+            placeholder={mode === 'books' ? t('search.placeholder') : t('search.peoplePlaceholder')}
+            value={query}
+            onChangeText={setQuery}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            inputMode="search"
+            clearButtonMode="while-editing"
+          />
+        </View>
+        {mode === 'books' && Platform.OS !== 'web' ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('search.scan')}
+            accessibilityHint={t('search.scanHint')}
+            onPress={() => router.push('/scan')}
+            style={({ pressed }) => [
+              styles.scan,
+              { backgroundColor: colors.raised, opacity: pressed ? 0.8 : 1 },
+            ]}
+          >
+            <Icon name={SCAN_ICON} size={26} color={colors.ink} />
+          </Pressable>
+        ) : null}
+      </View>
       {mode === 'books' ? <BookResults query={debounced} /> : <PeopleResults query={debounced} />}
     </Screen>
   );
@@ -93,10 +114,12 @@ function BookResults({ query }: { query: string }) {
   const colors = useColors();
   const search = useBookSearch(query);
   const resolve = useResolveBook();
+  const ranked = useMyRankedBooks();
   const [opening, setOpening] = useState<string | null>(null);
 
   const trimmed = query.trim();
   const results = search.data?.results ?? [];
+  const ranks = new Map(ranked.data?.map((b) => [b.workId, b.overallRank]));
   const showEmpty = trimmed.length < 2;
 
   async function open(result: SearchResult) {
@@ -136,7 +159,7 @@ function BookResults({ query }: { query: string }) {
           body={t('search.noResultsBody', { query: trimmed })}
         />
       ) : (
-        <View style={styles.results}>
+        <View style={behind}>
           <AppText variant="caption" color="mutedInk" accessibilityLiveRegion="polite">
             {t('search.results', {
               count: results.length,
@@ -148,12 +171,14 @@ function BookResults({ query }: { query: string }) {
               {t('search.partial')}
             </AppText>
           ) : null}
-          {results.map((result) => {
+          {results.map((result, i) => {
             const key = resultKey(result);
             return (
               <SearchResultRow
                 key={key}
                 result={result}
+                featured={i === 0}
+                rank={result.workId ? ranks.get(result.workId) : undefined}
                 busy={opening === key}
                 disabled={opening !== null && opening !== key}
                 onPress={() => void open(result)}
@@ -213,4 +238,13 @@ function PeopleResults({ query }: { query: string }) {
 const styles = StyleSheet.create({
   loading: { marginTop: space.xxl },
   results: { gap: space.xs },
+  flex: { flex: 1 },
+  field: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md },
+  scan: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+  },
 });

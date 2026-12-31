@@ -10,17 +10,19 @@ import { displayName } from '@/features/social/names';
 import { PersonRow } from '@/features/social/person-row';
 import { useFollow, useFollowRequests } from '@/features/social/queries';
 import { errorMessage } from '@/lib/error-message';
+import { useColors } from '@/theme';
 
 // People asking to follow my private account.
 export default function FollowRequests() {
   const { t } = useTranslation();
+  const colors = useColors();
   const requests = useFollowRequests();
   const respond = useFollow();
 
   if (requests.isPending) {
     return (
       <Screen centered underHeader>
-        <ActivityIndicator accessibilityLabel={t('common.loading')} />
+        <ActivityIndicator color={colors.accent} accessibilityLabel={t('common.loading')} />
       </Screen>
     );
   }

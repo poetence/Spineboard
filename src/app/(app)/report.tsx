@@ -61,7 +61,7 @@ export default function Report() {
               style={[
                 styles.reason,
                 {
-                  borderColor: selected ? colors.ink : colors.rule,
+                  borderColor: selected ? colors.accent : colors.outline,
                   backgroundColor: selected ? colors.surface : 'transparent',
                 },
               ]}

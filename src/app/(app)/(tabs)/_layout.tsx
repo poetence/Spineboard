@@ -1,12 +1,10 @@
 import { Tabs } from 'expo-router';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
-import { Platform, Text, useWindowDimensions } from 'react-native';
+import { Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon, type IconName } from '@/components/ui/icon';
 import { fontFamily, useColors } from '@/theme';
-
-type IconName = SymbolViewProps['name'];
 
 const ICONS: Record<string, IconName> = {
   index: { ios: 'house', android: 'home', web: 'home' },
@@ -23,12 +21,6 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  // On Android and web, SymbolView draws the icon as a font glyph that scales with the OS text
-  // size inside a fixed box, so large text clips it. Divide the glyph size by the font scale
-  // and keep the box at full size (its style wins over the size-derived one). iOS draws SF
-  // Symbols at the given size, whatever the text size, so it keeps the size as is.
-  const { fontScale } = useWindowDimensions();
-  const glyphScale = Platform.OS === 'ios' ? 1 : fontScale;
   return (
     <Tabs
       screenOptions={({ route }) => ({
@@ -53,14 +45,7 @@ export default function TabsLayout() {
         ),
         tabBarIcon: ({ color, size }) => {
           const name = ICONS[route.name];
-          return name ? (
-            <SymbolView
-              name={name}
-              tintColor={color}
-              size={size / glyphScale}
-              style={{ width: size, height: size }}
-            />
-          ) : null;
+          return name ? <Icon name={name} color={color} size={size} /> : null;
         },
       })}
     >

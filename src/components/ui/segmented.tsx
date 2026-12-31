@@ -9,22 +9,28 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  choice = false,
 }: {
   options: { value: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
+  // Picks a value in a form, rather than switching what's on screen.
+  choice?: boolean;
 }) {
   const colors = useColors();
   return (
-    <View style={[styles.segmented, { backgroundColor: colors.track }]} accessibilityRole="tablist">
+    <View
+      style={[styles.segmented, { backgroundColor: colors.track }]}
+      accessibilityRole={choice ? 'radiogroup' : 'tablist'}
+    >
       {options.map((option) => {
         const selected = option.value === value;
         return (
           <Pressable
             key={option.value}
             onPress={() => onChange(option.value)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
+            accessibilityRole={choice ? 'radio' : 'tab'}
+            accessibilityState={choice ? { checked: selected } : { selected }}
             style={[
               styles.segment,
               // The outline marks the choice for anyone who can't tell the two fills apart.

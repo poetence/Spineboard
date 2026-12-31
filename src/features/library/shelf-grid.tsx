@@ -49,10 +49,13 @@ export function ShelfGrid({ works }: { works: WorkSummary[] }) {
 // A compact horizontal row: cover, title, author, optional trailing element.
 export function WorkLine({
   work,
+  note,
   children,
   onPress,
 }: {
   work: WorkSummary;
+  // A line under the author.
+  note?: string | null;
   children?: React.ReactNode;
   onPress?: () => void;
 }) {
@@ -74,7 +77,7 @@ export function WorkLine({
           title={work.title}
           author={work.author}
           cover={olCover(work.cover_id)}
-          width={48}
+          width={60}
         />
         <View style={styles.lineText}>
           <AppText variant="bodyStrong" numberOfLines={2}>
@@ -83,6 +86,11 @@ export function WorkLine({
           {work.author ? (
             <AppText variant="caption" color="mutedInk" numberOfLines={1}>
               {work.author}
+            </AppText>
+          ) : null}
+          {note ? (
+            <AppText variant="caption" color="mutedInk">
+              {note}
             </AppText>
           ) : null}
         </View>

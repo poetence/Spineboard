@@ -90,6 +90,7 @@
     "emptyBody": "Search by title, author or ISBN.",
     "noResultsTitle": "No matches",
     "noResultsBody": "Nothing matches “{{query}}”. Try fewer words, or the ISBN on the back cover.",
+    "yourRank": "Your #{{rank}}",
     "partial": "Some book sources didn’t answer, so a few results may be missing.",
     "results_one": "{{formatted}} result",
     "results_other": "{{formatted}} results",
@@ -125,6 +126,7 @@
     "findBook": "Find a book to log",
     "currentlyReading": "Currently reading",
     "finish": "Finish",
+    "finishLabel": "Finish {{title}}",
     "emptyTitle": "Nothing on the go",
     "emptyBody": "Start a book from its page, or log one you’ve already read.",
     "importLibrary": "Import from Goodreads or StoryGraph"

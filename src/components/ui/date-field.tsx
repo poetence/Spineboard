@@ -28,33 +28,31 @@ type Props = {
   max?: IsoDate;
   clearable?: boolean;
   error?: string | null;
+  // Shares its row with another field, and takes the whole row while its calendar is open.
+  half?: boolean;
 };
 
-export function DateField({ label, value, onChange, min, max, clearable = true, error }: Props) {
+export function DateField({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  clearable = true,
+  error,
+  half = false,
+}: Props) {
   const { t } = useTranslation();
   const colors = useColors();
   const [open, setOpen] = useState(false);
   const display = value ? formatDate(dateFromIso(value), { dateStyle: 'medium' }) : t('dates.none');
 
   return (
-    <View style={styles.field}>
-      <AppText variant="label">{label}</AppText>
+    <View style={[styles.field, half && (open ? styles.whole : styles.half)]}>
       <View style={styles.row}>
-        <Pressable
-          onPress={() => setOpen((v) => !v)}
-          accessibilityRole="button"
-          accessibilityLabel={`${label}: ${display}`}
-          accessibilityState={{ expanded: open }}
-          style={[
-            styles.button,
-            {
-              backgroundColor: colors.surface,
-              borderColor: error ? colors.danger : colors.outline,
-            },
-          ]}
-        >
-          <AppText color={value ? 'ink' : 'mutedInk'}>{display}</AppText>
-        </Pressable>
+        <AppText variant="label" style={styles.flex}>
+          {label}
+        </AppText>
         {clearable && value ? (
           <Pressable
             onPress={() => onChange(null)}
@@ -68,6 +66,21 @@ export function DateField({ label, value, onChange, min, max, clearable = true, 
           </Pressable>
         ) : null}
       </View>
+      <Pressable
+        onPress={() => setOpen((v) => !v)}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${display}`}
+        accessibilityState={{ expanded: open }}
+        style={[
+          styles.button,
+          {
+            backgroundColor: colors.surface,
+            borderColor: error ? colors.danger : colors.outline,
+          },
+        ]}
+      >
+        <AppText color={value ? 'ink' : 'mutedInk'}>{display}</AppText>
+      </Pressable>
       {error ? (
         <AppText variant="caption" color="danger" accessibilityLiveRegion="polite">
           {error}
@@ -224,9 +237,11 @@ function NavButton({
 
 const styles = StyleSheet.create({
   field: { gap: space.xs },
+  half: { flexGrow: 1, flexBasis: 145 },
+  whole: { flexBasis: '100%' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  flex: { flex: 1 },
   button: {
-    flex: 1,
     minHeight: 48,
     borderWidth: 1,
     borderRadius: radius.md,

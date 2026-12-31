@@ -5,46 +5,51 @@ import { useTranslation } from 'react-i18next';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
-import { radius, space, useColors } from '@/theme';
+import { behind, LAMP_SPACE, Spotlight } from '@/components/ui/spotlight';
+import { Wordmark } from '@/components/ui/wordmark';
+import { BookCover, COVER_ASPECT } from '@/features/books/book-cover';
+import { space } from '@/theme';
 
-// A wall of placeholder "covers" in the palette, until real covers arrive in M2.
+// Covers we draw ourselves, for books long out of copyright: publishers' cover art isn't ours to
+// put on a front page. Titles are names, not copy, so they aren't translated.
 const WALL = [
-  ['accent', 'fine', 'disliked', 'surface'],
-  ['disliked', 'surface', 'accent', 'fine'],
-  ['fine', 'accent', 'surface', 'disliked'],
-] as const;
+  { title: 'Moby Dick', author: 'Herman Melville', width: 112, light: 0.6 },
+  { title: 'Pride and Prejudice', author: 'Jane Austen', width: 176, light: 1 },
+  { title: 'Middlemarch', author: 'George Eliot', width: 112, light: 0.6 },
+];
 
 export default function Welcome() {
   const { t } = useTranslation();
-  const colors = useColors();
   return (
     <Screen>
+      <Wordmark />
       <View
-        style={styles.wall}
+        style={[styles.wall, behind]}
+        aria-hidden
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        {WALL.map((row, r) => (
-          <View key={r} style={styles.row}>
-            {row.map((c, i) => (
-              <View
-                key={i}
-                style={[
-                  styles.cover,
-                  { backgroundColor: colors[c], borderColor: colors.rule },
-                  (r + i) % 3 === 0 && styles.tall,
-                ]}
-              />
-            ))}
-          </View>
-        ))}
+        {/* Every light first, on empty boxes the size of the covers, so none falls on a neighbour. */}
+        <View style={[StyleSheet.absoluteFill, styles.row]}>
+          {WALL.map(({ title, width, light }) => (
+            <Spotlight key={title} strength={light}>
+              <View style={{ width, height: Math.round(width * COVER_ASPECT) }} />
+            </Spotlight>
+          ))}
+        </View>
+        <View style={styles.row}>
+          {WALL.map(({ title, author, width }) => (
+            <BookCover key={title} title={title} author={author} cover={null} width={width} />
+          ))}
+        </View>
       </View>
       <View style={styles.copy}>
         <AppText variant="hero" accessibilityRole="header">
-          {t('common.appName')}
+          {t('auth.welcome.tagline')}
         </AppText>
-        <AppText variant="lead">{t('auth.welcome.tagline')}</AppText>
-        <AppText color="mutedInk">{t('auth.welcome.body')}</AppText>
+        <AppText variant="lead" color="mutedInk">
+          {t('auth.welcome.body')}
+        </AppText>
       </View>
       <View style={styles.actions}>
         <Button label={t('auth.welcome.createAccount')} onPress={() => router.push('/sign-up')} />
@@ -59,15 +64,15 @@ export default function Welcome() {
 }
 
 const styles = StyleSheet.create({
-  wall: { gap: space.sm, marginTop: space.lg },
-  row: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-end' },
-  cover: {
-    flex: 1,
-    aspectRatio: 2 / 3,
-    borderRadius: radius.sm,
-    borderWidth: StyleSheet.hairlineWidth,
+  // Wider than a phone: the outer covers run off its edges.
+  wall: { marginHorizontal: -space.xxxl, marginVertical: 'auto' },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: space.lg,
+    paddingTop: LAMP_SPACE,
   },
-  tall: { aspectRatio: 2 / 3.3 },
-  copy: { gap: space.sm, marginTop: space.lg },
-  actions: { gap: space.md, marginTop: 'auto' },
+  copy: { gap: space.md, paddingTop: space.lg },
+  actions: { gap: space.md, paddingTop: space.sm },
 });

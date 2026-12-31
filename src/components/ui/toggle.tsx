@@ -12,7 +12,9 @@ export function Toggle(props: Omit<SwitchProps, 'trackColor' | 'thumbColor'>) {
       {...props}
       {...webOnly}
       trackColor={{ true: colors.accent, false: colors.outline }}
-      thumbColor={colors.knob}
+      // On iOS the knob sits inside the track, so when on it needs to show against the accent. On
+      // Android and web it overhangs the track and has to show against the page.
+      thumbColor={Platform.OS === 'ios' && props.value ? colors.onAccent : colors.knob}
     />
   );
 }

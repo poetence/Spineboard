@@ -1,5 +1,6 @@
 // Locale-aware formatting. Never build dates or numbers by hand in UI code.
 import i18n from './index';
+import en from './locales/en.json';
 
 export function formatDate(
   value: Date | string,
@@ -38,7 +39,88 @@ const BIBLIOGRAPHIC_TO_TERMINOLOGY: Record<string, string> = {
   wel: 'cym',
 };
 
-// "eng" → "English" (in the app's language), or the code itself where Intl can't name it.
+// Three-letter codes of the languages named in the locale files, which use the two-letter ones.
+const TWO_LETTER: Record<string, string> = {
+  eng: 'en',
+  fra: 'fr',
+  deu: 'de',
+  spa: 'es',
+  ita: 'it',
+  por: 'pt',
+  rus: 'ru',
+  jpn: 'ja',
+  zho: 'zh',
+  kor: 'ko',
+  ara: 'ar',
+  nld: 'nl',
+  swe: 'sv',
+  dan: 'da',
+  nor: 'no',
+  nob: 'nb',
+  nno: 'nn',
+  fin: 'fi',
+  isl: 'is',
+  pol: 'pl',
+  ces: 'cs',
+  slk: 'sk',
+  hun: 'hu',
+  ron: 'ro',
+  bul: 'bg',
+  ell: 'el',
+  tur: 'tr',
+  ukr: 'uk',
+  hrv: 'hr',
+  srp: 'sr',
+  slv: 'sl',
+  lit: 'lt',
+  lav: 'lv',
+  est: 'et',
+  heb: 'he',
+  yid: 'yi',
+  fas: 'fa',
+  hin: 'hi',
+  ben: 'bn',
+  urd: 'ur',
+  pan: 'pa',
+  tam: 'ta',
+  tel: 'te',
+  mar: 'mr',
+  guj: 'gu',
+  mal: 'ml',
+  tha: 'th',
+  vie: 'vi',
+  ind: 'id',
+  msa: 'ms',
+  cat: 'ca',
+  eus: 'eu',
+  glg: 'gl',
+  cym: 'cy',
+  gle: 'ga',
+  lat: 'la',
+  epo: 'eo',
+  afr: 'af',
+  swa: 'sw',
+  sqi: 'sq',
+  hye: 'hy',
+  kat: 'ka',
+  mkd: 'mk',
+  bos: 'bs',
+  bel: 'be',
+};
+
+// Hermes (iOS and Android) has no Intl.DisplayNames, so common languages are in the locale files.
+// A region ("pt-BR") is left out there.
+function languageFromLocale(tag: string): string | null {
+  const base = tag.split('-')[0]!;
+  const code = TWO_LETTER[base] ?? base;
+  return isNamedLanguage(code) ? i18n.t(`languages.${code}`) : null;
+}
+
+function isNamedLanguage(code: string): code is keyof typeof en.languages {
+  return Object.hasOwn(en.languages, code);
+}
+
+// "eng" → "English" (in the app's language), or the code itself if it has no name.
 export function formatLanguage(code: string): string {
   const normalized = code.toLowerCase();
   const tag = BIBLIOGRAPHIC_TO_TERMINOLOGY[normalized] ?? normalized;
@@ -50,7 +132,7 @@ export function formatLanguage(code: string): string {
   } catch {
     // Unknown or malformed code: fall through.
   }
-  return code.toUpperCase();
+  return languageFromLocale(tag) ?? code.toUpperCase();
 }
 
 const RELATIVE_STEPS: [Intl.RelativeTimeFormatUnit, number][] = [

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
+import { useTextWidth } from '@/hooks/use-text-width';
 import { formatLanguage, formatNumber } from '@/i18n/format';
 import { radius, space, useColors } from '@/theme';
 
@@ -44,6 +45,7 @@ type Props = {
 export function EditionPicker({ editions, workTitle, workCoverId, selectedId, onSelect }: Props) {
   const { t } = useTranslation();
   const colors = useColors();
+  const textWidth = useTextWidth();
   return (
     <View style={styles.list} accessibilityRole="list">
       {editions.map((edition) => {
@@ -69,17 +71,15 @@ export function EditionPicker({ editions, workTitle, workCoverId, selectedId, on
             ]}
           >
             <BookCover title={title} cover={olCover(edition.cover_id ?? workCoverId)} width={40} />
-            <View style={styles.text}>
-              <AppText variant="bodyStrong" numberOfLines={1}>
-                {summary.heading || t('books.unknownEdition')}
-              </AppText>
+            <View style={[styles.text, textWidth(170)]}>
+              <AppText variant="bodyStrong">{summary.heading || t('books.unknownEdition')}</AppText>
               {summary.publisher ? (
-                <AppText variant="caption" color="mutedInk" numberOfLines={1}>
+                <AppText variant="caption" color="mutedInk" numberOfLines={3}>
                   {summary.publisher}
                 </AppText>
               ) : null}
               {summary.details ? (
-                <AppText variant="caption" color="mutedInk" numberOfLines={2}>
+                <AppText variant="caption" color="mutedInk">
                   {summary.details}
                 </AppText>
               ) : null}
@@ -95,11 +95,12 @@ const styles = StyleSheet.create({
   list: { gap: space.sm },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: space.md,
     padding: space.sm,
     borderWidth: 1,
     borderRadius: radius.md,
     alignItems: 'center',
   },
-  text: { flex: 1, gap: space.xxs },
+  text: { gap: space.xxs },
 });

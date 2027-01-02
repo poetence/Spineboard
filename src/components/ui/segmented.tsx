@@ -1,10 +1,14 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { radius, space, useColors } from '@/theme';
 
 import { AppText } from './app-text';
 
-// A two-or-three-way switch (tabs within a screen).
+// The least one of three segments needs for its longest word, at the default text size.
+const SEGMENT_WIDTH = 56;
+
+// A two-or-three-way switch (tabs within a screen). Three that don't fit side by side at a
+// large text size wrap onto more rows instead of splitting words.
 export function Segmented<T extends string>({
   options,
   value,
@@ -18,6 +22,7 @@ export function Segmented<T extends string>({
   choice?: boolean;
 }) {
   const colors = useColors();
+  const { fontScale } = useWindowDimensions();
   return (
     <View
       style={[styles.segmented, { backgroundColor: colors.track }]}
@@ -33,6 +38,7 @@ export function Segmented<T extends string>({
             accessibilityState={choice ? { checked: selected } : { selected }}
             style={[
               styles.segment,
+              options.length > 2 && { flexBasis: SEGMENT_WIDTH * fontScale },
               // The outline marks the choice for anyone who can't tell the two fills apart.
               selected && { backgroundColor: colors.raised, borderColor: colors.outline },
             ]}
@@ -50,11 +56,15 @@ export function Segmented<T extends string>({
 const styles = StyleSheet.create({
   segmented: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     borderRadius: radius.md,
     padding: space.xs,
   },
   segment: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    maxWidth: '100%',
     alignItems: 'center',
     paddingVertical: space.sm,
     paddingHorizontal: space.xs,

@@ -2,7 +2,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -16,9 +16,13 @@ import type { Bucket } from '@/ranking/constants';
 import { formatScore } from './format';
 import { useMyRankedBooks, useRankingVersion, useRankRemove } from './queries';
 
+// The least each of the two buttons needs, at the default text size; large text stacks them.
+const ACTION_WIDTH = 130;
+
 export function BookRankingSection({ workId }: { workId: string }) {
   const { t } = useTranslation();
   const colors = useColors();
+  const { fontScale } = useWindowDimensions();
   const shelf = useMyShelfEntry(workId);
   const ranked = useMyRankedBooks();
   const version = useRankingVersion();
@@ -29,6 +33,7 @@ export function BookRankingSection({ workId }: { workId: string }) {
   const isRead = shelf.data?.status === 'read';
   if (!entry && !isRead) return null;
 
+  const action = [styles.action, { flexBasis: ACTION_WIDTH * fontScale }];
   const openRank = () => router.push({ pathname: '/rank', params: { workId } });
 
   if (!entry) {
@@ -56,10 +61,10 @@ export function BookRankingSection({ workId }: { workId: string }) {
         />
       </View>
       <View style={styles.row}>
-        <View style={styles.flex}>
+        <View style={action}>
           <Button variant="secondary" label={t('ranking.rerank')} onPress={openRank} />
         </View>
-        <View style={styles.flex}>
+        <View style={action}>
           <Button
             variant={confirming ? 'danger' : 'ghost'}
             label={confirming ? t('ranking.removeConfirm') : t('ranking.remove')}
@@ -109,6 +114,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   fact: { gap: space.xxs },
-  row: { flexDirection: 'row', gap: space.sm },
-  flex: { flex: 1 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  action: { flexGrow: 1, flexShrink: 1, maxWidth: '100%' },
 });

@@ -12,6 +12,31 @@ describe('formatLanguage', () => {
     expect(formatLanguage('zzz')).toBe('ZZZ');
     expect(formatLanguage('not a code')).toBe('NOT A CODE');
   });
+
+  describe('without Intl.DisplayNames (Hermes)', () => {
+    const original = Intl.DisplayNames;
+    beforeAll(() => {
+      Object.defineProperty(Intl, 'DisplayNames', { value: undefined, configurable: true });
+    });
+    afterAll(() => {
+      Object.defineProperty(Intl, 'DisplayNames', { value: original, configurable: true });
+    });
+
+    it('uses the locale strings', () => {
+      expect(formatLanguage('eng')).toBe('English');
+      expect(formatLanguage('fre')).toBe('French');
+      expect(formatLanguage('en')).toBe('English');
+      expect(formatLanguage('pt-BR')).toBe('Brazilian Portuguese');
+      expect(formatLanguage('zh-CN')).toBe('Chinese (China)');
+      expect(formatLanguage('zh-TW')).toBe('Chinese (Taiwan)');
+      expect(formatLanguage('es-MX')).toBe('Spanish (MX)');
+      expect(formatLanguage('grc')).toBe('Ancient Greek');
+    });
+
+    it('falls back to the code for anything it cannot name', () => {
+      expect(formatLanguage('zzz')).toBe('ZZZ');
+    });
+  });
 });
 
 describe('formatRelativeTime', () => {

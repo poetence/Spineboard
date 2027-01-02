@@ -24,7 +24,7 @@ export default function Report() {
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
   const report = useReport();
-  useDiscardGuard(details.trim() !== '' && !report.isSuccess);
+  useDiscardGuard(details.trim() !== '' && !report.isSuccess, report.isPending);
 
   function close() {
     if (router.canGoBack()) router.back();

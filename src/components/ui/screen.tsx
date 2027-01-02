@@ -34,13 +34,12 @@ export function Screen({
   wide = false,
 }: Props) {
   const colors = useColors();
-  const { page, scroll: scrollRef, onScroll, keepVisible } = useKeepVisible();
+  const { scroll: scrollRef, onScroll, keepVisible } = useKeepVisible();
   const body = (
     <View style={[styles.column, wide && wideColumn, centered && styles.centered]}>{children}</View>
   );
   return (
     <SafeAreaView
-      ref={page}
       edges={[
         'left',
         'right',

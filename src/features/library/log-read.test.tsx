@@ -202,4 +202,25 @@ describe('leaving the log sheet', () => {
     await waitFor(() => expect(mockDisable).toHaveBeenCalled());
     expect(mockLeave.prevent).toBe(false);
   });
+
+  it('stays open, without asking, while the review is being saved', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    let fail!: (error: Error) => void;
+    mockCallFunction.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    await renderSheet();
+    await write('A house that is also a mind.');
+    await savedInput('Log it');
+    const repeat = jest.fn();
+    expect(mockLeave.prevent).toBe(true);
+    mockLeave.callback({ repeat });
+    expect(alert).not.toHaveBeenCalled();
+    expect(repeat).not.toHaveBeenCalled();
+    // The save failed: the review is still there, and closing asks again.
+    await act(async () => fail(new Error('offline')));
+    await waitFor(() => {
+      mockLeave.callback({ repeat });
+      expect(alert).toHaveBeenCalledTimes(1);
+    });
+    alert.mockRestore();
+  });
 });

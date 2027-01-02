@@ -145,7 +145,10 @@ function LogReadForm({
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const textWidth = useTextWidth();
-  const allowLeaving = useDiscardGuard(review.trim() !== (existing?.review ?? '').trim());
+  const allowLeaving = useDiscardGuard(
+    review.trim() !== (existing?.review ?? '').trim(),
+    logRead.isPending || deleteRead.isPending,
+  );
 
   const inProgress = status === 'in_progress';
   const edition = editions.data?.find((e) => e.id === editionId) ?? null;

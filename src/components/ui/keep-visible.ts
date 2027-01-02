@@ -1,6 +1,5 @@
 import { createContext, use, useEffect, useRef } from 'react';
 import {
-  type HostInstance,
   Keyboard,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -15,26 +14,46 @@ import { space } from '@/theme';
 export type KeepVisible = (field: TextInputInstance) => void;
 export const KeepVisibleContext = createContext<KeepVisible | null>(null);
 
-// For Screen: `page` is the view that reaches the bottom of the window. Everything is measured from
-// that bottom edge, because a modal sheet's top is lower on screen than React Native thinks.
+// For Screen. iOS makes room for the keyboard as a content inset, which is exactly how much of the
+// page it covers: a modal sheet can end above the bottom of the window (on iPad), and an iPad
+// keyboard can float. Only scroll events carry the inset, so the first look asks for one.
 export function useKeepVisible() {
-  const page = useRef<HostInstance>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
+  const covered = useRef<number | null>(null);
+  const waiting = useRef<TextInputInstance | null>(null);
+
+  useEffect(() => {
+    const moved = Keyboard.addListener('keyboardWillChangeFrame', () => {
+      covered.current = null;
+    });
+    return () => moved.remove();
+  }, []);
+
   const keepVisible: KeepVisible = (field) => {
-    const keyboard = Keyboard.metrics();
-    if (!keyboard) return;
-    page.current?.measureInWindow((_x, pageY, _w, pageHeight) => {
+    if (!Keyboard.isVisible()) return;
+    const inset = covered.current;
+    if (inset === null) {
+      waiting.current = field;
+      scroll.current?.scrollTo({ y: offset.current + 1, animated: false });
+      return;
+    }
+    scroll.current?.measureInWindow((_x, pageY, _w, pageHeight) => {
       field.measureInWindow((_fx, y, _fw, height) => {
-        const hidden = y + height + space.lg - (pageY + pageHeight - keyboard.height);
+        const hidden = y + height + space.lg - (pageY + pageHeight - inset);
         if (hidden > 0) scroll.current?.scrollTo({ y: offset.current + hidden, animated: true });
       });
     });
   };
+
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     offset.current = e.nativeEvent.contentOffset.y;
+    covered.current = e.nativeEvent.contentInset?.bottom ?? 0;
+    const field = waiting.current;
+    waiting.current = null;
+    if (field) keepVisible(field);
   };
-  return { page, scroll, onScroll, keepVisible };
+  return { scroll, onScroll, keepVisible };
 }
 
 // For a field that grows as it's typed in. iOS only brings its first line above the keyboard, once.

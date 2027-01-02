@@ -109,11 +109,15 @@ const TWO_LETTER: Record<string, string> = {
 };
 
 // Hermes (iOS and Android) has no Intl.DisplayNames, so common languages are in the locale files.
-// A region ("pt-BR") is left out there.
+// A region without a name of its own follows as a code ("Spanish (MX)"), so editions that differ
+// only by region can be told apart.
 function languageFromLocale(tag: string): string | null {
-  const base = tag.split('-')[0]!;
+  if (isNamedLanguage(tag)) return i18n.t(`languages.${tag}`);
+  const [base = '', ...region] = tag.split('-');
   const code = TWO_LETTER[base] ?? base;
-  return isNamedLanguage(code) ? i18n.t(`languages.${code}`) : null;
+  if (!isNamedLanguage(code)) return null;
+  const name = i18n.t(`languages.${code}`);
+  return region.length > 0 ? `${name} (${region.join('-').toUpperCase()})` : name;
 }
 
 function isNamedLanguage(code: string): code is keyof typeof en.languages {

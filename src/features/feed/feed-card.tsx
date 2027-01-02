@@ -11,6 +11,7 @@ import { StarDisplay } from '@/features/library/stars';
 import { formatScore } from '@/features/ranking/format';
 import { Avatar } from '@/features/social/avatar';
 import { displayName } from '@/features/social/names';
+import { useTextWidth } from '@/hooks/use-text-width';
 import { formatNumber, formatRelativeTime } from '@/i18n/format';
 import { space, useColors } from '@/theme';
 
@@ -39,6 +40,7 @@ export function FeedCard({
 }) {
   const { t } = useTranslation();
   const colors = useColors();
+  const textWidth = useTextWidth();
   const actor = displayName(item.actor);
   const when = formatRelativeTime(item.createdAt);
 
@@ -76,6 +78,7 @@ export function FeedCard({
       natural={featured}
     />
   );
+  const beside = !featured && !hung;
   const centered = featured && styles.centered;
 
   return (
@@ -112,14 +115,14 @@ export function FeedCard({
           )}
         </Pressable>
         <View
-          style={[styles.details, featured && styles.featuredDetails, hung && styles.hungDetails]}
+          style={[styles.details, beside && textWidth(120), featured && styles.featuredDetails]}
         >
           <Pressable onPress={openBook} accessibilityElementsHidden importantForAccessibility="no">
             <AppText variant={featured ? 'title' : 'heading'} numberOfLines={3} style={centered}>
               {work.title}
             </AppText>
             {work.author ? (
-              <AppText color="mutedInk" numberOfLines={1} style={centered}>
+              <AppText color="mutedInk" numberOfLines={2} style={centered}>
                 {work.author}
               </AppText>
             ) : null}
@@ -133,7 +136,7 @@ export function FeedCard({
           >
             <Avatar name={actor} path={item.actor.avatar_path} size={24} />
             <View style={styles.shrink}>
-              <AppText variant="label" numberOfLines={2}>
+              <AppText variant="label" numberOfLines={3}>
                 {verb}
               </AppText>
               <AppText variant="caption" color="mutedInk">
@@ -206,13 +209,12 @@ const styles = StyleSheet.create({
   },
   followRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  body: { flexDirection: 'row', gap: space.lg, alignItems: 'flex-start' },
-  details: { flex: 1, gap: space.sm },
+  body: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg, alignItems: 'flex-start' },
+  details: { gap: space.sm },
   featured: { alignItems: 'center', gap: space.lg, paddingTop: LAMP_SPACE },
-  featuredDetails: { flex: 0, alignItems: 'center' },
+  featuredDetails: { alignItems: 'center' },
   hung: { gap: space.md, paddingTop: LAMP_SPACE },
   hungBody: { gap: space.xl },
-  hungDetails: { flex: 0 },
   centered: { textAlign: 'center' },
   shrink: { flexShrink: 1 },
   // The rank, then the feeling in words on the same line.

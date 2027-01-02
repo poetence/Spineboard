@@ -1,10 +1,11 @@
 import { useId } from 'react';
-import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 
 import { radius, space, typeScale, useColors } from '@/theme';
 
 import { AppText } from './app-text';
 import { Icon, type IconName } from './icon';
+import { useStayVisible } from './keep-visible';
 
 type Props = Omit<TextInputProps, 'style'> & {
   label: string;
@@ -17,6 +18,7 @@ export function TextField({ label, error, hint, icon, ...inputProps }: Props) {
   const colors = useColors();
   const id = useId();
   const message = error ?? hint;
+  const { field, stay } = useStayVisible(inputProps.multiline === true);
 
   return (
     <View style={styles.container}>
@@ -25,6 +27,8 @@ export function TextField({ label, error, hint, icon, ...inputProps }: Props) {
       </AppText>
       <View>
         <TextInput
+          ref={field}
+          onLayout={stay}
           {...inputProps}
           accessibilityLabel={label}
           accessibilityLabelledBy={`${id}-label`}
@@ -35,6 +39,7 @@ export function TextField({ label, error, hint, icon, ...inputProps }: Props) {
             typeScale.body,
             styles.input,
             icon ? styles.withIcon : null,
+            inputProps.multiline && Platform.OS === 'ios' && styles.long,
             {
               color: colors.ink,
               backgroundColor: colors.surface,
@@ -63,6 +68,8 @@ export function TextField({ label, error, hint, icon, ...inputProps }: Props) {
 
 const styles = StyleSheet.create({
   container: { gap: space.xs },
+  // Short enough to fit above the keyboard; longer text scrolls inside, following the cursor.
+  long: { maxHeight: 220 },
   withIcon: { paddingStart: 42 },
   icon: {
     position: 'absolute',

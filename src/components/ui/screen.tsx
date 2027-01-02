@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { maxContentWidth, space, useColors, wideContentWidth, widePadding } from '@/theme';
 
+import { KeepVisibleContext, useKeepVisible } from './keep-visible';
+
 type Props = {
   children: ReactNode;
   scroll?: boolean;
@@ -19,7 +21,9 @@ type Props = {
   wide?: boolean;
 };
 
-// Page wrapper: wall background, safe areas, readable max width, keyboard avoidance.
+// Page wrapper: wall background, safe areas, readable max width, keyboard avoidance. On iOS a
+// scrolling page makes room for the keyboard itself and brings the focused field above it;
+// KeyboardAvoidingView gets a modal sheet's position wrong, and never scrolls to the field.
 export function Screen({
   children,
   scroll = true,
@@ -30,11 +34,13 @@ export function Screen({
   wide = false,
 }: Props) {
   const colors = useColors();
+  const { page, scroll: scrollRef, onScroll, keepVisible } = useKeepVisible();
   const body = (
     <View style={[styles.column, wide && wideColumn, centered && styles.centered]}>{children}</View>
   );
   return (
     <SafeAreaView
+      ref={page}
       edges={[
         'left',
         'right',
@@ -45,17 +51,23 @@ export function Screen({
     >
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' && (bare || !scroll) ? 'padding' : undefined}
       >
         {bare ? (
           children
         ) : scroll ? (
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="handled"
-          >
-            {body}
-          </ScrollView>
+          <KeepVisibleContext value={keepVisible}>
+            <ScrollView
+              ref={scrollRef}
+              onScroll={onScroll}
+              scrollEventThrottle={16}
+              contentContainerStyle={styles.scrollContent}
+              keyboardShouldPersistTaps="handled"
+              automaticallyAdjustKeyboardInsets
+            >
+              {body}
+            </ScrollView>
+          </KeepVisibleContext>
         ) : (
           body
         )}

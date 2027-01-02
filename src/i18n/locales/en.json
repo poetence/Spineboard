@@ -12,6 +12,12 @@
     "showLess": "Less",
     "done": "Done"
   },
+  "discard": {
+    "title": "Discard what you wrote?",
+    "body": "It hasn’t been saved.",
+    "keep": "Keep writing",
+    "confirm": "Discard"
+  },
   "auth": {
     "welcome": {
       "tagline": "Every book you’ve read, ranked.",

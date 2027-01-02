@@ -79,7 +79,13 @@ export function ScoreHistogram({ bins }: { bins: number[] }) {
       >
         {BANDS.map((band) => (
           <View key={band.key} style={[styles.band, { flex: band.bins, borderColor: colors.rule }]}>
-            <AppText variant="caption" color="mutedInk" style={styles.bandText}>
+            <AppText
+              variant="caption"
+              color="mutedInk"
+              style={styles.bandText}
+              // The bands are as wide as their bars; the line above says the same at full size.
+              maxFontSizeMultiplier={2}
+            >
               {t(`ranking.buckets.${band.key}`)}
             </AppText>
           </View>

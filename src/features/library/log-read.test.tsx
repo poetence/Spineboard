@@ -1,9 +1,11 @@
 // The log sheet's edition: a new read starts with your copy, an existing one keeps its own, and a
 // cover you chose never becomes the edition you read.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import '@/i18n';
+import { Alert, type AlertButton } from 'react-native';
+
 import LogReadScreen from '@/app/(app)/log-read';
 
 const WORK = '00000000-0000-4000-8000-0000000d0001';
@@ -44,9 +46,16 @@ jest.mock('@/lib/supabase', () => ({
 }));
 jest.mock('@/features/auth/auth-provider', () => ({ useUserId: () => 'me' }));
 let mockParams: Record<string, string> = {};
+type PreventCallback = (options: { repeat: () => void }) => void;
+let mockLeave: { prevent: boolean; callback: PreventCallback };
+const mockDisable = jest.fn();
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true },
   useLocalSearchParams: () => mockParams,
+  usePreventRemove: (prevent: boolean, callback: PreventCallback) => {
+    mockLeave = { prevent, callback };
+    return mockDisable;
+  },
 }));
 
 const edition = (id: string, publisher: string, cover: string) => ({
@@ -154,5 +163,64 @@ describe("the log sheet's edition", () => {
     await savedInput('Log it');
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['ranking'] }));
     invalidate.mockRestore();
+  });
+});
+
+describe('leaving the log sheet', () => {
+  const write = (text: string) => fireEvent.changeText(screen.getByLabelText('Review'), text);
+
+  beforeEach(() => mockDisable.mockReset());
+
+  it('closes without asking until something is written', async () => {
+    await renderSheet();
+    expect(mockLeave.prevent).toBe(false);
+    await write('  ');
+    expect(mockLeave.prevent).toBe(false);
+    await write('A house that is also a mind.');
+    expect(mockLeave.prevent).toBe(true);
+  });
+
+  it('asks before throwing a review away, and leaves only on Discard', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await renderSheet();
+    await write('A house that is also a mind.');
+    const repeat = jest.fn();
+    mockLeave.callback({ repeat });
+    const buttons = alert.mock.calls[0]![2] as AlertButton[];
+    expect(buttons.map((b) => b.text)).toEqual(['Keep writing', 'Discard']);
+    expect(repeat).not.toHaveBeenCalled();
+    await act(async () => buttons[1]!.onPress!());
+    expect(repeat).toHaveBeenCalledTimes(1);
+    expect(mockLeave.prevent).toBe(false);
+    alert.mockRestore();
+  });
+
+  it('leaves without asking once the review is saved', async () => {
+    await renderSheet();
+    await write('A house that is also a mind.');
+    await savedInput('Log it');
+    await waitFor(() => expect(mockDisable).toHaveBeenCalled());
+    expect(mockLeave.prevent).toBe(false);
+  });
+
+  it('stays open, without asking, while the review is being saved', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    let fail!: (error: Error) => void;
+    mockCallFunction.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    await renderSheet();
+    await write('A house that is also a mind.');
+    await savedInput('Log it');
+    const repeat = jest.fn();
+    expect(mockLeave.prevent).toBe(true);
+    mockLeave.callback({ repeat });
+    expect(alert).not.toHaveBeenCalled();
+    expect(repeat).not.toHaveBeenCalled();
+    // The save failed: the review is still there, and closing asks again.
+    await act(async () => fail(new Error('offline')));
+    await waitFor(() => {
+      mockLeave.callback({ repeat });
+      expect(alert).toHaveBeenCalledTimes(1);
+    });
+    alert.mockRestore();
   });
 });

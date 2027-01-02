@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { formatNumber } from '@/i18n/format';
+import { useTextWidth } from '@/hooks/use-text-width';
 import { space, useColors } from '@/theme';
 
 import { Avatar } from './avatar';
@@ -25,6 +26,7 @@ type Props = {
 export function ProfileHeader({ profile, showCounts, children }: Props) {
   const { t } = useTranslation();
   const colors = useColors();
+  const textWidth = useTextWidth();
   const counts = useFollowCounts(showCounts ? profile.id : undefined);
   const name = displayName(profile);
 
@@ -32,7 +34,7 @@ export function ProfileHeader({ profile, showCounts, children }: Props) {
     <View style={styles.container}>
       <View style={styles.top}>
         <Avatar name={name} path={profile.avatar_path} size={72} />
-        <View style={styles.names}>
+        <View style={[styles.names, textWidth(170)]}>
           <AppText variant="title" accessibilityRole="header">
             {name}
           </AppText>
@@ -88,11 +90,13 @@ function CountLink({ label, onPress }: { label: string; onPress: () => void }) {
 
 const styles = StyleSheet.create({
   container: { gap: space.md },
-  top: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  names: { flex: 1, gap: space.xxs },
+  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.lg },
+  names: { gap: space.xxs },
   counts: {
     flexDirection: 'row',
-    gap: space.xl,
+    flexWrap: 'wrap',
+    columnGap: space.xl,
+    rowGap: space.md,
     paddingVertical: space.md,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: StyleSheet.hairlineWidth,

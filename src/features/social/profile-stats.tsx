@@ -7,6 +7,7 @@ import { AppText } from '@/components/ui/app-text';
 import { LoadError } from '@/components/ui/load-error';
 import { useUserId } from '@/features/auth/auth-provider';
 import { StarDisplay } from '@/features/library/stars';
+import { useTextWidth } from '@/hooks/use-text-width';
 import { formatNumber } from '@/i18n/format';
 import { radius, space, useColors } from '@/theme';
 
@@ -19,6 +20,7 @@ const TILE_WIDTH = 100;
 // Only for profiles the viewer can see; RLS makes the numbers empty otherwise.
 export function ProfileStats({ userId }: { userId: string }) {
   const { t } = useTranslation();
+  const textWidth = useTextWidth();
   const viewer = useUserId();
   const stats = useProfileStats(userId);
   const s = stats.data;
@@ -75,7 +77,7 @@ export function ProfileStats({ userId }: { userId: string }) {
               accessibilityRole={viewer ? 'link' : 'text'}
               style={styles.authorRow}
             >
-              <AppText variant="bodyStrong" style={styles.flex} numberOfLines={1}>
+              <AppText variant="bodyStrong" style={textWidth(120)} numberOfLines={2}>
                 {author.name}
               </AppText>
               <AppText color="mutedInk">
@@ -142,9 +144,9 @@ const styles = StyleSheet.create({
   section: { gap: space.sm },
   authorRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: space.md,
+    columnGap: space.md,
     paddingVertical: space.xs,
   },
-  flex: { flex: 1 },
 });

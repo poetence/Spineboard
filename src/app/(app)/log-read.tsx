@@ -33,6 +33,8 @@ import { formatRating, StarRatingInput } from '@/features/library/stars';
 import { formatNumber } from '@/i18n/format';
 import { todayIso } from '@/lib/dates';
 import { errorMessage, fieldErrors } from '@/lib/error-message';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
+import { useTextWidth } from '@/hooks/use-text-width';
 import { haptics } from '@/lib/haptics';
 import { radius, space, useColors } from '@/theme';
 
@@ -142,6 +144,12 @@ function LogReadForm({
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  const textWidth = useTextWidth();
+  const allowLeaving = useDiscardGuard(
+    review.trim() !== (existing?.review ?? '').trim(),
+    logRead.isPending || deleteRead.isPending,
+  );
+
   const inProgress = status === 'in_progress';
   const edition = editions.data?.find((e) => e.id === editionId) ?? null;
   // The edition whose cover your library shows.
@@ -192,6 +200,7 @@ function LogReadForm({
     try {
       await logRead.mutateAsync(input);
       haptics.success();
+      allowLeaving();
       // Finishing a book you haven't ranked yet goes straight to "How was it?" (PLAN §4.1).
       if (status === 'finished' && !isRanked) {
         router.replace({
@@ -215,6 +224,7 @@ function LogReadForm({
     }
     try {
       await deleteRead.mutateAsync(existing.id);
+      allowLeaving();
       close();
     } catch {
       // Shown via deleteRead.error.
@@ -232,12 +242,12 @@ function LogReadForm({
             width={92}
           />
         </Spotlight>
-        <View style={styles.bookText}>
+        <View style={[styles.bookText, textWidth(120)]}>
           <AppText variant="title" numberOfLines={3}>
             {work.title}
           </AppText>
           {work.authors[0] ? (
-            <AppText color="mutedInk" numberOfLines={1}>
+            <AppText color="mutedInk" numberOfLines={2}>
               {work.authors.map((a) => a.name).join(', ')}
             </AppText>
           ) : null}
@@ -409,8 +419,14 @@ function ToggleRow({
 }
 
 const styles = StyleSheet.create({
-  bookRow: { flexDirection: 'row', paddingTop: space.md, gap: space.xl, alignItems: 'center' },
-  bookText: { flex: 1, gap: space.xxs },
+  bookRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingTop: space.md,
+    gap: space.xl,
+    alignItems: 'center',
+  },
+  bookText: { gap: space.xxs },
   dates: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   rating: {
     flexDirection: 'row',

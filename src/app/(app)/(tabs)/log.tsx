@@ -104,7 +104,7 @@ function CurrentBook({ work, started }: { work: WorkSummary; started: string | n
           {work.title}
         </AppText>
         {work.author ? (
-          <AppText color="mutedInk" numberOfLines={1} style={styles.center}>
+          <AppText color="mutedInk" numberOfLines={2} style={styles.center}>
             {work.author}
           </AppText>
         ) : null}

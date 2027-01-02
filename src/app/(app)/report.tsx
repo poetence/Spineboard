@@ -10,6 +10,7 @@ import { FormMessage } from '@/components/ui/form-message';
 import { Screen } from '@/components/ui/screen';
 import { TextField } from '@/components/ui/text-field';
 import { useReport } from '@/features/social/queries';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { errorMessage } from '@/lib/error-message';
 import { radius, space, useColors } from '@/theme';
 
@@ -23,6 +24,7 @@ export default function Report() {
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
   const report = useReport();
+  useDiscardGuard(details.trim() !== '' && !report.isSuccess, report.isPending);
 
   function close() {
     if (router.canGoBack()) router.back();

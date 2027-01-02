@@ -170,7 +170,7 @@ export default function Ranked() {
 const styles = StyleSheet.create({
   tray: { gap: space.sm },
   trayRow: { flexDirection: 'row', gap: space.md },
-  trayItem: { width: 76, alignItems: 'center', gap: space.xs },
+  trayItem: { minWidth: 76, alignItems: 'center', gap: space.xs },
   // Rows space themselves: list rows touch, wall rows don't.
   content: { gap: 0 },
   header: { gap: space.lg },
